@@ -533,8 +533,7 @@ function home(){
  <div class="panel center"><h2>DAILY ORBIT</h2>
  <p>Spin for units, packs and gems.</p>
  <button class="full" onclick="dailyWheel()">OPEN REWARD WHEEL</button></div>
- <div class="panel"><h3>DEPLOYED FATES</h3>
- <div class="grid">${S.team.map(id=>find("fates",id)).filter(Boolean).map(f=>card("fates",f)).join("")}</div></div>
+ ${teamPanel()}
  <div class="panel"><h3>ACCOUNT ROADMAP</h3>
  ${UNLOCKS.map(u=>stat("LV "+u[0]+" · "+u[1],S.level>=u[0]?"✓":"⌑")).join("")}</div>
  <div class="panel"><h3>SETTINGS</h3>
@@ -674,7 +673,7 @@ function inspect(type,id){
  if(type==="fates"){
   const s=stats(f);
   extra=stat("Health",s.hp)+stat("Attack",s.atk)+stat("Defense",s.def)+stat("Healing",s.heal)+
-  `<button class="full" onclick="deploy(${id})">${S.team.includes(id)?"REMOVE FROM TEAM":"DEPLOY"}</button>
+  `<button class="full" onclick="deploy(${id})">${S.team.includes(id)?"REMOVE FROM TEAM":S.team.length>=3?"SWAP INTO TEAM":"DEPLOY"}</button>
   <h3>EQUIPMENT · ${f.gear.length}/3</h3>
   ${f.gear.map(i=>{const it=find("items",i);return it?`<div class="row">${definition("items",it)[0]}${it.lv}<button onclick="unequip(${id},${i})">REMOVE</button></div>`:""}).join("")}
   <button class="full" ${f.gear.length>=3?"disabled":""} onclick="equipMenu(${id})">EQUIP ITEM</button>`;
@@ -760,12 +759,33 @@ function executeSale(){
  }
  pendingSale=[];claim();sound("upgrade");
 }
-function deploy(id){
- if(S.team.includes(id))S.team=S.team.filter(x=>x!==id);
- else{
-  if(S.team.length>=3)return toast("Maximum three deployed Fates");
-  S.team.push(id);
+function teamPanel(){
+ return `<div class="panel"><h3>DEPLOYED TEAM · ${S.team.length}/3</h3>
+ <div class="grid">${Array.from({length:3},(_,i)=>{const f=find("fates",S.team[i]);return `<div style="min-width:0"><small>SLOT ${i+1}</small>${f?card("fates",f):'<div class="panel center">EMPTY</div>'}<button class="full" onclick="teamPicker(${i})">${f?"SWAP":"ADD"}</button>${f?`<button class="full" onclick="teamRemove(${i})">REMOVE</button>`:""}</div>`}).join("")}</div></div>`;
+}
+function teamRemove(i){if(busy)return;S.team.splice(i,1);save();render();}
+function teamPicker(i,role="all",sort="power",incoming=null){
+ if(busy)return;
+ const power=f=>{const x=stats(f);return x.hp/5+x.atk+x.def+x.heal;};
+ const current=find("fates",S.team[i]);
+ const list=S.fates.filter(f=>!S.team.includes(f.uid)&&(role==="all"||ROLES[FATES[f.id][2]]===role)).sort((a,b)=>sort==="level"?b.lv-a.lv||b.tier-a.tier:sort==="rarity"?b.tier-a.tier||b.lv-a.lv:power(b)-power(a));
+ if(incoming!==null){
+ const f=find("fates",incoming);if(!f)return;
+ modal(`<h2>REPLACE A FATE</h2><p>Deploy ${esc(FATES[f.id][1])} into:</p>${S.team.map((id,j)=>{const x=find("fates",id);return `<button class="full" onclick="teamAssign(${j},${incoming})">SLOT ${j+1} · ${esc(FATES[x.id][1])} LV ${x.lv}</button>`}).join("")}${claimButton()}`);return;
  }
+ modal(`<h2>${current?"SWAP":"FILL"} SLOT ${i+1}</h2>${current?`<p>Current: ${esc(FATES[current.id][1])} · LV ${current.lv}</p>`:""}
+ <div class="row"><select onchange="teamPicker(${i},this.value,'${sort}')">${["all",...ROLES].map(v=>`<option value="${v}" ${role===v?"selected":""}>${v==="all"?"ALL ROLES":v}</option>`).join("")}</select><select onchange="teamPicker(${i},'${role}',this.value)">${["power","rarity","level"].map(v=>`<option ${sort===v?"selected":""} value="${v}">${v.toUpperCase()}</option>`).join("")}</select></div>
+ <div class="grid">${list.map(f=>`<div>${card("fates",f,1,false)}<small>HP ${stats(f).hp} · ATK ${stats(f).atk}</small><button class="full" onclick="teamAssign(${i},${f.uid})">SELECT</button></div>`).join("")||"<p>No available Fates.</p>"}</div>${claimButton()}`);
+}
+function teamAssign(i,id){
+ if(busy||!find("fates",id)||S.team.includes(id)||i<0||i>2)return;
+ if(i<S.team.length)S.team[i]=id;else if(S.team.length<3)S.team.push(id);
+ save();closeModal();render();toast("Team updated");
+}
+function deploy(id){
+ if(busy)return;
+ if(S.team.includes(id))S.team=S.team.filter(x=>x!==id);
+ else{if(S.team.length>=3)return teamPicker(0,"all","power",id);S.team.push(id);}
  save();inspect("fates",id);
 }
 function equipMenu(id){
@@ -828,6 +848,7 @@ function stats(f,enemy=false){
 }
 function battlePage(){
  $("app").innerHTML=`<h2>BATTLE</h2>
+ ${teamPanel()}
  <div class="panel center"><small>COMPETITIVE AUTO-BATTLER</small>
  <h2>${playerRank().toUpperCase()}</h2>
  ${stat("Placement matches",Math.min(5,S.placements)+"/5")}
