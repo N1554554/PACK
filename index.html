@@ -203,16 +203,15 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({
 const ROLES=["Damage","Tank","Support","Creature"];
 const RARITIES=[
  "Common","Uncommon","Rare","Epic","Legendary",
- "Mythic","Divine","Celestial","Eternal","Pandemonium"
+ "Mythic","Celestial","Infinite","Eternal"
 ];
 const CREATURE_RARITIES=[
  "Feral","Aberrant","Monstrous","Ancient","Apex",
- "Eldritch","Cosmic","Primordial","Transcendent","Unfathomable"
+ "Eldritch","Celestial","Infinite","Eternal"
 ];
 const COLORS=[
  "#44454b","#53685b","#52647e","#756381",
- "#8c8058","#92646c","#a5a2b8","#778d94",
- "#b1a8a1","#e0e0e0"
+ "#8c8058","#92646c","#778d94","#b1a8a1","#e0e0e0"
 ];
 const RANKS=[
  ["Iron",0],["Bronze",500],["Silver",800],
@@ -308,7 +307,7 @@ function newObject(id,tier=0,lv=1){
 function fresh(){
  const a=[newObject(0),newObject(1),newObject(2)];
  return {
-  name:"Commander"+rand(9999),level:1,xp:0,
+  rarityVersion:2,name:"Commander"+rand(9999),level:1,xp:0,
   units:1800,gems:10,packs:3,
   fates:a,items:[],runes:[],
   team:a.map(f=>f.uid),carrier:1,
@@ -330,11 +329,17 @@ function fresh(){
  };
 }
 
+function migrateRarities(state){
+ if(state.rarityVersion===2)return state;
+ for(const t of ["fates","items","runes"])for(const f of state[t]||[])f.tier=Math.min(8,f.tier);
+ state.rarityVersion=2;return state;
+}
 let S;
 try{
  S=JSON.parse(localStorage.getItem("PACK_STANDALONE_1"));
 }catch(e){}
 if(!S||!Array.isArray(S.fates))S=fresh();
+migrateRarities(S);
 
 for(const t of ["fates","items","runes"]){
  for(const f of S[t])uid=Math.max(uid,f.uid);
@@ -583,14 +588,22 @@ async function spinWheel(){
  if($("wheelResult"))$("wheelResult").innerHTML=`<h2 class="center">+${p[0]}</h2>`;
  header();
 }
+function ultraRoll(){
+ // Uniform integer in [0, 10^18), rejection sampling avoids modulo bias.
+ const range=1000000000000000000n,limit=(1n<<64n)/range*range;
+ const buf=new Uint32Array(2);let n;
+ do{crypto.getRandomValues(buf);n=(BigInt(buf[0])<<32n)|BigInt(buf[1]);}while(n>=limit);
+ n%=range;
+ if(n<1n)return 8;
+ if(n<10000000n+1n)return 7;
+ if(n<100000000000n+10000000n+1n)return 6;
+ return -1;
+}
 function rollTier(superPack=false){
- const weights=superPack?[0,0,42,30,17,8,3]:[54,26,12,5,2,0.8,0.2];
- let r=Math.random()*100;
- r=Math.max(0,r-bonus("luck")*.15);
- for(let i=weights.length-1;i>=0;i--){
-  if(r<weights[i])return i;
-  r-=weights[i];
- }
+ const ultra=ultraRoll();if(ultra>=0)return ultra;
+ const weights=superPack?[0,0,42,30,17,11]:[54,26,12,5,2,1];
+ let r=Math.max(0,Math.random()*100-bonus("luck")*.15);
+ for(let i=weights.length-1;i>=0;i--){if(r<weights[i])return i;r-=weights[i];}
  return superPack?2:0;
 }
 function draw(type,superPack=false){
@@ -599,7 +612,7 @@ function draw(type,superPack=false){
  if(type==="fates"){
   const creature=S.explored>=10&&Math.random()<.01;
   let pool=FATES.map((f,id)=>({f,id})).filter(x=>
-   (x.f[2]===3)===creature&&x.f[3]===tier);
+   (x.f[2]===3)===creature&&x.f[3]===Math.min(6,tier));
   id=pick(pool).id;
  }else id=rand(type==="items"?ITEMS.length:RUNES.length);
  return newObject(id,tier,1);
@@ -607,7 +620,7 @@ function draw(type,superPack=false){
 function packs(){
  $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2>
  <div class="panel center"><div class="pack">PACK</div>
- <h3>STANDARD PACK</h3><p>Three Fates per pack · ${S.packs} free packs</p>
+ <h3>STANDARD PACK</h3><p>Three Fates per pack · ${S.packs} free packs</p><small>Celestial 0.00001% · Infinite 0.000000001% · Eternal 0.0000000000000001% per draw</small>
  <button class="full" onclick="openPacks('fates',1,false)">OPEN 1 · ${S.packs?"FREE":"300 UNITS"}</button>
  <button class="full" ${S.level<3?"disabled":""} onclick="openPacks('fates',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · 2,400 UNITS"}</button></div>
  <div class="panel center"><div class="pack" style="border-color:#9b91b4">✦</div>
@@ -688,7 +701,7 @@ function inspect(type,id){
  <h2 class="center">${d[0]}${f.lv}</h2><p class="center">${d[1]}</p>
  ${extra}
  <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="upgrade('${type}',${id})">UPGRADE · ${fmt(upgradeCost(f))} UNITS</button>
- <button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES</button>
+ <button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f)?" · "+fmt(fusionCost(f))+" UNITS":""}</button>
  <button class="full" onclick="favorite('${type}',${id})">${f.fav?"♥ FAVORITED":"♡ FAVORITE"}</button>
  <button class="full" ${protectedObject(type,f)?"disabled":""} onclick="sell('${type}',${id})">SELL · ${fmt(objectValue(type,f))} UNITS</button>
  ${claimButton()}`);
@@ -702,18 +715,22 @@ function upgrade(type,id){
  gainXP(10);sound("upgrade");header();inspect(type,id);
 }
 function fusionPartner(type,f){
- if(f.tier>=9||protectedObject(type,f))return null;
+ if(f.tier>=8||protectedObject(type,f))return null;
  return S[type].find(x=>x.uid!==f.uid&&x.id===f.id&&x.tier===f.tier&&!protectedObject(type,x));
 }
+function fusionCost(f){return [0,0,0,0,0,1000000,100000000,10000000000][f.tier]||0;}
 function fuseCore(type,f){
- const b=fusionPartner(type,f);if(!b)return false;
- f.tier++;f.lv=Math.max(f.lv,b.lv);
+ const b=fusionPartner(type,f),cost=fusionCost(f);if(!b||S.units<cost)return false;
+ S.units-=cost;f.tier++;f.lv=Math.max(f.lv,b.lv);
  S[type]=S[type].filter(x=>x.uid!==b.uid);
  return true;
 }
 function fuse(type,id){
  const f=find(type,id);
- if(!f||!fuseCore(type,f))return toast("No eligible duplicate");
+ if(!f||!fusionPartner(type,f))return toast("No eligible duplicate");
+ if(S.units<fusionCost(f))return toast("Need "+fmt(fusionCost(f))+" units");
+ if(fusionCost(f)&&!confirm("Fuse for "+fmt(fusionCost(f))+" units?"))return;
+ if(!fuseCore(type,f))return;
  gainXP(15);sound("upgrade");inspect(type,id);header();
 }
 function bulkFuse(){
@@ -723,7 +740,7 @@ function bulkFuse(){
   changed=false;
   for(const type of ["fates","items","runes"]){
    for(const f of [...S[type]]){
-    if(find(type,f.uid)&&fuseCore(type,f)){n++;changed=true}
+    if(f.tier<5&&find(type,f.uid)&&fuseCore(type,f)){n++;changed=true}
    }
   }
  }
@@ -877,7 +894,7 @@ function rankedBattle(){
  if(busy)return;
  const elo=S.placements<5?600+rand(850):Math.max(0,S.elo+rand(301)-150);
  const lv=Math.max(1,Math.floor(elo/500));
- const tier=clamp(Math.floor((elo-800)/450),0,9);
+ const tier=clamp(Math.floor((elo-800)/450),0,8);
  startBattle("ranked",enemyTeam(lv,tier),{elo,name:"AI COMMANDER"});
 }
 function makeFighter(f,enemy,index){
@@ -1047,7 +1064,7 @@ function threat(){
  return {
   count:Math.min(12,1+Math.floor(S.explored/5)),
   lv:Math.min(99,1+Math.floor(S.explored/3)),
-  tier:Math.min(9,Math.floor(S.explored/15))
+  tier:Math.min(8,Math.floor(S.explored/15))
  };
 }
 function explore(){
@@ -1306,7 +1323,7 @@ async function cloudLoad(user,profile){
  if(!validSave(next)){
  next=validSave(backup)?backup:(!legacyOwner&&validSave(legacy)&&confirm("Import this browser's existing PACK progress into "+profile.username+"?"))?legacy:fresh();
  }
- S=next;S.name=profile.username;
+ S=migrateRarities(next);S.name=profile.username;
  for(const t of ["fates","items","runes"])for(const f of S[t])uid=Math.max(uid,f.uid);
  legacyOwner=user.id;localPut("PACK_SAVE_OWNER",user.id);
  cloudLast=data?.state?JSON.stringify(data.state):"";
@@ -1339,7 +1356,7 @@ window.packChallenge=async id=>{
  if(!window.packCloudReady?.())throw Error('Wait for your account to load');
  if(id===window.packCloudOwner?.())throw Error('Choose another commander');
   const p=await result(db.from('pack_profiles').select('username,loadout').eq('id',id).single());
- const enemies=(Array.isArray(p.loadout)?p.loadout:[]).slice(0,3).map(f=>({id:FATES.findIndex(d=>d[0]===f.name),lv:Math.max(1,Math.min(99,Math.floor(Number(f.level)||1))),tier:Math.max(0,Math.min(9,Math.floor(Number(f.rarity)||0))),gear:[],snapshot:f.stats})).filter(f=>f.id>=0);
+ const enemies=(Array.isArray(p.loadout)?p.loadout:[]).slice(0,3).map(f=>({id:FATES.findIndex(d=>d[0]===f.name),lv:Math.max(1,Math.min(99,Math.floor(Number(f.level)||1))),tier:Math.max(0,Math.min(8,Math.floor(Number(f.rarity)||0))),gear:[],snapshot:f.stats})).filter(f=>f.id>=0);
  if(!enemies.length)throw Error('Friend has no synced deployed team yet. Ask them to open PACK while signed in.');
  if(!S.team.length)throw Error('Deploy your Fates first');
  closeModal();startBattle('friendly',enemies,{name:p.username+' · FRIENDLY',friendId:id});return;
