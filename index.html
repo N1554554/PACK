@@ -1324,7 +1324,17 @@ const art={
   "EcKn": "IMG_9661.jpeg",
   "SoSl": "IMG_9662.jpeg",
   "MoOSt": "IMG_9663.jpeg",
-  "NeEx": "IMG_9664.jpeg"
+  "NeEx": "IMG_9664.jpeg",
+  "VoSw": "IMG_9671.jpeg",
+  "IrSh": "IMG_9672.jpeg",
+  "NeAr": "IMG_9673.jpeg",
+  "DeFa": "IMG_9674.jpeg",
+  "StCh": "IMG_9675.jpeg",
+  "BlCr": "IMG_9677.jpeg",
+  "LuHa": "IMG_9678.jpeg",
+  "EcRi": "IMG_9679.jpeg",
+  "AsWo": "IMG_9680.jpeg",
+  "VoEg": "IMG_9681.jpeg"
 };
 
 function paint(){
@@ -1335,7 +1345,7 @@ function paint(){
  ).forEach(el=>{
  const text=el.querySelector(".cardName")?.textContent || el.querySelector("small")?.textContent || el.textContent.trim();
 
- const fate=FATES.find(f=>
+ const fate=[...FATES,...ITEMS].find(f=>
  new RegExp("(?:^|\\s)"+f[0]+"(?=\\d|\\s|$)").test(text)
  );
 
