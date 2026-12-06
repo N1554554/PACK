@@ -1334,6 +1334,22 @@ async function bootCloud(){
 const h=s=>esc(s??'');
 const button=(label,action)=>`<button class="full" data-action="${action}">${label}</button>`;
 const result=async p=>{const r=await p;if(r.error)throw r.error;return r.data};
+window.packChallenge=async id=>{
+ if(busy)return;
+ if(!window.packCloudReady?.())throw Error('Wait for your account to load');
+ if(id===window.packCloudOwner?.())throw Error('Choose another commander');
+  const p=await result(db.from('pack_profiles').select('username,loadout').eq('id',id).single());
+ const enemies=(Array.isArray(p.loadout)?p.loadout:[]).slice(0,3).map(f=>({id:FATES.findIndex(d=>d[0]===f.name),lv:Math.max(1,Math.min(99,Math.floor(Number(f.level)||1))),tier:Math.max(0,Math.min(9,Math.floor(Number(f.rarity)||0))),gear:[],snapshot:f.stats})).filter(f=>f.id>=0);
+ if(!enemies.length)throw Error('Friend has no synced deployed team yet. Ask them to open PACK while signed in.');
+ if(!S.team.length)throw Error('Deploy your Fates first');
+ closeModal();startBattle('friendly',enemies,{name:p.username+' · FRIENDLY',friendId:id});return;
+};
+window.packPlayer=async id=>{
+ try{
+ const p=await result(db.from('pack_profiles').select('*').eq('id',id).single());
+ modal(`<h2>${h(p.username)}</h2>${stat("Level",p.level)}${stat("ELO",p.elo)}${stat("Wins / Losses",p.wins+" / "+p.losses)}<h3>DEPLOYED TEAM</h3>${(p.loadout||[]).map(f=>stat(h(f.name)+Number(f.level),h(f.role))).join("")||"<p>No synced team yet.</p>"}${id!==window.packCloudOwner?.()?`<button class="full" onclick="packChallenge('${id}').catch(e=>toast(e.message))">BATTLE COMMANDER</button>`:""}${claimButton()}`);
+ }catch(e){toast(e.message);}
+};
 const originalNetwork=network;
 network=function(){
  const g=++generation;
@@ -1349,21 +1365,27 @@ network=function(){
  me=await result(db.from('pack_profiles').select('*').eq('id',user.id).maybeSingle());if(g!==generation||page!=='network')return;
  if(!me){root.innerHTML='<div class="panel"><h3>CHOOSE USERNAME</h3><input id="onName" maxlength="24" placeholder="Unique commander name">'+button('CREATE PROFILE','profile')+button('SIGN OUT','logout')+'</div>';return}
  await cloudLoad(user,me);if(g!==generation||page!=='network')return;
- root.innerHTML='<div class="panel"><h3>'+h(me.username)+'</h3>'+button('SIGN OUT','logout')+'</div><div class="row">'+['friends','public','private','rankings'].map(v=>`<button data-action="view:${v}">${v.toUpperCase()}</button>`).join('')+'</div><div id="onContent"></div>';
+ root.innerHTML='<div class="panel"><h3>'+h(me.username)+'</h3>'+button('SIGN OUT','logout')+'</div><div class="row">'+['friends','public','private','rankings','guilds'].map(v=>`<button data-action="view:${v}">${v.toUpperCase()}</button>`).join('')+'</div><div id="onContent"></div>';
  const out=$('onContent');
  const profiles=await result(db.from('pack_profiles').select('id,username,level,elo,wins,losses,fate_count').order('elo',{ascending:false}).limit(100));
  const names=new Map(profiles.map(p=>[p.id,p.username]));
  const friends=await result(db.from('pack_friends').select('*'));
  const accepted=friends.filter(f=>f.accepted).map(f=>f.sender===user.id?f.recipient:f.sender);
  if(g!==generation||page!=='network'||!out.isConnected)return;
- if(view==='friends')out.innerHTML='<div class="panel"><input id="onFriend" placeholder="Exact username">'+button('SEND FRIEND REQUEST','add')+'</div>'+friends.map(f=>{let id=f.sender===user.id?f.recipient:f.sender;return '<div class="panel">'+h(names.get(id)||id)+' · '+(f.accepted?'FRIEND':'PENDING')+(f.accepted?button('BATTLE','battle:'+id):'')+(!f.accepted&&f.recipient===user.id?button('ACCEPT','accept:'+id):'')+button('REMOVE','remove:'+f.sender+':'+f.recipient)+'</div>'}).join('');
- if(view==='rankings')out.innerHTML='<div class="panel"><h3>PLAYER DIRECTORY</h3><p>Competitive ratings are not active yet.</p>'+profiles.map(p=>stat(h(p.username),'LV '+p.level)).join('')+'</div>';
+ if(view==='friends')out.innerHTML='<div class="panel"><input id="onFriend" placeholder="Exact username">'+button('SEND FRIEND REQUEST','add')+'</div>'+friends.map(f=>{let id=f.sender===user.id?f.recipient:f.sender;return '<div class="panel">'+button(h(names.get(id)||id),'player:'+id)+' · '+(f.accepted?'FRIEND':'PENDING')+(f.accepted?button('BATTLE','battle:'+id):'')+(!f.accepted&&f.recipient===user.id?button('ACCEPT','accept:'+id):'')+button('REMOVE','remove:'+f.sender+':'+f.recipient)+'</div>'}).join('');
+ if(view==='rankings')out.innerHTML='<div class="panel"><h3>PLAYER DIRECTORY</h3><p>Tap any commander to view their team or battle.</p>'+profiles.map(p=>'<div class="panel">'+button(h(p.username)+' · LV '+p.level,'player:'+p.id)+(p.id!==user.id?button('BATTLE','battle:'+p.id):'')+'</div>').join('')+'</div>';
+ if(view==='guilds'){
+ const guildList=await result(db.from('pack_guilds').select('id,name,owner'));
+ const members=await result(db.from('pack_guild_members').select('player,guild'));
+ if(g!==generation||!out.isConnected)return;
+ out.innerHTML='<div class="panel"><h2>GUILDS</h2><p>Membership unlocks at level 18. Creation unlocks at level 20. Online joining and creation are not enabled yet.</p>'+guildList.map(g=>stat(h(g.name),members.filter(m=>m.guild===g.id).length+' members')).join('')+(guildList.length?'':'<p>No online guilds yet.</p>')+'</div>';
+ }
  if(view==='private'&&!accepted.includes(peer)){out.innerHTML='<div class="panel"><h3>CHOOSE FRIEND</h3>'+accepted.map(id=>button(h(names.get(id)||id),'peer:'+id)).join('')+'</div>';return}
  if(view==='public'||view==='private'){
  let q=db.from('pack_messages').select('sender,recipient,body,created_at').order('created_at',{ascending:false}).limit(50);
  q=view==='public'?q.is('recipient',null):q.or(`and(sender.eq.${user.id},recipient.eq.${peer}),and(sender.eq.${peer},recipient.eq.${user.id})`);
  const messages=await result(q);if(g!==generation||!out.isConnected)return;
- out.innerHTML='<div class="panel"><h3>'+ (view==='public'?'PUBLIC CHAT':h(names.get(peer)||'PRIVATE CHAT'))+'</h3><div class="chat">'+messages.reverse().map(m=>'<p><small>'+h(names.get(m.sender)||'Commander')+'</small><br>'+h(m.body)+'</p>').join('')+'</div><input id="onMessage" maxlength="240" placeholder="Transmission">'+button('SEND','send')+button('REFRESH','refresh')+'</div>';
+ out.innerHTML='<div class="panel"><h3>'+ (view==='public'?'PUBLIC CHAT':h(names.get(peer)||'PRIVATE CHAT'))+'</h3><div class="chat">'+messages.reverse().map(m=>'<p>'+button(h(names.get(m.sender)||'Commander'),'player:'+m.sender)+'<br>'+h(m.body)+'</p>').join('')+'</div><input id="onMessage" maxlength="240" placeholder="Transmission">'+button('SEND','send')+button('REFRESH','refresh')+'</div>';
  }
  };
  root.onclick=e=>{const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;act(async()=>{
@@ -1374,17 +1396,8 @@ network=function(){
  else if(cmd==='view')view=x;
  else if(cmd==='peer')peer=x;
  else if(cmd==='add'){const n=$('onFriend').value.trim();const p=await result(db.from('pack_profiles').select('id').eq('username',n).maybeSingle());if(!p||p.id===user.id)throw Error('Commander not found or invalid');await result(db.from('pack_friends').insert({sender:user.id,recipient:p.id}))}
- else if(cmd==='battle'){
- if(busy)return;
- if(!window.packCloudReady?.())throw Error('Wait for your account to load');
- const links=await result(db.from('pack_friends').select('sender,recipient,accepted').eq('accepted',true).or(`and(sender.eq.${user.id},recipient.eq.${x}),and(sender.eq.${x},recipient.eq.${user.id})`));
- if(!links.length)throw Error('Accept the friend request first');
- const p=await result(db.from('pack_profiles').select('username,loadout').eq('id',x).single());
- const enemies=(Array.isArray(p.loadout)?p.loadout:[]).slice(0,3).map(f=>({id:FATES.findIndex(d=>d[0]===f.name),lv:Math.max(1,Math.min(99,Math.floor(Number(f.level)||1))),tier:Math.max(0,Math.min(9,Math.floor(Number(f.rarity)||0))),gear:[],snapshot:f.stats})).filter(f=>f.id>=0);
- if(!enemies.length)throw Error('Friend has no synced deployed team yet. Ask them to open PACK while signed in.');
- if(!S.team.length)throw Error('Deploy your Fates first');
- startBattle('friendly',enemies,{name:p.username+' · FRIENDLY',friendId:x});return;
- }
+ else if(cmd==='battle'){await window.packChallenge(x);return;}
+ else if(cmd==='player'){await window.packPlayer(x);return;}
  else if(cmd==='accept')await result(db.from('pack_friends').update({accepted:true}).eq('sender',x).eq('recipient',user.id));
  else if(cmd==='remove')await result(db.from('pack_friends').delete().eq('sender',x).eq('recipient',y));
  else if(cmd==='send')await result(db.from('pack_messages').insert({sender:user.id,recipient:view==='private'?peer:null,body:$('onMessage').value.trim()}));
@@ -1565,7 +1578,8 @@ async function showLeaderboard(){
  margin:8px 0;
  border-radius:8px;">
  <small>WORLD RANK #${i+1}</small>
- <h3>${esc(p.username)}</h3>
+ <h3><button class="full" onclick="packPlayer('${p.id}')">${esc(p.username)}</button></h3>
+ ${p.id!==window.packCloudOwner?.()?`<button class="full" onclick="packChallenge('${p.id}').catch(e=>toast(e.message))">BATTLE</button>`:""}
  <strong>${p.elo} ELO</strong>
  <p>LEVEL ${p.level}</p>
  <p>W ${p.wins} / L ${p.losses}</p>
