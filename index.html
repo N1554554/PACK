@@ -882,6 +882,7 @@ function rankedBattle(){
 }
 function makeFighter(f,enemy,index){
  const s=stats(f,enemy);
+ if(enemy&&f.snapshot&&["hp","atk","def","heal"].every(k=>Number.isFinite(f.snapshot[k])&&f.snapshot[k]>=0&&f.snapshot[k]<=100000000)&&f.snapshot.hp>0)Object.assign(s,f.snapshot);
  return {...s,max:s.hp,id:f.id,tier:f.tier,lv:f.lv,
  key:(enemy?"e":"a")+index,role:FATES[f.id][2]};
 }
@@ -1355,7 +1356,7 @@ network=function(){
  const friends=await result(db.from('pack_friends').select('*'));
  const accepted=friends.filter(f=>f.accepted).map(f=>f.sender===user.id?f.recipient:f.sender);
  if(g!==generation||page!=='network'||!out.isConnected)return;
- if(view==='friends')out.innerHTML='<div class="panel"><input id="onFriend" placeholder="Exact username">'+button('SEND FRIEND REQUEST','add')+'</div>'+friends.map(f=>{let id=f.sender===user.id?f.recipient:f.sender;return '<div class="panel">'+h(names.get(id)||id)+' · '+(f.accepted?'FRIEND':'PENDING')+(!f.accepted&&f.recipient===user.id?button('ACCEPT','accept:'+id):'')+button('REMOVE','remove:'+f.sender+':'+f.recipient)+'</div>'}).join('');
+ if(view==='friends')out.innerHTML='<div class="panel"><input id="onFriend" placeholder="Exact username">'+button('SEND FRIEND REQUEST','add')+'</div>'+friends.map(f=>{let id=f.sender===user.id?f.recipient:f.sender;return '<div class="panel">'+h(names.get(id)||id)+' · '+(f.accepted?'FRIEND':'PENDING')+(f.accepted?button('BATTLE','battle:'+id):'')+(!f.accepted&&f.recipient===user.id?button('ACCEPT','accept:'+id):'')+button('REMOVE','remove:'+f.sender+':'+f.recipient)+'</div>'}).join('');
  if(view==='rankings')out.innerHTML='<div class="panel"><h3>PLAYER DIRECTORY</h3><p>Competitive ratings are not active yet.</p>'+profiles.map(p=>stat(h(p.username),'LV '+p.level)).join('')+'</div>';
  if(view==='private'&&!accepted.includes(peer)){out.innerHTML='<div class="panel"><h3>CHOOSE FRIEND</h3>'+accepted.map(id=>button(h(names.get(id)||id),'peer:'+id)).join('')+'</div>';return}
  if(view==='public'||view==='private'){
@@ -1373,6 +1374,17 @@ network=function(){
  else if(cmd==='view')view=x;
  else if(cmd==='peer')peer=x;
  else if(cmd==='add'){const n=$('onFriend').value.trim();const p=await result(db.from('pack_profiles').select('id').eq('username',n).maybeSingle());if(!p||p.id===user.id)throw Error('Commander not found or invalid');await result(db.from('pack_friends').insert({sender:user.id,recipient:p.id}))}
+ else if(cmd==='battle'){
+ if(busy)return;
+ if(!window.packCloudReady?.())throw Error('Wait for your account to load');
+ const links=await result(db.from('pack_friends').select('sender,recipient,accepted').eq('accepted',true).or(`and(sender.eq.${user.id},recipient.eq.${x}),and(sender.eq.${x},recipient.eq.${user.id})`));
+ if(!links.length)throw Error('Accept the friend request first');
+ const p=await result(db.from('pack_profiles').select('username,loadout').eq('id',x).single());
+ const enemies=(Array.isArray(p.loadout)?p.loadout:[]).slice(0,3).map(f=>({id:FATES.findIndex(d=>d[0]===f.name),lv:Math.max(1,Math.min(99,Math.floor(Number(f.level)||1))),tier:Math.max(0,Math.min(9,Math.floor(Number(f.rarity)||0))),gear:[],snapshot:f.stats})).filter(f=>f.id>=0);
+ if(!enemies.length)throw Error('Friend has no synced deployed team yet. Ask them to open PACK while signed in.');
+ if(!S.team.length)throw Error('Deploy your Fates first');
+ startBattle('friendly',enemies,{name:p.username+' · FRIENDLY',friendId:x});return;
+ }
  else if(cmd==='accept')await result(db.from('pack_friends').update({accepted:true}).eq('sender',x).eq('recipient',user.id));
  else if(cmd==='remove')await result(db.from('pack_friends').delete().eq('sender',x).eq('recipient',y));
  else if(cmd==='send')await result(db.from('pack_messages').insert({sender:user.id,recipient:view==='private'?peer:null,body:$('onMessage').value.trim()}));
@@ -1512,7 +1524,8 @@ async function syncRank(){
  name:FATES[f.id][0],
  level:f.lv,
  rarity:f.tier,
- role:ROLES[FATES[f.id][2]]
+ role:ROLES[FATES[f.id][2]],
+ stats:stats(f)
  }))
  }).eq("id",user.id);
 
