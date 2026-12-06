@@ -1260,13 +1260,78 @@ render();
 (()=>{
 const db=window.supabase?.createClient('https://uojszrulvfijenvaiqba.supabase.co','sb_publishable_nUgohRsPr9I_JJMFxiiXjw_iSOU_sKg');
 let user=null,me=null,peer=null,view='friends',generation=0;
+window.packDB=db;
+let cloudOwner=null, cloudReady=false, cloudTask=null, cloudWrite=null, cloudLast="", cloudStatus="LOCAL SAVE";
+const localRead=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const localPut=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const validSave=v=>v&&["fates","items","runes","team","plots"].every(k=>Array.isArray(v[k]));
+let legacy=localRead("PACK_STANDALONE_1"), legacyOwner=localRead("PACK_SAVE_OWNER");
+function cloudLabel(t){cloudStatus=t;const e=document.getElementById("packCloudStatus");if(e)e.textContent=t;}
+const oldHeader=header;
+header=function(){oldHeader();$("account").insertAdjacentHTML("beforeend",'<small id="packCloudStatus">'+esc(cloudStatus)+'</small>');};
+save=function(){
+ if(cloudOwner&&cloudReady)localPut("PACK_SAVE_"+cloudOwner,S);
+ else if(!cloudOwner&&!legacyOwner)localPut("PACK_STANDALONE_1",S);
+};
+async function cloudFlush(force=false){
+ if(!cloudReady||!cloudOwner)return false;
+ if(cloudWrite){await cloudWrite;if(!force)return true;}
+ const owner=cloudOwner,snapshot=JSON.stringify(S);
+ if(snapshot===cloudLast)return true;
+ cloudLabel("CLOUD SAVING…");
+ const task=(async()=>{try{
+ const {error}=await db.from("pack_saves").upsert({id:owner,state:JSON.parse(snapshot),updated_at:new Date().toISOString()});
+ if(error)throw error;
+ if(cloudOwner===owner){cloudLast=snapshot;cloudLabel("CLOUD SAVED");}
+ return true;
+ }catch(e){cloudLabel("CLOUD SAVE FAILED · RETRYING");console.warn(e);return false;}})();
+ cloudWrite=task;try{return await task;}finally{if(cloudWrite===task)cloudWrite=null;}
+}
+async function cloudLoad(user,profile){
+ if(!user||!profile)return;
+ if(cloudOwner===user.id&&cloudReady)return;
+ if(cloudTask){await cloudTask;if(cloudOwner===user.id&&cloudReady)return;}
+ cloudReady=false;cloudOwner=user.id;cloudLabel("LOADING CLOUD SAVE…");
+ const task=(async()=>{
+ const {data,error}=await db.from("pack_saves").select("state").eq("id",user.id).maybeSingle();
+ if(error)throw error;
+ const backup=localRead("PACK_SAVE_"+user.id);
+ let next=data?.state;
+ if(!validSave(next)){
+ next=validSave(backup)?backup:(!legacyOwner&&validSave(legacy)&&confirm("Import this browser's existing PACK progress into "+profile.username+"?"))?legacy:fresh();
+ }
+ S=next;S.name=profile.username;
+ for(const t of ["fates","items","runes"])for(const f of S[t])uid=Math.max(uid,f.uid);
+ legacyOwner=user.id;localPut("PACK_SAVE_OWNER",user.id);
+ cloudLast=data?.state?JSON.stringify(data.state):"";
+ cloudReady=true;save();header();
+ await cloudFlush(true);
+ })();
+ cloudTask=task;try{await task;}catch(e){cloudLabel("CLOUD LOAD FAILED · OPEN NETWORK TO RETRY");throw e;}finally{if(cloudTask===task)cloudTask=null;}
+}
+window.packCloudReady=()=>cloudReady;
+window.packCloudOwner=()=>cloudOwner;
+setInterval(()=>{if(!busy)cloudFlush();},5000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){save();cloudFlush(true);}});
+async function bootCloud(){
+ if(!db)return;
+ const {data}=await db.auth.getSession();
+ const u=data.session?.user;
+ if(!u){cloudLabel("LOCAL SAVE · SIGN IN TO SYNC");return;}
+ cloudOwner=u.id;cloudReady=false;cloudLabel("LOADING CLOUD SAVE…");
+ const {data:p,error}=await db.from("pack_profiles").select("*").eq("id",u.id).maybeSingle();
+ if(error)throw error;
+ if(p){await cloudLoad(u,p);render();}
+ else {page="network";render();}
+}
+
 const h=s=>esc(s??'');
 const button=(label,action)=>`<button class="full" data-action="${action}">${label}</button>`;
 const result=async p=>{const r=await p;if(r.error)throw r.error;return r.data};
 const originalNetwork=network;
 network=function(){
  const g=++generation;
- $('app').innerHTML='<h2>NETWORK / ONLINE</h2><div class="notice">Online social beta. Local gameplay remains separate. Competitive raids, cloud saves and guild actions are not enabled.</div><div id="onlineStatus"></div><div id="onlineBody"></div>';
+ $('app').innerHTML='<h2>NETWORK / ONLINE</h2><div class="notice">Online social beta. Cloud saves enabled. Competitive raids and guild actions are not enabled.</div><div id="onlineStatus"></div><div id="onlineBody"></div>';
  const root=$('onlineBody');
  if(!db){root.textContent='Network library unavailable. Check your connection.';return}
  const status=t=>{if($('onlineStatus'))$('onlineStatus').textContent=t};
@@ -1277,6 +1342,7 @@ network=function(){
  if(!user){root.innerHTML='<div class="panel"><h3>COMMANDER ACCOUNT</h3><input id="onEmail" type="email" placeholder="Email" autocomplete="email"><input id="onPass" type="password" placeholder="Password (6+ characters)">'+button('REGISTER','register')+button('SIGN IN','login')+'</div>';return}
  me=await result(db.from('pack_profiles').select('*').eq('id',user.id).maybeSingle());if(g!==generation||page!=='network')return;
  if(!me){root.innerHTML='<div class="panel"><h3>CHOOSE USERNAME</h3><input id="onName" maxlength="24" placeholder="Unique commander name">'+button('CREATE PROFILE','profile')+button('SIGN OUT','logout')+'</div>';return}
+ await cloudLoad(user,me);if(g!==generation||page!=='network')return;
  root.innerHTML='<div class="panel"><h3>'+h(me.username)+'</h3>'+button('SIGN OUT','logout')+'</div><div class="row">'+['friends','public','private','rankings'].map(v=>`<button data-action="view:${v}">${v.toUpperCase()}</button>`).join('')+'</div><div id="onContent"></div>';
  const out=$('onContent');
  const profiles=await result(db.from('pack_profiles').select('id,username,level,elo,wins,losses,fate_count').order('elo',{ascending:false}).limit(100));
@@ -1298,7 +1364,7 @@ network=function(){
  const [cmd,x,y]=a.split(':');
  if(cmd==='register'||cmd==='login'){const credentials={email:$('onEmail').value.trim(),password:$('onPass').value};const r=await result(cmd==='register'?db.auth.signUp(credentials):db.auth.signInWithPassword(credentials));if(!r.session){status('Check your email to confirm your account, then sign in.');return}}
  else if(cmd==='profile')await result(db.from('pack_profiles').insert({id:user.id,username:$('onName').value.trim()}));
- else if(cmd==='logout'){await result(db.auth.signOut());peer=null;view='friends'}
+ else if(cmd==='logout'){if(busy)throw Error('Finish your current operation first');if(cloudReady&&!(await cloudFlush(true)))throw Error('Cloud save failed. Retry before signing out.');await result(db.auth.signOut());cloudReady=false;cloudOwner=null;cloudLast='';S=fresh();cloudLabel('LOCAL SAVE · SIGN IN TO SYNC');header();peer=null;view='friends'}
  else if(cmd==='view')view=x;
  else if(cmd==='peer')peer=x;
  else if(cmd==='add'){const n=$('onFriend').value.trim();const p=await result(db.from('pack_profiles').select('id').eq('username',n).maybeSingle());if(!p||p.id===user.id)throw Error('Commander not found or invalid');await result(db.from('pack_friends').insert({sender:user.id,recipient:p.id}))}
@@ -1310,6 +1376,7 @@ network=function(){
  act(draw);
 };
 if(page==='network')render();
+bootCloud().catch(e=>{cloudLabel('CLOUD LOAD FAILED · OPEN NETWORK TO RETRY');console.warn(e);});
 })();
 </script>
 
@@ -1414,10 +1481,7 @@ paint();
 
 <script>
 (()=>{
-const db=window.supabase.createClient(
-"https://uojszrulvfijenvaiqba.supabase.co",
-"sb_publishable_nUgohRsPr9I_JJMFxiiXjw_iSOU_sKg"
-);
+const db=window.packDB;
 
 let syncing=false;
 
@@ -1427,7 +1491,7 @@ async function syncRank(){
  try{
  const {data}=await db.auth.getSession();
  const user=data.session?.user;
- if(!user)return;
+ if(!user||!window.packCloudReady?.()||window.packCloudOwner?.()!==user.id)return;
 
  const {error}=await db.from("pack_profiles")
  .update({
