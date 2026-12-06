@@ -869,6 +869,10 @@ function enemyTeam(level,tier,count=3,creature=false){
   return {id:pick(pool).id,tier,lv:clamp(level+rand(3)-1,1,99),gear:[]};
  });
 }
+function nextRankedMatch(){
+ if(busy)return;
+ page="battle";rankedBattle();window.scrollTo(0,0);
+}
 function rankedBattle(){
  if(busy)return;
  const elo=S.placements<5?600+rand(850):Math.max(0,S.elo+rand(301)-150);
@@ -976,6 +980,7 @@ function finishBattle(mode,won,meta){
  $("battleResult").innerHTML=`<div class="panel center">
  <h2>${won?"VICTORY":"DEFEAT"}</h2><p>${esc(description)}</p>
  <h3>+${fmt(reward)} UNITS</h3>
+ ${mode==="ranked"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextRankedMatch()">NEXT MATCH →</button>`:""}
  <button class="full" onclick="go('${mode==="explore"?"explore":mode==="ranked"?"battle":"network"}')">CLAIM</button></div>`;
 }
 function carrier(){
