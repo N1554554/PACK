@@ -655,6 +655,7 @@ function collection(){
  $("app").innerHTML=`<h2>ARCHIVE</h2>
  <div class="row">${["fates","items","runes"].map(t=>
  `<button onclick="tab='${t}';render()">${t.toUpperCase()}</button>`).join("")}</div>
+ ${tab==="fates"?teamPanel():""}
  <div class="panel">${stat("Owned",S[tab].length)}
  <button class="full" ${S.level<5?"disabled":""} onclick="bulkFuse()">${S.level<5?"BULK FUSION · LV 5":"BULK FUSION"}</button>
  <button class="full" ${S.level<6?"disabled":""} onclick="bulkSellMenu()">${S.level<6?"BULK SELL · LV 6":"BULK SELL"}</button></div>
