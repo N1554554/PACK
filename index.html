@@ -976,8 +976,8 @@ function finishBattle(mode,won,meta){
   gainXP(won?65:25);
   description=`${change>=0?"+":""}${change} ELO · ${playerRank()}`;
  }else if(mode==="explore"){
-  if(won)description=exploreReward(meta.name);
-  else description="Expedition failed. Return stronger.";
+  if(won){reward=explorationUnits();description=exploreReward(meta.name);}
+  else {reward=Math.floor(explorationUnits()*.1);description="Expedition failed · salvage recovered.";}
   gainXP(won?70:15);
  }else if(mode==="raid"){
   const c=S.opponents.find(o=>o.id===meta.id);
@@ -999,6 +999,7 @@ function finishBattle(mode,won,meta){
  <h2>${won?"VICTORY":"DEFEAT"}</h2><p>${esc(description)}</p>
  <h3>+${fmt(reward)} UNITS</h3>
  ${mode==="ranked"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextRankedMatch()">NEXT MATCH →</button>`:""}
+ ${mode==="explore"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextExpedition()">${won?"NEXT EXPEDITION":"RETRY EXPEDITION"} →</button>`:""}
  <button class="full" onclick="go('${mode==="explore"?"explore":mode==="ranked"?"battle":"network"}')">CLAIM</button></div>`;
 }
 function carrier(){
@@ -1075,12 +1076,16 @@ function explore(){
  ${stat("Creature formation",t.count)}${stat("Creature level",t.lv)}
  ${stat("Creature rarity",CREATURE_RARITIES[t.tier])}
  ${stat("Completed expeditions",S.explored)}
+ ${stat("Successful expedition reward",fmt(explorationUnits())+" units")}
  ${stat("Creature pack access",S.explored>=10?"UNLOCKED":S.explored+"/10")}
  <button class="full" onclick="expedition()">BEGIN EXPEDITION</button></div>
  <div class="panel"><h3>DISCOVERIES</h3>${S.discoveries.slice(0,20).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`;
 }
+function explorationUnits(){return Math.floor(2500+S.explored*500+threat().lv*500);}
+function nextExpedition(){if(busy)return;closeModal();page="explore";window.scrollTo(0,0);expedition();}
 async function expedition(){
  if(busy||S.level<7)return;
+ if(!S.team.some(id=>find("fates",id)))return toast("Deploy Fates first");
  busy=true;
  const name=pick(["Neryst","Oblivion","Astra","Null","Erebus","Vesper"])+"-"+rand(999);
  $("app").innerHTML=`<div class="panel center"><div class="planet"></div><h2>SCANNING</h2><p>${name}</p></div>`;
@@ -1089,8 +1094,8 @@ async function expedition(){
   const t=threat();
   startBattle("explore",enemyTeam(t.lv,t.tier,t.count,true),{name});
  }else{
-  const text=exploreReward(name);gainXP(40);
-  modal(`<h2>DISCOVERY</h2><p>${esc(text)}</p>${claimButton()}`);
+  const reward=explorationUnits(),text=exploreReward(name);S.units+=reward;gainXP(40);save();header();
+  modal(`<h2>DISCOVERY</h2><p>${esc(text)}</p><h3>+${fmt(reward)} UNITS</h3><button class="full" onclick="nextExpedition()">NEXT EXPEDITION →</button>${claimButton()}`);
  }
 }
 function exploreReward(name){
@@ -1105,7 +1110,6 @@ function exploreReward(name){
   const f=newObject(rand(ITEMS.length),t.tier,1);
   S.items.push(f);text="Discovered "+ITEMS[f.id][0]+f.lv;
  }
- S.units+=100+t.lv*15;
  S.discoveries.unshift(name+" · "+text);
  if(S.explored===10)S.notices.push("Creatures can now appear in Fate packs");
  save();return text;
