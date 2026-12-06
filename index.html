@@ -1,0 +1,1597 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PACK</title>
+<style>
+:root{
+ --bg:#08090b;
+ --panel:#111216;
+ --line:#35363c;
+ --text:#e9e9ed;
+ --muted:#85858f;
+ --silver:#b8bac4;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Arial,sans-serif;font-size:13px;
+ background-image:radial-gradient(ellipse at top,#252630 0,transparent 45%);
+ min-height:100vh;
+}
+button,input,select{
+ font:inherit;color:inherit;background:#17181d;
+ border:1px solid #45464d;padding:12px;
+ border-radius:3px;
+}
+button{cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.96);background:#353640}
+button:disabled{opacity:.35;cursor:default}
+input,select{width:100%;margin:5px 0}
+h1,h2,h3,p{margin:8px 0}
+h1,h2{font-family:Georgia,serif;font-weight:normal;letter-spacing:5px}
+h3{font-size:12px;letter-spacing:2px}
+small{color:var(--muted);font-size:10px;letter-spacing:1px}
+p{color:#a5a5ae;line-height:1.6}
+header{
+ position:sticky;top:0;z-index:20;
+ background:#08090bf2;border-bottom:1px solid var(--line);
+ padding:12px;
+}
+.top,.row,.stat{
+ display:flex;align-items:center;justify-content:space-between;gap:8px
+}
+.top h1{font-size:27px;letter-spacing:10px}
+.currency{font-family:monospace;font-size:12px}
+.bar{height:4px;background:#292a30;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:#c6c8d1;transition:width .25s}
+main{max-width:760px;margin:auto;padding:14px 12px 115px}
+.panel{
+ background:linear-gradient(145deg,#17181d,#0d0e11);
+ border:1px solid var(--line);padding:15px;margin:10px 0;
+ animation:appear .25s ease;
+}
+.center{text-align:center}
+.full{width:100%;margin-top:8px}
+.stat{padding:9px 0;border-bottom:1px solid #25262b}
+.stat span{color:var(--muted)}
+nav{
+ position:fixed;bottom:0;left:0;right:0;z-index:30;
+ display:grid;grid-template-columns:repeat(4,1fr);
+ background:#0a0b0e;border-top:1px solid #444;
+ padding-bottom:env(safe-area-inset-bottom);
+}
+nav button{
+ border:0;border-radius:0;background:transparent;
+ padding:9px 2px;font-size:9px;letter-spacing:1px;color:#777
+}
+nav b{display:block;font-size:19px;font-weight:normal;margin-bottom:3px}
+nav .active{color:white;background:#23242a}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}
+.card{
+ position:relative;min-width:0;border:1px solid var(--rarity,#555);
+ background:#111216;padding:4px;cursor:pointer;
+ box-shadow:inset 0 0 15px #000;
+}
+.card.stack{box-shadow:3px 3px 0 #292a30,5px 5px 0 #555}
+.portrait{
+ aspect-ratio:3/4;overflow:hidden;position:relative;
+ background:radial-gradient(ellipse,#44454d,#08090b 75%);
+}
+.portrait svg{width:100%;height:100%}
+.cardName{font-family:monospace;font-size:12px;padding:7px 1px}
+.cardMeta{font-size:9px;color:#aaa;padding:3px 0}
+.heart{
+ position:absolute;top:7px;left:7px;z-index:3;
+ padding:3px 6px;background:#08090bcc;border:0;font-size:18px
+}
+.heart.on{color:#db8d9f}
+.count{
+ position:absolute;right:5px;top:5px;background:#111;
+ padding:4px;border:1px solid #555;font-size:10px
+}
+.equipment{font-size:9px;color:#bcbcc9;min-height:14px}
+#overlay{
+ display:none;position:fixed;inset:0;background:#000c;
+ z-index:100;overflow:auto;padding:20px 12px
+}
+#overlay.open{display:flex;align-items:flex-start;justify-content:center}
+.modal{width:100%;max-width:500px;margin:auto;background:#111216;border:1px solid #777;padding:16px}
+#toast{
+ position:fixed;bottom:125px;left:50%;transform:translateX(-50%);
+ z-index:200;background:#dedee4;color:#111;
+ padding:12px;max-width:90%;text-align:center;display:none
+}
+.locked{opacity:.55;border-style:dashed}
+.pack{
+ width:155px;height:210px;margin:20px auto;
+ display:grid;place-items:center;
+ border:1px solid #a4a5ad;
+ background:linear-gradient(115deg,#08090b 20%,#42434a 49%,#111 52%,#08090b 80%);
+ box-shadow:0 0 40px #ffffff12;
+ font:35px Georgia;letter-spacing:7px;
+ animation:float 3s infinite ease-in-out
+}
+.reveal{animation:flip .5s both}
+.ship{
+ padding:45px 25px;
+ background:linear-gradient(90deg,#08090b,#393b44,#08090b);
+ clip-path:polygon(50% 0,85% 15%,100% 75%,75% 100%,25% 100%,0 75%,15% 15%);
+}
+.plots{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.plot{
+ min-height:82px;background:#101116e8;border:1px solid #555;
+ text-align:center;padding:8px 3px;font-size:10px
+}
+.plot b{display:block;font-size:23px;margin:6px}
+.planet{
+ width:155px;height:155px;border-radius:50%;margin:25px auto;
+ background:repeating-linear-gradient(25deg,#292a32 0px,#656672 3px,#15161c 18px);
+ box-shadow:inset -40px -25px 45px black,0 0 35px #aaa2;
+ animation:float 5s infinite
+}
+.arena{
+ background:radial-gradient(ellipse,#30313b,#090a0c);
+ border:1px solid #555;padding:12px;
+}
+.fighters{
+ display:flex;justify-content:center;gap:5px;flex-wrap:wrap
+}
+.fighter{width:30%;max-width:120px;position:relative;text-align:center}
+.fighter .portrait{aspect-ratio:1}
+.fighter.dead{opacity:.18;filter:grayscale(1)}
+.hp{height:4px;background:#34242a;margin:5px 0}
+.hp i{display:block;background:#b5c7ba;height:100%;transition:width .15s}
+.enemy .hp i{background:#b78d92}
+.hit{animation:hit .22s}
+.attack{animation:attack .22s}
+.damage{
+ position:absolute;top:25%;left:35%;color:white;
+ font-size:18px;font-weight:bold;animation:damage .5s forwards;z-index:5
+}
+.vs{text-align:center;padding:20px;font:18px Georgia;letter-spacing:8px;color:#888}
+.log{height:100px;overflow:auto;font:10px monospace;color:#aaa;padding:8px}
+.wheelWrap{position:relative;width:250px;max-width:100%;margin:20px auto}
+.pointer{position:absolute;top:-12px;left:calc(50% - 9px);z-index:2;font-size:24px}
+#wheel{
+ width:100%;aspect-ratio:1;border-radius:50%;border:4px solid #aaa;
+ position:relative;
+ background:conic-gradient(#333 0deg 60deg,#16171c 60deg 120deg,#333 120deg 180deg,#16171c 180deg 240deg,#333 240deg 300deg,#16171c 300deg 360deg);
+ transition:transform 3s cubic-bezier(.1,.6,.1,1)
+}
+.wheelLabel{position:absolute;font-size:11px;font-weight:bold;transform:translate(-50%,-50%)}
+.chat{height:230px;overflow:auto;border:1px solid #333;padding:10px}
+.chat p{border-bottom:1px solid #333;padding:7px;overflow-wrap:anywhere}
+.notice{font-size:10px;line-height:1.6;border:1px solid #444;padding:10px;color:#999}
+@keyframes appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes float{50%{transform:translateY(-7px)}}
+@keyframes flip{from{transform:rotateY(90deg);opacity:0}to{transform:rotateY(0);opacity:1}}
+@keyframes hit{50%{filter:brightness(3);transform:translateX(5px)}}
+@keyframes attack{50%{transform:translateY(-9px)}}
+@keyframes damage{to{transform:translateY(-35px);opacity:0}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <h1>PACK</h1>
+  <div class="currency" id="currency"></div>
+ </div>
+ <div id="account"></div>
+</header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="overlay"><div class="modal" id="modal"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+const $=id=>document.getElementById(id);
+const rand=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rand(a.length)];
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const fmt=n=>Math.floor(n).toLocaleString();
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+}[c]));
+
+const ROLES=["Damage","Tank","Support","Creature"];
+const RARITIES=[
+ "Common","Uncommon","Rare","Epic","Legendary",
+ "Mythic","Divine","Celestial","Eternal","Pandemonium"
+];
+const CREATURE_RARITIES=[
+ "Feral","Aberrant","Monstrous","Ancient","Apex",
+ "Eldritch","Cosmic","Primordial","Transcendent","Unfathomable"
+];
+const COLORS=[
+ "#44454b","#53685b","#52647e","#756381",
+ "#8c8058","#92646c","#a5a2b8","#778d94",
+ "#b1a8a1","#e0e0e0"
+];
+const RANKS=[
+ ["Iron",0],["Bronze",500],["Silver",800],
+ ["Gold",1100],["Platinum",1400],["Diamond",1700],
+ ["Ascendant",2000],["Immortal",2400],["Divine",2800],
+ ["Eternal",3200],["Pandemonium",3800]
+];
+
+const FATES=[
+ ["VoRe","Void Reaper",0,0],
+ ["IrGu","Iron Guardian",1,0],
+ ["StPr","Star Priestess",2,0],
+ ["AsBl","Astral Blade",0,1],
+ ["BlWa","Black Warden",1,1],
+ ["LuSe","Lunar Seraph",2,1],
+ ["NeEx","Nebula Executioner",0,2],
+ ["CrPa","Crimson Paladin",1,2],
+ ["SiOr","Silent Oracle",2,2],
+ ["EcKn","Eclipse Knight",0,3],
+ ["AbTi","Abyssal Titan",1,3],
+ ["DeAn","Death Angel",2,3],
+ ["SoSl","Solar Slayer",0,4],
+ ["ObLo","Oblivion Lord",1,4],
+ ["CeNu","Celestial Nun",2,4],
+ ["StDe","Star Devourer",0,5],
+ ["EtEm","Eternal Emperor",1,5],
+ ["AsMa","Astral Matriarch",2,5],
+ ["SaOOb","Saint of Oblivion",0,6],
+ ["GoOVo","God of Void",1,6],
+ ["MoOSt","Mother of Stars",2,6],
+ ["VoHo","Void Hound",3,0],
+ ["CrWo","Crystal Wolf",3,1],
+ ["StWy","Star Wyvern",3,2],
+ ["NeBe","Nebula Beast",3,3],
+ ["AsDr","Astral Dragon",3,4],
+ ["AbLe","Abyssal Leviathan",3,5],
+ ["GoEa","God Eater",3,6]
+];
+
+const ITEMS=[
+ ["VoSw","Void Sword",0,"Equipment","Increases attack.", "atk",12],
+ ["IrSh","Iron Shield",1,"Equipment","Increases defense.","def",9],
+ ["StCh","Star Chalice",2,"Relic","Increases healing.","heal",12],
+ ["AsWo","Astral Wolf",-1,"Pet","Increases attack.","atk",8],
+ ["BlCr","Black Crown",-1,"Relic","Increases maximum health.","hp",65],
+ ["NeAr","Nebula Armor",1,"Equipment","Increases maximum health.","hp",90],
+ ["LuHa","Lunar Halo",2,"Relic","Increases healing.","heal",16],
+ ["DeFa","Death Fang",3,"Equipment","Increases attack.","atk",18],
+ ["EcRi","Eclipse Ring",0,"Relic","Increases attack.","atk",15],
+ ["VoEg","Void Egg",-1,"Pet","Increases defense.","def",6]
+];
+
+const RUNES=[
+ ["RuOPo","Rune of Power","atk",5],
+ ["RuOLi","Rune of Life","hp",30],
+ ["RuOIr","Rune of Iron","def",4],
+ ["RuOFa","Rune of Faith","heal",6],
+ ["RuODe","Rune of Death","atk",8],
+ ["RuOEt","Rune of Eternity","hp",45]
+];
+
+const BUILDINGS=[
+ ["Extractor","Produces units",250,12,"income"],
+ ["Arsenal","Damage attack bonus",400,5,"damage"],
+ ["Citadel","Tank defense bonus",400,5,"tank"],
+ ["Sanctum","Support healing bonus",400,5,"support"],
+ ["Observatory","Improves pack odds",600,1,"luck"],
+ ["Foundry","Reduces upgrade costs",600,3,"discount"],
+ ["Hatchery","Creature attack bonus",1200,5,"creature"],
+ ["Reactor","Produces more units",1500,35,"income"],
+ ["Archive","Increases battle XP",1800,5,"xp"],
+ ["Vault","Increases sale value",2000,5,"sale"]
+];
+
+const UNLOCKS=[
+ [2,"Fate upgrades"],[3,"Nine packs"],[4,"Merchant"],
+ [5,"Bulk fusion"],[6,"Bulk selling"],[7,"Exploration"],
+ [8,"Friends"],[9,"Public chat"],[10,"Friend battles"],
+ [11,"Private chat"],[12,"Leaderboards"],
+ [15,"Carrier raids"],[18,"Guild membership"],
+ [20,"Guild creation"],[32,"Maximum battle speed"]
+];
+
+let page="home",tab="fates",netTab="friends";
+let activeFriend=null,busy=false,speed=1;
+let audio=null,toastTimer,battleState=null;
+let uid=Date.now();
+
+function newObject(id,tier=0,lv=1){
+ return {uid:++uid,id,tier,lv,fav:false,gear:[],runes:[]};
+}
+
+function fresh(){
+ const a=[newObject(0),newObject(1),newObject(2)];
+ return {
+  name:"Commander"+rand(9999),level:1,xp:0,
+  units:1800,gems:10,packs:3,
+  fates:a,items:[],runes:[],
+  team:a.map(f=>f.uid),carrier:1,
+  plots:Array(6).fill(null),
+  explored:0,itemUpgrades:0,
+  elo:1000,placements:0,wins:0,losses:0,
+  daily:"",lastIncome:Date.now(),
+  friends:[],chat:[],privateChat:{},guild:null,
+  discoveries:[],sound:true,notices:[],
+  opponents:Array.from({length:20},(_,i)=>({
+   id:i,name:["VANTA","SERAPH","NULL","ASTRA","MORROW",
+   "NEPHILIM","VESPER","OBLIVION","NEX","PARADIGM"][i%10]+"-"+(i+1),
+   elo:650+i*145,level:3+i*2,
+   wins:10+i*8,losses:5+i*3,
+   units:2500+i*600,
+   plots:Array.from({length:6},(_,j)=>({type:j,lv:1+Math.floor(i/5)})),
+   shield:0
+  }))
+ };
+}
+
+let S;
+try{
+ S=JSON.parse(localStorage.getItem("PACK_STANDALONE_1"));
+}catch(e){}
+if(!S||!Array.isArray(S.fates))S=fresh();
+
+for(const t of ["fates","items","runes"]){
+ for(const f of S[t])uid=Math.max(uid,f.uid);
+}
+
+function save(){
+ try{localStorage.setItem("PACK_STANDALONE_1",JSON.stringify(S))}
+ catch(e){}
+}
+
+function sound(type="click"){
+ if(!S.sound)return;
+ try{
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==="suspended")audio.resume();
+  const notes={
+   click:[220],open:[130,260,520],
+   hit:[85],heal:[440,660],win:[260,390,520,780],
+   lose:[200,130,70],upgrade:[330,440,660],
+   rare:[440,550,660,880]
+  }[type]||[220];
+  notes.forEach((hz,i)=>{
+   const o=audio.createOscillator(),g=audio.createGain();
+   const t=audio.currentTime+i*.075;
+   o.type=type==="hit"?"triangle":"sine";
+   o.frequency.setValueAtTime(hz,t);
+   g.gain.setValueAtTime(.0001,t);
+   g.gain.exponentialRampToValueAtTime(.055,t+.01);
+   g.gain.exponentialRampToValueAtTime(.0001,t+.15);
+   o.connect(g);g.connect(audio.destination);
+   o.start(t);o.stop(t+.16);
+  });
+ }catch(e){}
+}
+
+function toast(text){
+ $("toast").textContent=text;
+ $("toast").style.display="block";
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>$("toast").style.display="none",2400);
+}
+
+function modal(html){
+ $("modal").innerHTML=html;
+ $("overlay").classList.add("open");
+}
+function closeModal(){$("overlay").classList.remove("open")}
+function claim(){closeModal();render()}
+function claimButton(){
+ return '<button class="full" onclick="claim()">CLAIM</button>';
+}
+function stat(a,b){
+ return `<div class="stat"><span>${a}</span><b>${b}</b></div>`;
+}
+function rank(elo=S.elo){
+ return RANKS.filter(r=>elo>=r[1]).slice(-1)[0][0];
+}
+function playerRank(){
+ return S.placements<5?"Unranked":rank();
+}
+function xpNeed(){return 80+S.level*35}
+function gainXP(n){
+ S.xp+=Math.floor(n*(1+bonus("xp")/100));
+ while(S.xp>=xpNeed()){
+  S.xp-=xpNeed();S.level++;S.gems+=3;
+  S.notices.push("Account level "+S.level+" · +3 gems");
+  if(S.level<=32)S.notices.push("Battle speed ×"+S.level);
+  UNLOCKS.filter(u=>u[0]===S.level)
+   .forEach(u=>S.notices.push(u[1]+" unlocked"));
+  sound("upgrade");
+ }
+ save();
+}
+function locked(level,title){
+ return `<div class="panel locked center">
+ <h2>⌑ ${title}</h2><p>UNLOCKS AT LEVEL ${level}</p>
+ <div class="bar"><i style="width:${Math.min(100,S.level/level*100)}%"></i></div>
+ ${S.level} / ${level}</div>`;
+}
+function bonus(type){
+ return S.plots.reduce((n,b)=>{
+  if(!b||b.until>Date.now()||BUILDINGS[b.type][4]!==type)return n;
+  return n+BUILDINGS[b.type][3]*b.lv;
+ },0);
+}
+function income(){
+ const now=Date.now();
+ const seconds=Math.min(86400,Math.floor((now-S.lastIncome)/1000));
+ if(seconds>0){
+  S.units+=bonus("income")*seconds/60;
+  S.lastIncome+=seconds*1000;
+ }
+}
+function header(){
+ $("currency").innerHTML=`◇ ${fmt(S.units)} UNITS<br>✦ ${S.gems} GEMS`;
+ $("account").innerHTML=`<div class="row"><small>${esc(S.name)} · LV ${S.level}</small>
+ <small>${S.xp}/${xpNeed()} XP</small></div>
+ <div class="bar"><i style="width:${S.xp/xpNeed()*100}%"></i></div>`;
+}
+function go(p){
+ if(busy)return toast("Operation in progress");
+ closeModal();page=p;sound();render();
+ window.scrollTo(0,0);
+}
+function render(){
+ income();header();
+ const tabs=[
+ ["home","⌂","HOME"],["packs","◇","PACKS"],
+ ["collection","♧","FATES"],["battle","⚔","BATTLE"],
+ ["carrier","▱","CARRIER"],["explore","◎","EXPLORE"],
+ ["merchant","⌑","MERCHANT"],["network","⌘","NETWORK"]
+ ];
+ $("nav").innerHTML=tabs.map(t=>
+ `<button class="${page===t[0]?"active":""}" onclick="go('${t[0]}')">
+ <b>${t[1]}</b>${t[2]}</button>`).join("");
+ ({
+ home:home,packs:packs,collection:collection,battle:battlePage,
+ carrier:carrier,explore:explore,merchant:merchant,network:network
+ }[page]||home)();
+ save();
+}
+
+function portrait(role,type="fates"){
+ const body=type==="runes"?
+ `<path d="M50 10L85 65 50 120 15 65Z" fill="none" stroke="#ddd" stroke-width="3"/>
+ <path d="M50 25V105M25 65H75M30 40L70 90M70 40L30 90" stroke="#aaa"/>`:
+ type==="items"?
+ `<path d="M50 8L67 45 58 95 50 120 42 95 33 45Z" fill="url(#metal)" stroke="#ddd"/>
+ <path d="M15 85H85M50 85V125" stroke="#ddd" stroke-width="5"/>`:
+ role===3?
+ `<path d="M15 25L35 43 40 10 50 38 65 5 68 43 90 20 82 90 50 120 18 90Z" fill="url(#metal)" stroke="#aaa"/>
+ <path d="M24 54L43 61 28 69ZM76 54L57 61 72 69Z" fill="#fff"/>
+ <path d="M25 83L50 109 75 83Z" fill="#08090b"/>
+ <path d="M29 84L35 98 41 86M71 84L65 98 59 86" fill="#ddd"/>`:
+ `<path d="M5 130L15 87 35 70H65L85 87 95 130Z" fill="url(#metal)" stroke="#888"/>
+ ${role===2?'<path d="M35 90L0 8 10 65 30 110M65 90L100 8 90 65 70 110" fill="url(#metal)" stroke="#eee"/>':""}
+ <path d="M25 35L35 15 50 8 65 15 75 35 68 65 50 82 32 65Z" fill="url(#metal)" stroke="#ccc"/>
+ <path d="M29 36L50 46 71 36 65 51 50 58 35 51Z" fill="#050506"/>
+ <path d="M50 12V35M50 60V77" stroke="#eee"/>
+ ${role===1?'<path d="M12 80L45 90 42 122 12 140 0 115Z" fill="url(#metal)" stroke="#aaa"/>':
+ '<path d="M80 40L86 43 58 135 51 133Z" fill="#ddd"/>'}`;
+ return `<div class="portrait"><svg viewBox="0 0 100 140">
+ <defs><linearGradient id="metal"><stop stop-color="#16171a"/>
+ <stop offset=".3" stop-color="#aaa"/><stop offset=".5" stop-color="#383940"/>
+ <stop offset=".7" stop-color="#eee"/><stop offset="1" stop-color="#222"/></linearGradient></defs>
+ <circle cx="50" cy="55" r="44" fill="none" stroke="#555" stroke-dasharray="2 5"/>
+ ${body}
+ </svg></div>`;
+}
+function definition(type,f){
+ return (type==="fates"?FATES:type==="items"?ITEMS:RUNES)[f.id];
+}
+function rarity(type,f){
+ return (type==="fates"&&FATES[f.id][2]===3?CREATURE_RARITIES:RARITIES)[f.tier];
+}
+function find(type,id){return S[type].find(f=>f.uid===id)}
+function itemOwner(id){return S.fates.find(f=>f.gear.includes(id))}
+function runeOwner(id){return S.items.find(f=>f.runes.includes(id))}
+function protectedObject(type,f){
+ return f.fav||(type==="fates"?
+ S.team.includes(f.uid)||f.gear.length>0:
+ type==="items"?!!itemOwner(f.uid)||f.runes.length>0:!!runeOwner(f.uid));
+}
+function card(type,f,count=1,click=true){
+ const d=definition(type,f);
+ const role=type==="fates"?d[2]:0;
+ const gear=type==="fates"?f.gear.map(id=>{
+  const it=find("items",id);
+  return it?"◆"+"·".repeat(it.runes.length):"";
+ }).join(" "):type==="items"?"◇".repeat(f.runes.length):"";
+ return `<div class="card ${count>1?"stack":""}" style="--rarity:${COLORS[f.tier]}"
+ ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
+ ${portrait(role,type)}
+ ${click?`<button class="heart ${f.fav?"on":""}" onclick="event.stopPropagation();favorite('${type}',${f.uid})">${f.fav?"♥":"♡"}</button>`:""}
+ ${count>1?`<div class="count">×${count}</div>`:""}
+ <div class="cardName">${d[0]}${f.lv}</div>
+ <div class="cardMeta" style="color:${COLORS[f.tier]}">${rarity(type,f)}</div>
+ <div class="cardMeta">${type==="fates"?ROLES[role]:type==="items"?d[3]:"Rune"}</div>
+ <div class="equipment">${gear}</div></div>`;
+}
+function favorite(type,id){
+ const f=find(type,id);if(!f)return;
+ f.fav=!f.fav;save();sound();render();
+ if($("overlay").classList.contains("open"))inspect(type,id);
+}
+function home(){
+ $("app").innerHTML=`
+ <div class="panel center"><small>INTERSTELLAR COMMAND</small>
+ <h2>${playerRank().toUpperCase()}</h2>
+ <p>${S.placements<5?S.placements+"/5 placement battles":S.elo+" ELO"}</p>
+ ${stat("Victories",S.wins)}${stat("Defeats",S.losses)}
+ <button class="full" onclick="go('battle')">ENTER BATTLE</button></div>
+ ${S.notices.length?`<div class="panel"><h3>NEW UNLOCKS</h3>
+ ${S.notices.map(n=>`<p>✦ ${esc(n)}</p>`).join("")}
+ <button class="full" onclick="S.notices=[];render()">CLAIM</button></div>`:""}
+ <div class="panel center"><h2>DAILY ORBIT</h2>
+ <p>Spin for units, packs and gems.</p>
+ <button class="full" onclick="dailyWheel()">OPEN REWARD WHEEL</button></div>
+ <div class="panel"><h3>DEPLOYED FATES</h3>
+ <div class="grid">${S.team.map(id=>find("fates",id)).filter(Boolean).map(f=>card("fates",f)).join("")}</div></div>
+ <div class="panel"><h3>ACCOUNT ROADMAP</h3>
+ ${UNLOCKS.map(u=>stat("LV "+u[0]+" · "+u[1],S.level>=u[0]?"✓":"⌑")).join("")}</div>
+ <div class="panel"><h3>SETTINGS</h3>
+ <input id="username" maxlength="24" value="${esc(S.name)}">
+ <button class="full" onclick="rename()">SAVE USERNAME</button>
+ <button class="full" onclick="S.sound=!S.sound;render()">SOUND ${S.sound?"ON":"OFF"}</button>
+ <button class="full" onclick="resetGame()">RESET PROGRESS</button></div>`;
+}
+function rename(){
+ const n=$("username").value.trim();
+ if(n.length<3)return toast("Minimum 3 characters");
+ S.name=n;render();
+}
+function resetGame(){
+ if(busy)return;
+ if(confirm("Erase all local progress?")){S=fresh();speed=1;go("home")}
+}
+function day(){return new Date().toISOString().slice(0,10)}
+const PRIZES=[
+ ["500 U",500,"units"],["3 PACKS",3,"packs"],
+ ["5 GEMS",5,"gems"],["1500 U",1500,"units"],
+ ["9 PACKS",9,"packs"],["20 GEMS",20,"gems"]
+];
+function dailyWheel(){
+ modal(`<h2 class="center">DAILY ORBIT</h2>
+ <div class="wheelWrap"><div class="pointer">▼</div>
+ <div id="wheel">${PRIZES.map((p,i)=>{
+ const a=(i*60+30)*Math.PI/180;
+ return `<div class="wheelLabel" style="left:${50+32*Math.sin(a)}%;top:${50-32*Math.cos(a)}%">${p[0]}</div>`;
+ }).join("")}</div></div>
+ <button id="spin" class="full" onclick="spinWheel()">${S.daily===day()?"SPIN · 20 GEMS":"FREE DAILY SPIN"}</button>
+ <div id="wheelResult"></div>${claimButton()}`);
+}
+async function spinWheel(){
+ if(busy)return;
+ const free=S.daily!==day();
+ if(!free&&S.gems<20)return toast("Need 20 gems");
+ if(free)S.daily=day();else S.gems-=20;
+ const i=pick([0,0,0,1,1,2,3,3,4,5]);
+ const p=PRIZES[i];
+ S[p[2]]+=p[1];save();header();
+ busy=true;$("spin").disabled=true;
+ $("wheel").style.transform=`rotate(${1800+360-(i*60+30)}deg)`;
+ for(let j=0;j<15;j++){sound();await wait(100+j*12)}
+ await wait(250);
+ busy=false;sound("win");
+ if($("wheelResult"))$("wheelResult").innerHTML=`<h2 class="center">+${p[0]}</h2>`;
+ header();
+}
+function rollTier(superPack=false){
+ const weights=superPack?[0,0,42,30,17,8,3]:[54,26,12,5,2,0.8,0.2];
+ let r=Math.random()*100;
+ r=Math.max(0,r-bonus("luck")*.15);
+ for(let i=weights.length-1;i>=0;i--){
+  if(r<weights[i])return i;
+  r-=weights[i];
+ }
+ return superPack?2:0;
+}
+function draw(type,superPack=false){
+ const tier=rollTier(superPack);
+ let id;
+ if(type==="fates"){
+  const creature=S.explored>=10&&Math.random()<.01;
+  let pool=FATES.map((f,id)=>({f,id})).filter(x=>
+   (x.f[2]===3)===creature&&x.f[3]===tier);
+  id=pick(pool).id;
+ }else id=rand(type==="items"?ITEMS.length:RUNES.length);
+ return newObject(id,tier,1);
+}
+function packs(){
+ $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2>
+ <div class="panel center"><div class="pack">PACK</div>
+ <h3>STANDARD PACK</h3><p>Three Fates per pack · ${S.packs} free packs</p>
+ <button class="full" onclick="openPacks('fates',1,false)">OPEN 1 · ${S.packs?"FREE":"300 UNITS"}</button>
+ <button class="full" ${S.level<3?"disabled":""} onclick="openPacks('fates',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · 2,400 UNITS"}</button></div>
+ <div class="panel center"><div class="pack" style="border-color:#9b91b4">✦</div>
+ <h3>SUPER PACK</h3><p>Rare minimum · improved high-rarity odds</p>
+ <button class="full" onclick="openPacks('fates',1,true)">OPEN 1 · 10 GEMS</button>
+ <button class="full" ${S.level<3?"disabled":""} onclick="openPacks('fates',9,true)">OPEN 9 · 80 GEMS</button></div>
+ <div class="panel"><h3>ITEM & RUNE PACKS</h3>
+ <p>Upgrade a single item five times to unlock.</p>
+ ${stat("Progress",Math.min(5,S.itemUpgrades)+"/5")}
+ ${["items","runes"].map(t=>`<button class="full" ${S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',1,false)">${t.toUpperCase()} PACK · 300 UNITS</button>`).join("")}</div>
+ <div class="panel">${stat("Creature drop rate",S.explored>=10?"1%":"LOCKED · "+S.explored+"/10 expeditions")}</div>`;
+}
+async function openPacks(type,n,superPack){
+ if(busy||n===9&&S.level<3)return;
+ if(type!=="fates"&&S.itemUpgrades<5)return;
+ if(superPack){
+  const cost=n===9?80:10;
+  if(S.gems<cost)return toast("Insufficient gems");
+  S.gems-=cost;
+ }else{
+  const free=type==="fates"?Math.min(S.packs,n):0;
+  const cost=Math.ceil((n-free)*(n===9?2400/9:300));
+  if(S.units<cost)return toast("Insufficient units");
+  S.packs-=free;S.units-=cost;
+ }
+ busy=true;
+ const a=Array.from({length:n*3},()=>draw(type,superPack));
+ S[type].push(...a);gainXP(n*18);save();header();
+ modal(`<div class="center"><div class="pack">◇</div><h2>UNSEALING</h2></div>`);
+ sound("open");await wait(500);
+ modal(`<h2>ACQUIRED</h2><div class="grid" id="reveals"></div><div id="packClaim"></div>`);
+ for(const f of a){
+  $("reveals").insertAdjacentHTML("beforeend",`<div class="reveal">${card(type,f,1,false)}</div>`);
+  sound(f.tier>=4?"rare":"click");
+  await wait(n===9?65:250);
+ }
+ busy=false;$("packClaim").innerHTML=claimButton();
+}
+function collection(){
+ const groups={};
+ S[tab].forEach(f=>{
+  const k=[f.id,f.tier,f.lv,f.fav,protectedObject(tab,f)].join("-");
+  (groups[k]||(groups[k]=[])).push(f);
+ });
+ $("app").innerHTML=`<h2>ARCHIVE</h2>
+ <div class="row">${["fates","items","runes"].map(t=>
+ `<button onclick="tab='${t}';render()">${t.toUpperCase()}</button>`).join("")}</div>
+ <div class="panel">${stat("Owned",S[tab].length)}
+ <button class="full" ${S.level<5?"disabled":""} onclick="bulkFuse()">${S.level<5?"BULK FUSION · LV 5":"BULK FUSION"}</button>
+ <button class="full" ${S.level<6?"disabled":""} onclick="bulkSellMenu()">${S.level<6?"BULK SELL · LV 6":"BULK SELL"}</button></div>
+ <div class="grid">${Object.values(groups).sort((a,b)=>b[0].tier-a[0].tier).map(a=>card(tab,a[0],a.length)).join("")}</div>`;
+}
+function objectValue(type,f){
+ return Math.floor(40*Math.pow(2.1,f.tier)*(1+f.lv*.15)*(1+bonus("sale")/100));
+}
+function upgradeCost(f){
+ return Math.max(10,Math.floor((70+f.lv*30)*Math.pow(1.5,f.tier)*(1-Math.min(.65,bonus("discount")/100))));
+}
+function inspect(type,id){
+ const f=find(type,id);if(!f)return;
+ const d=definition(type,f);
+ let extra="";
+ if(type==="fates"){
+  const s=stats(f);
+  extra=stat("Health",s.hp)+stat("Attack",s.atk)+stat("Defense",s.def)+stat("Healing",s.heal)+
+  `<button class="full" onclick="deploy(${id})">${S.team.includes(id)?"REMOVE FROM TEAM":"DEPLOY"}</button>
+  <h3>EQUIPMENT · ${f.gear.length}/3</h3>
+  ${f.gear.map(i=>{const it=find("items",i);return it?`<div class="row">${definition("items",it)[0]}${it.lv}<button onclick="unequip(${id},${i})">REMOVE</button></div>`:""}).join("")}
+  <button class="full" ${f.gear.length>=3?"disabled":""} onclick="equipMenu(${id})">EQUIP ITEM</button>`;
+ }else if(type==="items"){
+  extra=`<p>${d[4]}</p>${stat(d[5].toUpperCase(),itemPower(f))}
+  ${stat("Rune sockets",f.runes.length+"/"+socketCap(f))}
+  ${f.runes.map(i=>{const r=find("runes",i);return r?`<div class="row">${definition("runes",r)[0]}${r.lv}<button onclick="unsocket(${id},${i})">REMOVE</button></div>`:""}).join("")}
+  <button class="full" ${f.runes.length>=socketCap(f)?"disabled":""} onclick="runeMenu(${id})">SOCKET RUNE</button>`;
+ }else extra=`<p>Increases ${d[2]} by ${runePower(f)}.</p>`;
+ modal(`<div style="width:130px;margin:auto">${card(type,f,1,false)}</div>
+ <h2 class="center">${d[0]}${f.lv}</h2><p class="center">${d[1]}</p>
+ ${extra}
+ <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="upgrade('${type}',${id})">UPGRADE · ${fmt(upgradeCost(f))} UNITS</button>
+ <button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES</button>
+ <button class="full" onclick="favorite('${type}',${id})">${f.fav?"♥ FAVORITED":"♡ FAVORITE"}</button>
+ <button class="full" ${protectedObject(type,f)?"disabled":""} onclick="sell('${type}',${id})">SELL · ${fmt(objectValue(type,f))} UNITS</button>
+ ${claimButton()}`);
+}
+function upgrade(type,id){
+ const f=find(type,id);if(!f||f.lv>=99||S.level<2)return;
+ const cost=upgradeCost(f);
+ if(S.units<cost)return toast("Insufficient units");
+ S.units-=cost;f.lv++;
+ if(type==="items")S.itemUpgrades=Math.max(S.itemUpgrades,f.lv-1);
+ gainXP(10);sound("upgrade");header();inspect(type,id);
+}
+function fusionPartner(type,f){
+ if(f.tier>=9||protectedObject(type,f))return null;
+ return S[type].find(x=>x.uid!==f.uid&&x.id===f.id&&x.tier===f.tier&&!protectedObject(type,x));
+}
+function fuseCore(type,f){
+ const b=fusionPartner(type,f);if(!b)return false;
+ f.tier++;f.lv=Math.max(f.lv,b.lv);
+ S[type]=S[type].filter(x=>x.uid!==b.uid);
+ return true;
+}
+function fuse(type,id){
+ const f=find(type,id);
+ if(!f||!fuseCore(type,f))return toast("No eligible duplicate");
+ gainXP(15);sound("upgrade");inspect(type,id);header();
+}
+function bulkFuse(){
+ if(S.level<5)return;
+ let n=0,changed=true;
+ while(changed){
+  changed=false;
+  for(const type of ["fates","items","runes"]){
+   for(const f of [...S[type]]){
+    if(find(type,f.uid)&&fuseCore(type,f)){n++;changed=true}
+   }
+  }
+ }
+ gainXP(n*15);sound("upgrade");render();toast(n+" FUSIONS COMPLETE");
+}
+function sell(type,id){
+ const f=find(type,id);if(!f||protectedObject(type,f))return;
+ S.units+=objectValue(type,f);
+ S[type]=S[type].filter(x=>x.uid!==id);
+ sound("upgrade");claim();
+}
+function bulkSellMenu(){
+ modal(`<h2>BULK SELL</h2>
+ <p>Favorites, equipped objects and deployed Fates are protected.</p>
+ <select id="sellType"><option value="all">All categories</option>
+ <option value="fates">Fates</option><option value="items">Items</option><option value="runes">Runes</option></select>
+ <select id="sellTier">${RARITIES.map((r,i)=>`<option value="${i}">${r} and below</option>`).join("")}</select>
+ <button class="full" onclick="bulkSellPreview()">PREVIEW SALE</button>${claimButton()}`);
+}
+let pendingSale=[];
+function bulkSellPreview(){
+ const t=$("sellType").value,max=Number($("sellTier").value);
+ pendingSale=(t==="all"?["fates","items","runes"]:[t]).flatMap(type=>
+ S[type].filter(f=>f.tier<=max&&!protectedObject(type,f)).map(f=>[type,f.uid]));
+ const value=pendingSale.reduce((n,[t,id])=>n+objectValue(t,find(t,id)),0);
+ modal(`<h2>CONFIRM SALE</h2><p>${pendingSale.length} objects will be permanently removed.</p>
+ <h2>◇ ${fmt(value)}</h2><button class="full" onclick="executeSale()">SELL & CLAIM</button>${claimButton()}`);
+}
+function executeSale(){
+ if(S.level<6)return;
+ for(const [t,id] of pendingSale){
+  const f=find(t,id);if(!f||protectedObject(t,f))continue;
+  S.units+=objectValue(t,f);S[t]=S[t].filter(x=>x.uid!==id);
+ }
+ pendingSale=[];claim();sound("upgrade");
+}
+function deploy(id){
+ if(S.team.includes(id))S.team=S.team.filter(x=>x!==id);
+ else{
+  if(S.team.length>=3)return toast("Maximum three deployed Fates");
+  S.team.push(id);
+ }
+ save();inspect("fates",id);
+}
+function equipMenu(id){
+ const f=find("fates",id);
+ const a=S.items.filter(it=>!itemOwner(it.uid)&&(ITEMS[it.id][2]===-1||ITEMS[it.id][2]===FATES[f.id][2]));
+ modal(`<h2>EQUIP ITEM</h2>${a.map(it=>`<div class="stat">${ITEMS[it.id][0]}${it.lv} · ${rarity("items",it)}
+ <button onclick="equip(${id},${it.uid})">EQUIP</button></div>`).join("")||"<p>No compatible items.</p>"}${claimButton()}`);
+}
+function equip(id,i){
+ const f=find("fates",id),it=find("items",i);
+ if(!f||!it||itemOwner(i)||f.gear.length>=3)return;
+ if(ITEMS[it.id][2]!==-1&&ITEMS[it.id][2]!==FATES[f.id][2])return;
+ f.gear.push(i);save();inspect("fates",id);
+}
+function unequip(id,i){
+ const f=find("fates",id);f.gear=f.gear.filter(x=>x!==i);
+ save();inspect("fates",id);
+}
+function socketCap(f){return Math.min(4,Math.floor((f.lv-1)/5))}
+function runeMenu(id){
+ modal(`<h2>SOCKET RUNE</h2>${S.runes.filter(r=>!runeOwner(r.uid)).map(r=>
+ `<div class="stat">${RUNES[r.id][0]}${r.lv}<button onclick="socket(${id},${r.uid})">EQUIP</button></div>`).join("")||"<p>No available runes.</p>"}${claimButton()}`);
+}
+function socket(id,r){
+ const it=find("items",id);
+ if(!it||!find("runes",r)||runeOwner(r)||it.runes.length>=socketCap(it))return;
+ it.runes.push(r);save();inspect("items",id);
+}
+function unsocket(id,r){
+ const it=find("items",id);it.runes=it.runes.filter(x=>x!==r);
+ save();inspect("items",id);
+}
+function itemPower(f){return Math.round(ITEMS[f.id][6]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
+function runePower(f){return Math.round(RUNES[f.id][3]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
+function stats(f,enemy=false){
+ const role=FATES[f.id][2];
+ const mult=Math.pow(1.65,f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1);
+ const base=[
+ {hp:120,atk:30,def:5,heal:0},
+ {hp:220,atk:16,def:15,heal:0},
+ {hp:130,atk:14,def:6,heal:24},
+ {hp:170,atk:32,def:10,heal:0}
+ ][role];
+ const s={};
+ Object.keys(base).forEach(k=>s[k]=Math.round(base[k]*mult));
+ if(!enemy){
+  s.atk*=1+bonus(role===3?"creature":"damage")*(role===0||role===3?1:0)/100;
+  if(role===1)s.def*=1+bonus("tank")/100;
+  if(role===2)s.heal*=1+bonus("support")/100;
+  for(const id of f.gear||[]){
+   const it=find("items",id);if(!it)continue;
+   s[ITEMS[it.id][5]]+=itemPower(it);
+   for(const rid of it.runes){
+    const r=find("runes",rid);if(r)s[RUNES[r.id][2]]+=runePower(r);
+   }
+  }
+ }
+ Object.keys(s).forEach(k=>s[k]=Math.round(s[k]));
+ return s;
+}
+function battlePage(){
+ $("app").innerHTML=`<h2>BATTLE</h2>
+ <div class="panel center"><small>COMPETITIVE AUTO-BATTLER</small>
+ <h2>${playerRank().toUpperCase()}</h2>
+ ${stat("Placement matches",Math.min(5,S.placements)+"/5")}
+ ${stat("ELO",S.placements<5?"CALIBRATING":S.elo)}
+ <p>Win battles to climb the ranks. Defeats reduce your rating.</p>
+ <button class="full" onclick="rankedBattle()">FIND MATCH</button></div>
+ <div class="panel"><h3>BATTLE SPEED</h3>
+ <select onchange="speed=Number(this.value)">
+ ${Array.from({length:Math.min(32,S.level)},(_,i)=>`<option ${speed===i+1?"selected":""} value="${i+1}">×${i+1}</option>`).join("")}</select>
+ <small>Another speed unlocks each account level.</small></div>
+ <div class="panel"><h3>RANKS</h3>${RANKS.map(r=>stat(r[0],r[1]+" ELO")).join("")}</div>`;
+}
+function enemyTeam(level,tier,count=3,creature=false){
+ return Array.from({length:count},(_,i)=>{
+  const role=creature?3:i%3;
+  const pool=FATES.map((f,id)=>({f,id})).filter(x=>x.f[2]===role&&x.f[3]===Math.min(6,tier));
+  return {id:pick(pool).id,tier,lv:clamp(level+rand(3)-1,1,99),gear:[]};
+ });
+}
+function rankedBattle(){
+ if(busy)return;
+ const elo=S.placements<5?600+rand(850):Math.max(0,S.elo+rand(301)-150);
+ const lv=Math.max(1,Math.floor(elo/500));
+ const tier=clamp(Math.floor((elo-800)/450),0,9);
+ startBattle("ranked",enemyTeam(lv,tier),{elo,name:"AI COMMANDER"});
+}
+function makeFighter(f,enemy,index){
+ const s=stats(f,enemy);
+ return {...s,max:s.hp,id:f.id,tier:f.tier,lv:f.lv,
+ key:(enemy?"e":"a")+index,role:FATES[f.id][2]};
+}
+function fighterHTML(f){
+ return `<div id="${f.key}" class="fighter">${portrait(f.role)}
+ <small>${FATES[f.id][0]}${f.lv}</small>
+ <div class="hp"><i id="${f.key}hp" style="width:100%"></i></div>
+ <small id="${f.key}text">${f.hp}/${f.max}</small></div>`;
+}
+function updateFighter(f){
+ const e=$(f.key);if(!e)return;
+ $(f.key+"hp").style.width=100*f.hp/f.max+"%";
+ $(f.key+"text").textContent=f.hp+"/"+f.max;
+ e.classList.toggle("dead",f.hp<=0);
+}
+function effect(f,amount,heal=false){
+ const e=$(f.key);if(!e)return;
+ e.classList.remove("hit");void e.offsetWidth;e.classList.add("hit");
+ const d=document.createElement("div");
+ d.className="damage";d.textContent=(heal?"+":"−")+amount;
+ e.appendChild(d);setTimeout(()=>d.remove(),500);
+}
+function alive(a){return a.filter(f=>f.hp>0)}
+async function startBattle(mode,enemies,meta={}){
+ if(busy)return;
+ const team=S.team.map(id=>find("fates",id)).filter(Boolean);
+ if(!team.length)return toast("Deploy Fates first");
+ busy=true;closeModal();
+ const A=team.map((f,i)=>makeFighter(f,false,i));
+ const B=enemies.map((f,i)=>makeFighter(f,true,i));
+ battleState={A,B,mode};
+ $("app").innerHTML=`<h2>${esc(meta.name||mode.toUpperCase())}</h2>
+ <div class="row"><small>AUTO COMBAT</small><select style="width:85px" onchange="speed=Number(this.value)">
+ ${Array.from({length:Math.min(32,S.level)},(_,i)=>`<option value="${i+1}" ${speed===i+1?"selected":""}>×${i+1}</option>`).join("")}</select></div>
+ <div class="arena"><div class="fighters enemy">${B.map(fighterHTML).join("")}</div>
+ <div class="vs">VERSUS</div>
+ <div class="fighters">${A.map(fighterHTML).join("")}</div></div>
+ <div class="log" id="combatLog"></div><div id="battleResult"></div>`;
+ let round=0;
+ while(alive(A).length&&alive(B).length&&round<80){
+  round++;
+  for(const f of [...A,...B]){
+   if(f.hp<=0)continue;
+   const own=A.includes(f)?A:B,other=own===A?B:A;
+   if(!alive(other).length)break;
+   if(f.role===2&&round%2===0){
+    const target=alive(own).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+    const n=Math.min(target.max-target.hp,f.heal);
+    target.hp+=n;updateFighter(target);effect(target,n,true);sound("heal");
+   }else{
+    const pool=alive(other),target=pool.find(x=>x.role===1)||pick(pool);
+    const n=Math.max(1,Math.round(f.atk*(.85+Math.random()*.3)*100/(100+target.def)));
+    target.hp=Math.max(0,target.hp-n);
+    updateFighter(target);effect(target,n);
+    const el=$(f.key);if(el){el.classList.remove("attack");void el.offsetWidth;el.classList.add("attack")}
+    if(speed<=8)sound("hit");
+    $("combatLog").textContent=`ROUND ${round} · ${FATES[f.id][0]} dealt ${n} damage\n`+$("combatLog").textContent.slice(0,500);
+   }
+   await wait(Math.max(16,350/speed));
+  }
+ }
+ const ratio=a=>a.reduce((n,f)=>n+f.hp,0)/a.reduce((n,f)=>n+f.max,0);
+ const won=alive(A).length>0&&(!alive(B).length||ratio(A)>ratio(B));
+ finishBattle(mode,won,meta);
+}
+function finishBattle(mode,won,meta){
+ let reward=0,description="";
+ if(mode==="ranked"){
+  if(won)S.wins++;else S.losses++;
+  const expected=1/(1+Math.pow(10,(meta.elo-S.elo)/400));
+  const change=Math.round((S.placements<5?100:32)*((won?1:0)-expected));
+  S.elo=Math.max(0,S.elo+change);S.placements++;
+  reward=won?220:65;
+  gainXP(won?65:25);
+  description=`${change>=0?"+":""}${change} ELO · ${playerRank()}`;
+ }else if(mode==="explore"){
+  if(won)description=exploreReward(meta.name);
+  else description="Expedition failed. Return stronger.";
+  gainXP(won?70:15);
+ }else if(mode==="raid"){
+  const c=S.opponents.find(o=>o.id===meta.id);
+  if(won&&c){
+   reward=Math.floor(c.units*.2);c.units-=reward;
+   const a=c.plots.filter(Boolean);
+   if(a.length){
+    const b=pick(a);b.lv--;
+    description=BUILDINGS[b.type][0]+(b.lv?" reduced to LV "+b.lv:" destroyed");
+    c.plots=c.plots.map(x=>x&&x.lv>0?x:null);
+   }
+   c.shield=Date.now()+600000;
+  }
+  gainXP(won?60:15);
+ }else description="Friendly battle · ELO unchanged";
+ S.units+=reward;save();header();sound(won?"win":"lose");
+ busy=false;battleState=null;
+ $("battleResult").innerHTML=`<div class="panel center">
+ <h2>${won?"VICTORY":"DEFEAT"}</h2><p>${esc(description)}</p>
+ <h3>+${fmt(reward)} UNITS</h3>
+ <button class="full" onclick="go('${mode==="explore"?"explore":mode==="ranked"?"battle":"network"}')">CLAIM</button></div>`;
+}
+function carrier(){
+ const cap=S.carrier+1;
+ $("app").innerHTML=`<h2>CARRIER</h2><div class="panel">
+ ${stat("Carrier level",S.carrier)}${stat("Building level cap",cap)}
+ ${stat("Production",bonus("income")+"/minute")}
+ <div class="ship"><div class="plots">${S.plots.map((b,i)=>
+ `<div class="plot" onclick="plotMenu(${i})"><b>${b?"▥":"+"}</b>
+ ${b?BUILDINGS[b.type][0]:"EMPTY PLOT"}<br>
+ <small>${b?b.until>Date.now()?"CONSTRUCTING":"LV "+b.lv:"BUILD"}</small></div>`).join("")}</div></div>
+ <button class="full" onclick="upgradeCarrier()">UPGRADE CARRIER · ${fmt(S.carrier*1500)} UNITS</button>
+ </div><div class="panel"><h3>ACTIVE BONUSES</h3>
+ ${["damage","tank","support","creature","luck","discount"].map(k=>stat(k.toUpperCase(),bonus(k)+"%")).join("")}</div>`;
+}
+function upgradeCarrier(){
+ const cost=S.carrier*1500;
+ if(S.units<cost)return toast("Insufficient units");
+ S.units-=cost;S.carrier++;S.plots.push(null,null);gainXP(45);render();
+}
+function plotMenu(i){
+ const b=S.plots[i];
+ if(!b){
+  modal(`<h2>CONSTRUCT</h2>${BUILDINGS.slice(0,Math.min(BUILDINGS.length,5+S.carrier)).map((d,j)=>
+  `<div class="panel"><h3>${d[0]}</h3><p>${d[1]}</p>
+  <button class="full" onclick="build(${i},${j})">${d[2]} UNITS</button></div>`).join("")}${claimButton()}`);
+ }else{
+  const remaining=Math.max(0,Math.ceil((b.until-Date.now())/1000));
+  modal(`<h2>${BUILDINGS[b.type][0]}</h2>${stat("Level",b.lv)}
+  ${stat("Construction",remaining?remaining+" seconds":"COMPLETE")}
+  <button class="full" ${remaining||b.lv>=S.carrier+1?"disabled":""} onclick="upgradeBuilding(${i})">UPGRADE · ${BUILDINGS[b.type][2]*b.lv} UNITS</button>
+  ${remaining?`<button class="full" onclick="skipBuilding(${i})">FINISH · ${Math.max(1,Math.ceil(remaining/60))} GEMS</button>`:""}
+  <button class="full" onclick="demolish(${i})">DEMOLISH · REFUND UNITS</button>${claimButton()}`);
+ }
+}
+function build(i,type){
+ if(S.plots[i]||type>=5+S.carrier)return;
+ const cost=BUILDINGS[type][2];
+ if(S.units<cost)return toast("Insufficient units");
+ S.units-=cost;S.plots[i]={type,lv:1,until:Date.now()+15000};
+ gainXP(15);claim();
+}
+function upgradeBuilding(i){
+ const b=S.plots[i];if(!b||b.until>Date.now()||b.lv>=S.carrier+1)return;
+ const cost=BUILDINGS[b.type][2]*b.lv;
+ if(S.units<cost)return toast("Insufficient units");
+ S.units-=cost;b.lv++;b.until=Date.now()+b.lv*30000;
+ gainXP(20);claim();
+}
+function skipBuilding(i){
+ const b=S.plots[i];if(!b)return;
+ const cost=Math.max(1,Math.ceil((b.until-Date.now())/60000));
+ if(S.gems<cost)return toast("Insufficient gems");
+ S.gems-=cost;b.until=0;claim();
+}
+function demolish(i){
+ const b=S.plots[i];if(!b)return;
+ if(!confirm("Demolish this structure?"))return;
+ S.units+=Math.floor(BUILDINGS[b.type][2]*(1+b.lv*(b.lv-1)/2)*.4);
+ S.plots[i]=null;claim();
+}
+function threat(){
+ return {
+  count:Math.min(12,1+Math.floor(S.explored/5)),
+  lv:Math.min(99,1+Math.floor(S.explored/3)),
+  tier:Math.min(9,Math.floor(S.explored/15))
+ };
+}
+function explore(){
+ if(S.level<7){$("app").innerHTML=locked(7,"EXPLORATION");return}
+ const t=threat();
+ $("app").innerHTML=`<h2>EXPLORE</h2><div class="panel center">
+ <div class="planet"></div><h2>SYSTEM ${Math.floor(S.explored/5)+1}</h2>
+ ${stat("Creature formation",t.count)}${stat("Creature level",t.lv)}
+ ${stat("Creature rarity",CREATURE_RARITIES[t.tier])}
+ ${stat("Completed expeditions",S.explored)}
+ ${stat("Creature pack access",S.explored>=10?"UNLOCKED":S.explored+"/10")}
+ <button class="full" onclick="expedition()">BEGIN EXPEDITION</button></div>
+ <div class="panel"><h3>DISCOVERIES</h3>${S.discoveries.slice(0,20).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`;
+}
+async function expedition(){
+ if(busy||S.level<7)return;
+ busy=true;
+ const name=pick(["Neryst","Oblivion","Astra","Null","Erebus","Vesper"])+"-"+rand(999);
+ $("app").innerHTML=`<div class="panel center"><div class="planet"></div><h2>SCANNING</h2><p>${name}</p></div>`;
+ sound("open");await wait(800);busy=false;
+ if(Math.random()<.7){
+  const t=threat();
+  startBattle("explore",enemyTeam(t.lv,t.tier,t.count,true),{name});
+ }else{
+  const text=exploreReward(name);gainXP(40);
+  modal(`<h2>DISCOVERY</h2><p>${esc(text)}</p>${claimButton()}`);
+ }
+}
+function exploreReward(name){
+ S.explored++;
+ const t=threat();
+ let text;
+ if(Math.random()<.01){S.packs++;text="Discovered a sealed Fate pack"}
+ else if(Math.random()<.45){
+  const f=newObject(rand(RUNES.length),t.tier,1);
+  S.runes.push(f);text="Discovered "+RUNES[f.id][0]+f.lv;
+ }else{
+  const f=newObject(rand(ITEMS.length),t.tier,1);
+  S.items.push(f);text="Discovered "+ITEMS[f.id][0]+f.lv;
+ }
+ S.units+=100+t.lv*15;
+ S.discoveries.unshift(name+" · "+text);
+ if(S.explored===10)S.notices.push("Creatures can now appear in Fate packs");
+ save();return text;
+}
+function merchantStock(){
+ const epoch=Math.floor(Date.now()/180000);
+ return Array.from({length:5},(_,i)=>{
+  const id=(epoch+i*3)%ITEMS.length;
+  const tier=(epoch+i)%4;
+  return {id,tier,cost:250*Math.pow(2,tier),key:epoch+"-"+i};
+ });
+}
+function merchant(){
+ if(S.level<4){$("app").innerHTML=locked(4,"MERCHANT");return}
+ S.purchased=S.purchased||[];
+ $("app").innerHTML=`<h2>MERCHANT</h2><p>Stock rotates every three minutes. Runes cannot be purchased.</p>
+ ${merchantStock().map((f,i)=>`<div class="panel row">
+ <div style="width:70px">${card("items",{...f,lv:1,runes:[]},1,false)}</div>
+ <div style="flex:1"><h3>${ITEMS[f.id][1]}</h3><p>${ITEMS[f.id][4]}</p>
+ <button class="full" ${S.purchased.includes(f.key)?"disabled":""} onclick="buyItem(${i})">${fmt(f.cost)} UNITS</button></div></div>`).join("")}`;
+}
+function buyItem(i){
+ const f=merchantStock()[i];
+ if(!f||S.purchased.includes(f.key))return;
+ if(S.units<f.cost)return toast("Insufficient units");
+ S.units-=f.cost;S.items.push(newObject(f.id,f.tier));
+ S.purchased.push(f.key);S.purchased=S.purchased.slice(-100);
+ sound("upgrade");render();
+}
+const NETWORK_TABS=[
+ ["friends","FRIENDS",8],["public","CHAT",9],
+ ["private","PRIVATE",11],["rankings","RANKINGS",12],
+ ["raids","RAIDS",15],["guilds","GUILDS",18]
+];
+function network(){
+ const entry=NETWORK_TABS.find(t=>t[0]===netTab);
+ $("app").innerHTML=`<h2>NETWORK</h2>
+ <div class="notice">OFFLINE SIMULATION · AI commanders. Messages and rankings are stored locally, not transmitted to other players.</div>
+ <div class="grid" style="margin:12px 0">${NETWORK_TABS.map(t=>`<button onclick="netTab='${t[0]}';render()">${t[1]}${S.level<t[2]?" · "+t[2]:""}</button>`).join("")}</div>
+ <div id="networkBody"></div>`;
+ if(S.level<entry[2]){$("networkBody").innerHTML=locked(entry[2],entry[1]);return}
+ ({
+ friends:friendsPage,public:()=>chatPage(false),
+ private:()=>chatPage(true),rankings:rankings,
+ raids:raids,guilds:guilds
+ }[netTab])();
+}
+function opponentRow(o){
+ return `<div class="stat"><div><b>${esc(o.name)}</b><br><small>${rank(o.elo)} · LV ${o.level}</small></div>
+ <button onclick="profile(${o.id})">VIEW</button></div>`;
+}
+function friendsPage(){
+ $("networkBody").innerHTML=`<div class="panel"><h3>ADD FRIEND</h3>
+ <input id="friendInput" placeholder="Exact username">
+ <button class="full" onclick="addFriend()">ADD</button></div>
+ <div class="panel"><h3>FRIENDS</h3>${S.opponents.filter(o=>S.friends.includes(o.id)).map(opponentRow).join("")||"<p>No friends added.</p>"}</div>
+ <div class="panel"><h3>DISCOVER COMMANDERS</h3>${S.opponents.map(opponentRow).join("")}</div>`;
+}
+function addFriend(){
+ const n=$("friendInput").value.trim().toLowerCase();
+ const o=S.opponents.find(o=>o.name.toLowerCase()===n);
+ if(!o)return toast("Commander not found");
+ toggleFriend(o.id);
+}
+function toggleFriend(id){
+ if(S.level<8)return;
+ if(S.friends.includes(id))S.friends=S.friends.filter(x=>x!==id);
+ else S.friends.push(id);
+ claim();
+}
+function opponentTeam(o){
+ const tier=clamp(Math.floor((o.elo-700)/450),0,9);
+ return [0,1,2].map(role=>{
+  const id=FATES.findIndex(f=>f[2]===role&&f[3]===Math.min(6,tier));
+  return {id,tier,lv:Math.max(1,Math.floor(o.level/2)),gear:[]};
+ });
+}
+function profile(id){
+ const o=S.opponents.find(x=>x.id===id);if(!o)return;
+ modal(`<h2>${esc(o.name)}</h2>
+ ${stat("Rank",rank(o.elo))}${stat("ELO",o.elo)}
+ ${stat("Level",o.level)}${stat("Total Fates",o.level*4)}
+ ${stat("Win rate",(100*o.wins/(o.wins+o.losses)).toFixed(1)+"%")}
+ <div class="grid">${opponentTeam(o).map(f=>card("fates",f,1,false)).join("")}</div>
+ <button class="full" onclick="toggleFriend(${id})">${S.friends.includes(id)?"REMOVE FRIEND":"ADD FRIEND"}</button>
+ <button class="full" ${S.level<10||!S.friends.includes(id)?"disabled":""} onclick="friendBattle(${id})">BATTLE FRIEND</button>
+ <button class="full" ${S.level<11||!S.friends.includes(id)?"disabled":""} onclick="openPrivate(${id})">PRIVATE CHAT</button>
+ <button class="full" ${S.level<15?"disabled":""} onclick="scout(${id})">VIEW CARRIER</button>${claimButton()}`);
+}
+function friendBattle(id){
+ const o=S.opponents.find(x=>x.id===id);
+ if(S.level<10||!S.friends.includes(id)||!o)return;
+ startBattle("friendly",opponentTeam(o),{name:o.name});
+}
+function openPrivate(id){
+ if(S.level<11||!S.friends.includes(id))return;
+ activeFriend=id;netTab="private";closeModal();render();
+}
+function chatPage(privateMode){
+ if(privateMode&&activeFriend===null){
+  $("networkBody").innerHTML=S.opponents.filter(o=>S.friends.includes(o.id)).map(o=>
+  `<button class="full" onclick="openPrivate(${o.id})">${esc(o.name)}</button>`).join("")||"<p>No friends available.</p>";
+  return;
+ }
+ const a=privateMode?(S.privateChat[activeFriend]||[]):S.chat;
+ $("networkBody").innerHTML=`<div class="panel"><h3>${privateMode?"PRIVATE CHANNEL":"PUBLIC CHANNEL"}</h3>
+ <div class="chat">${a.map(m=>`<p><small>${esc(m.name)}</small><br>${esc(m.text)}</p>`).join("")}</div>
+ <input id="chatInput" maxlength="240" placeholder="Transmission">
+ <button class="full" onclick="sendChat(${privateMode})">SEND</button></div>`;
+}
+function sendChat(privateMode){
+ const text=$("chatInput").value.trim();if(!text)return;
+ const m={name:S.name,text};
+ if(privateMode){
+  if(S.level<11||!S.friends.includes(activeFriend))return;
+  const a=S.privateChat[activeFriend]||[];
+  a.push(m);S.privateChat[activeFriend]=a.slice(-100);
+ }else{
+  if(S.level<9)return;
+  S.chat.push(m);S.chat=S.chat.slice(-100);
+ }
+ save();network();
+}
+function rankings(){
+ const a=[...S.opponents,{name:S.name,elo:S.elo}].sort((a,b)=>b.elo-a.elo);
+ $("networkBody").innerHTML=`<div class="panel"><h3>PLAYER LEADERBOARD</h3>
+ ${a.map((o,i)=>stat((i+1)+". "+esc(o.name),o.elo+" ELO")).join("")}</div>
+ <div class="panel"><h3>GUILD LEADERBOARD</h3>
+ ${["BLACK SUN","NULL ORDER","OBLIVION","SERAPHIM"].map((g,i)=>stat(g,fmt(18000-i*3500))).join("")}
+ ${S.guild?stat(esc(S.guild),fmt(S.elo)):""}</div>`;
+}
+function raids(){
+ $("networkBody").innerHTML=`<div class="panel"><h3>CARRIER RAIDS</h3>
+ <p>Win to steal 20% of available units and damage one structure.</p>
+ ${S.opponents.map(o=>`<div class="stat">${esc(o.name)}<button onclick="scout(${o.id})">SCOUT</button></div>`).join("")}</div>`;
+}
+function scout(id){
+ const o=S.opponents.find(x=>x.id===id);
+ if(!o||S.level<15)return;
+ modal(`<h2>${esc(o.name)}</h2>${stat("Available units",fmt(o.units))}
+ <div class="ship"><div class="plots">${o.plots.map(b=>`<div class="plot">${b?BUILDINGS[b.type][0]+"<br>LV "+b.lv:"DESTROYED"}</div>`).join("")}</div></div>
+ <button class="full" ${o.shield>Date.now()?"disabled":""} onclick="raid(${id})">${o.shield>Date.now()?"SHIELDED":"ATTACK CARRIER"}</button>${claimButton()}`);
+}
+function raid(id){
+ const o=S.opponents.find(x=>x.id===id);
+ if(!o||S.level<15||o.shield>Date.now())return;
+ startBattle("raid",opponentTeam(o),{name:o.name,id});
+}
+function guilds(){
+ $("networkBody").innerHTML=`<div class="panel"><h3>YOUR GUILD</h3>
+ <h2>${esc(S.guild||"NONE")}</h2>
+ ${S.guild?'<button class="full" onclick="S.guild=null;render()">LEAVE GUILD</button>':
+ ["BLACK SUN","NULL ORDER","OBLIVION","SERAPHIM"].map(g=>`<button class="full" onclick="joinGuild('${g}')">JOIN ${g}</button>`).join("")}</div>
+ <div class="panel"><h3>CREATE GUILD</h3><input id="guildName" maxlength="24" placeholder="Guild name">
+ <button class="full" ${S.level<20||S.guild?"disabled":""} onclick="createGuild()">${S.level<20?"UNLOCKS AT LV 20":"CREATE · 5,000 UNITS"}</button></div>`;
+}
+function joinGuild(g){if(S.level>=18&&!S.guild){S.guild=g;render()}}
+function createGuild(){
+ if(S.level<20||S.guild)return;
+ const g=$("guildName").value.trim();
+ if(g.length<3)return toast("Minimum 3 characters");
+ if(S.units<5000)return toast("Insufficient units");
+ S.units-=5000;S.guild=g;render();
+}
+
+setInterval(()=>{
+ income();header();save();
+},1000);
+
+render();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script>
+(()=>{
+const db=window.supabase?.createClient('https://uojszrulvfijenvaiqba.supabase.co','sb_publishable_nUgohRsPr9I_JJMFxiiXjw_iSOU_sKg');
+let user=null,me=null,peer=null,view='friends',generation=0;
+const h=s=>esc(s??'');
+const button=(label,action)=>`<button class="full" data-action="${action}">${label}</button>`;
+const result=async p=>{const r=await p;if(r.error)throw r.error;return r.data};
+const originalNetwork=network;
+network=function(){
+ const g=++generation;
+ $('app').innerHTML='<h2>NETWORK / ONLINE</h2><div class="notice">Online social beta. Local gameplay remains separate. Competitive raids, cloud saves and guild actions are not enabled.</div><div id="onlineStatus"></div><div id="onlineBody"></div>';
+ const root=$('onlineBody');
+ if(!db){root.textContent='Network library unavailable. Check your connection.';return}
+ const status=t=>{if($('onlineStatus'))$('onlineStatus').textContent=t};
+ const act=async fn=>{try{await fn()}catch(e){status(e.message||String(e))}};
+ const draw=async()=>{
+ const session=await result(db.auth.getSession());if(g!==generation||page!=='network')return;
+ user=session.session?.user||null;
+ if(!user){root.innerHTML='<div class="panel"><h3>COMMANDER ACCOUNT</h3><input id="onEmail" type="email" placeholder="Email" autocomplete="email"><input id="onPass" type="password" placeholder="Password (6+ characters)">'+button('REGISTER','register')+button('SIGN IN','login')+'</div>';return}
+ me=await result(db.from('pack_profiles').select('*').eq('id',user.id).maybeSingle());if(g!==generation||page!=='network')return;
+ if(!me){root.innerHTML='<div class="panel"><h3>CHOOSE USERNAME</h3><input id="onName" maxlength="24" placeholder="Unique commander name">'+button('CREATE PROFILE','profile')+button('SIGN OUT','logout')+'</div>';return}
+ root.innerHTML='<div class="panel"><h3>'+h(me.username)+'</h3>'+button('SIGN OUT','logout')+'</div><div class="row">'+['friends','public','private','rankings'].map(v=>`<button data-action="view:${v}">${v.toUpperCase()}</button>`).join('')+'</div><div id="onContent"></div>';
+ const out=$('onContent');
+ const profiles=await result(db.from('pack_profiles').select('id,username,level,elo,wins,losses,fate_count').order('elo',{ascending:false}).limit(100));
+ const names=new Map(profiles.map(p=>[p.id,p.username]));
+ const friends=await result(db.from('pack_friends').select('*'));
+ const accepted=friends.filter(f=>f.accepted).map(f=>f.sender===user.id?f.recipient:f.sender);
+ if(g!==generation||page!=='network'||!out.isConnected)return;
+ if(view==='friends')out.innerHTML='<div class="panel"><input id="onFriend" placeholder="Exact username">'+button('SEND FRIEND REQUEST','add')+'</div>'+friends.map(f=>{let id=f.sender===user.id?f.recipient:f.sender;return '<div class="panel">'+h(names.get(id)||id)+' · '+(f.accepted?'FRIEND':'PENDING')+(!f.accepted&&f.recipient===user.id?button('ACCEPT','accept:'+id):'')+button('REMOVE','remove:'+f.sender+':'+f.recipient)+'</div>'}).join('');
+ if(view==='rankings')out.innerHTML='<div class="panel"><h3>PLAYER DIRECTORY</h3><p>Competitive ratings are not active yet.</p>'+profiles.map(p=>stat(h(p.username),'LV '+p.level)).join('')+'</div>';
+ if(view==='private'&&!accepted.includes(peer)){out.innerHTML='<div class="panel"><h3>CHOOSE FRIEND</h3>'+accepted.map(id=>button(h(names.get(id)||id),'peer:'+id)).join('')+'</div>';return}
+ if(view==='public'||view==='private'){
+ let q=db.from('pack_messages').select('sender,recipient,body,created_at').order('created_at',{ascending:false}).limit(50);
+ q=view==='public'?q.is('recipient',null):q.or(`and(sender.eq.${user.id},recipient.eq.${peer}),and(sender.eq.${peer},recipient.eq.${user.id})`);
+ const messages=await result(q);if(g!==generation||!out.isConnected)return;
+ out.innerHTML='<div class="panel"><h3>'+ (view==='public'?'PUBLIC CHAT':h(names.get(peer)||'PRIVATE CHAT'))+'</h3><div class="chat">'+messages.reverse().map(m=>'<p><small>'+h(names.get(m.sender)||'Commander')+'</small><br>'+h(m.body)+'</p>').join('')+'</div><input id="onMessage" maxlength="240" placeholder="Transmission">'+button('SEND','send')+button('REFRESH','refresh')+'</div>';
+ }
+ };
+ root.onclick=e=>{const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;act(async()=>{
+ const [cmd,x,y]=a.split(':');
+ if(cmd==='register'||cmd==='login'){const credentials={email:$('onEmail').value.trim(),password:$('onPass').value};const r=await result(cmd==='register'?db.auth.signUp(credentials):db.auth.signInWithPassword(credentials));if(!r.session){status('Check your email to confirm your account, then sign in.');return}}
+ else if(cmd==='profile')await result(db.from('pack_profiles').insert({id:user.id,username:$('onName').value.trim()}));
+ else if(cmd==='logout'){await result(db.auth.signOut());peer=null;view='friends'}
+ else if(cmd==='view')view=x;
+ else if(cmd==='peer')peer=x;
+ else if(cmd==='add'){const n=$('onFriend').value.trim();const p=await result(db.from('pack_profiles').select('id').eq('username',n).maybeSingle());if(!p||p.id===user.id)throw Error('Commander not found or invalid');await result(db.from('pack_friends').insert({sender:user.id,recipient:p.id}))}
+ else if(cmd==='accept')await result(db.from('pack_friends').update({accepted:true}).eq('sender',x).eq('recipient',user.id));
+ else if(cmd==='remove')await result(db.from('pack_friends').delete().eq('sender',x).eq('recipient',y));
+ else if(cmd==='send')await result(db.from('pack_messages').insert({sender:user.id,recipient:view==='private'?peer:null,body:$('onMessage').value.trim()}));
+ status('');await draw();
+ })};
+ act(draw);
+};
+if(page==='network')render();
+})();
+</script>
+
+<script>
+(()=>{
+
+const base="https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/Untitled%20folder/";
+
+const art=[
+ base+"IMG_9623.jpeg", // Damage
+ base+"IMG_9622.jpeg", // Tank
+ base+"IMG_9624.jpeg", // Support
+ base+"IMG_9625.jpeg"  // Creature
+];
+
+function paint(){
+ if(typeof FATES==="undefined")return;
+
+ document.querySelectorAll(
+ "#app .card,#app .fighter,#modal .card"
+ ).forEach(el=>{
+ const text=el.textContent.trim();
+
+ const fate=FATES.find(f=>
+ new RegExp("(?:^|\\s)"+f[0]+"(?=\\d|\\s|$)").test(text)
+ );
+
+ if(!fate)return;
+
+ const old=el.querySelector(
+ ".portrait,.art,.card-art,.fighter-art,svg"
+ );
+
+ if(!old||old.dataset.packArt)return;
+
+ const img=document.createElement("img");
+ img.src=art[fate[2]];
+ img.alt=fate[1];
+ img.dataset.packArt="1";
+
+ img.style.cssText=`
+ width:100%;
+ height:100%;
+ min-height:70px;
+ object-fit:cover;
+ object-position:center 25%;
+ display:block;
+ border-radius:inherit;
+ `;
+
+ img.onload=()=>{
+ if(old.isConnected)old.replaceWith(img);
+ };
+ });
+}
+
+["app","modal"].forEach(id=>{
+ const root=document.getElementById(id);
+ if(root)new MutationObserver(paint).observe(root,{
+ childList:true,
+ subtree:true
+ });
+});
+
+paint();
+})();
+</script>
+
+<script>
+(()=>{
+const db=window.supabase.createClient(
+"https://uojszrulvfijenvaiqba.supabase.co",
+"sb_publishable_nUgohRsPr9I_JJMFxiiXjw_iSOU_sKg"
+);
+
+let syncing=false;
+
+async function syncRank(){
+ if(syncing)return;
+ syncing=true;
+ try{
+ const {data}=await db.auth.getSession();
+ const user=data.session?.user;
+ if(!user)return;
+
+ const {error}=await db.from("pack_profiles")
+ .update({
+ level:Math.max(1,S.level||1),
+ elo:Math.max(0,S.elo||0),
+ wins:S.wins||0,
+ losses:S.losses||0,
+ fate_count:S.fates.length,
+ loadout:S.fates
+ .filter(f=>S.team.includes(f.uid))
+ .slice(0,3)
+ .map(f=>({
+ name:FATES[f.id][0],
+ level:f.lv,
+ rarity:f.tier,
+ role:ROLES[FATES[f.id][2]]
+ }))
+ }).eq("id",user.id);
+
+ if(error)throw error;
+ }catch(e){
+ console.warn("PACK sync:",e.message);
+ }finally{
+ syncing=false;
+ }
+}
+
+async function showLeaderboard(){
+ const {data,error}=await db
+ .from("pack_profiles")
+ .select("*")
+ .order("elo",{ascending:false})
+ .limit(100);
+
+ if(error){
+ alert(error.message);
+ return;
+ }
+
+ modal(`
+ <h2>WORLD RANKINGS</h2>
+ <p>Global beta leaderboard</p>
+ ${data.map((p,i)=>{
+ const total=p.wins+p.losses;
+ const rate=total?
+ Math.round(p.wins/total*100):0;
+
+ return `
+ <div style="
+ background:#111216;
+ border:1px solid #35363c;
+ padding:14px;
+ margin:8px 0;
+ border-radius:8px;">
+ <small>WORLD RANK #${i+1}</small>
+ <h3>${esc(p.username)}</h3>
+ <strong>${p.elo} ELO</strong>
+ <p>LEVEL ${p.level}</p>
+ <p>W ${p.wins} / L ${p.losses}</p>
+ <p>WIN RATE ${rate}%</p>
+ <p>FATES ${p.fate_count}</p>
+ <small>ACTIVE LOADOUT</small>
+ ${(p.loadout||[]).map(f=>`
+ <div>${esc(f.name)}${f.level}
+ — ${esc(f.role)}</div>
+ `).join("")}
+ </div>`;
+ }).join("")}
+ <button onclick="closeModal()">CLAIM</button>
+ `);
+}
+
+function addRankings(){
+ const root=document.getElementById("app");
+ if(!root||page!=="network")return;
+ if(document.getElementById("worldRankButton"))return;
+
+ const btn=document.createElement("button");
+ btn.id="worldRankButton";
+ btn.textContent="WORLD RANKINGS";
+ btn.style.cssText=`
+ width:100%;
+ padding:16px;
+ margin:10px 0;
+ border:1px solid #777;
+ background:#18191d;
+ color:white;
+ letter-spacing:2px;
+ `;
+ btn.onclick=async()=>{
+ await syncRank();
+ await showLeaderboard();
+ };
+ root.prepend(btn);
+}
+
+new MutationObserver(addRankings).observe(
+ document.getElementById("app"),
+ {childList:true,subtree:true}
+);
+
+setInterval(syncRank,15000);
+db.auth.onAuthStateChange(()=>{
+ setTimeout(syncRank,500);
+});
+
+syncRank();
+addRankings();
+})();
+</script>
+
+<style>
+/* PACK — Compact character portraits */
+
+#app img[data-pack-art] {
+ width:64px !important;
+ height:64px !important;
+ min-height:0 !important;
+ max-width:100% !important;
+ aspect-ratio:1/1;
+ object-fit:cover !important;
+ object-position:center 22% !important;
+ border:1px solid #555;
+ border-radius:5px !important;
+ margin:5px auto;
+ cursor:pointer;
+ transition:transform .15s ease;
+}
+
+#app .fighter img[data-pack-art] {
+ width:48px !important;
+ height:48px !important;
+}
+
+#modal img[data-pack-art] {
+ width:100% !important;
+ height:auto !important;
+ max-height:65vh !important;
+ object-fit:contain !important;
+}
+
+#packArtViewer {
+ position:fixed;
+ inset:0;
+ z-index:2147483647;
+ background:rgba(0,0,0,.97);
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ padding:16px;
+ animation:packArtFade .2s ease;
+}
+
+#packArtViewer img {
+ width:100%;
+ max-height:78vh;
+ object-fit:contain;
+}
+
+#packArtViewer button {
+ width:100%;
+ max-width:360px;
+ padding:14px;
+ margin-top:16px;
+ background:#151519;
+ color:#eee;
+ border:1px solid #555;
+ letter-spacing:3px;
+}
+
+@keyframes packArtFade {
+ from {opacity:0}
+ to {opacity:1}
+}
+</style>
+
+<script>
+(()=>{
+if(window.packCompactArt)return;
+window.packCompactArt=true;
+
+document.addEventListener("click",e=>{
+ const img=e.target.closest(
+ "img[data-pack-art]"
+ );
+ if(!img)return;
+
+ e.preventDefault();
+ e.stopPropagation();
+
+ const previous=document.getElementById(
+ "packArtViewer"
+ );
+ if(previous)previous.remove();
+
+ const viewer=document.createElement("div");
+ viewer.id="packArtViewer";
+
+ const title=document.createElement("h3");
+ title.textContent=img.alt||"FATE";
+ title.style.cssText=
+ "color:#ddd;letter-spacing:3px;text-align:center";
+
+ const full=document.createElement("img");
+ full.src=img.src;
+ full.alt=img.alt;
+
+ const close=document.createElement("button");
+ close.textContent="CLAIM";
+ close.onclick=()=>viewer.remove();
+
+ viewer.append(title,full,close);
+ viewer.addEventListener("click",event=>{
+ if(event.target===viewer)viewer.remove();
+ });
+
+ document.body.appendChild(viewer);
+},true);
+})();
+</script>
+</body>
+</html>
