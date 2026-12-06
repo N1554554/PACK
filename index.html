@@ -630,7 +630,7 @@ function packs(){
  <div class="panel"><h3>ITEM & RUNE PACKS</h3>
  <p>Upgrade a single item five times to unlock.</p>
  ${stat("Progress",Math.min(5,S.itemUpgrades)+"/5")}
- ${["items","runes"].map(t=>`<button class="full" ${S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',1,false)">${t.toUpperCase()} PACK · 300 UNITS</button>`).join("")}</div>
+ ${["items","runes"].map(t=>`<h3>${t==="items"?"ITEM":"RUNE"} PACKS</h3><button class="full" ${S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',1,false)">OPEN 1 · 300 UNITS</button><button class="full" ${S.itemUpgrades<5||S.level<3?"disabled":""} onclick="openPacks('${t}',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · 2,400 UNITS"}</button>`).join("")}</div>
  <div class="panel">${stat("Creature drop rate",S.explored>=10?"1%":"LOCKED · "+S.explored+"/10 expeditions")}</div>`;
 }
 async function openPacks(type,n,superPack){
