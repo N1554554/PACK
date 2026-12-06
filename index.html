@@ -1296,12 +1296,36 @@ if(page==='network')render();
 
 const base="https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/Untitled%20folder/";
 
-const art=[
- base+"IMG_9623.jpeg", // Damage
- base+"IMG_9622.jpeg", // Tank
- base+"IMG_9624.jpeg", // Support
- base+"IMG_9625.jpeg"  // Creature
-];
+const art={
+  "VoRe": "IMG_9635.jpeg",
+  "AsBl": "IMG_9636.jpeg",
+  "StDe": "IMG_9637.jpeg",
+  "SaOOb": "IMG_9638.jpeg",
+  "IrGu": "IMG_9639.jpeg",
+  "BlWa": "IMG_9641.jpeg",
+  "CrPa": "IMG_9642.jpeg",
+  "AbTi": "IMG_9643.jpeg",
+  "ObLo": "IMG_9644.jpeg",
+  "EtEm": "IMG_9645.jpeg",
+  "GoOVo": "IMG_9646.jpeg",
+  "StPr": "IMG_9647.jpeg",
+  "LuSe": "IMG_9649.jpeg",
+  "SiOr": "IMG_9650.jpeg",
+  "DeAn": "IMG_9651.jpeg",
+  "CeNu": "IMG_9652.jpeg",
+  "AsMa": "IMG_9653.jpeg",
+  "VoHo": "IMG_9654.jpeg",
+  "CrWo": "IMG_9655.jpeg",
+  "StWy": "IMG_9656.jpeg",
+  "NeBe": "IMG_9657.jpeg",
+  "AsDr": "IMG_9658.jpeg",
+  "AbLe": "IMG_9659.jpeg",
+  "GoEa": "IMG_9660.jpeg",
+  "EcKn": "IMG_9661.jpeg",
+  "SoSl": "IMG_9662.jpeg",
+  "MoOSt": "IMG_9663.jpeg",
+  "NeEx": "IMG_9664.jpeg"
+};
 
 function paint(){
  if(typeof FATES==="undefined")return;
@@ -1309,7 +1333,7 @@ function paint(){
  document.querySelectorAll(
  "#app .card,#app .fighter,#modal .card"
  ).forEach(el=>{
- const text=el.textContent.trim();
+ const text=el.querySelector(".cardName")?.textContent || el.querySelector("small")?.textContent || el.textContent.trim();
 
  const fate=FATES.find(f=>
  new RegExp("(?:^|\\s)"+f[0]+"(?=\\d|\\s|$)").test(text)
@@ -1324,7 +1348,7 @@ function paint(){
  if(!old||old.dataset.packArt)return;
 
  const img=document.createElement("img");
- img.src=art[fate[2]];
+ img.src=base+art[fate[0]];
  img.alt=fate[1];
  img.dataset.packArt="1";
 
