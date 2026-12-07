@@ -1971,7 +1971,7 @@ async function showLeaderboard(){
  margin:8px 0;
  border-radius:8px;">
  <small>WORLD RANK #${i+1}</small>
- <h3><button class="full" onclick="packPlayer('${p.id}')">${rankEmblem(p.elo)} ${esc(p.username)}</button></h3>
+ <h3><button class="full" style="display:flex;align-items:center;gap:12px;text-align:left;white-space:normal" onclick="packPlayer('${p.id}')">${rankEmblem(p.elo)}<span style="min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block;margin-top:4px;color:#c8c3d9;font-size:11px;letter-spacing:1px">${esc(rank(p.elo)).toUpperCase()}</small></span></button></h3>
  ${p.id!==window.packCloudOwner?.()?`<button class="full" onclick="packChallenge('${p.id}').catch(e=>toast(e.message))">BATTLE</button>`:""}
  <strong>${p.elo} ELO</strong>
  <p>LEVEL ${p.level}</p>
