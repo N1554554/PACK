@@ -2461,7 +2461,7 @@ const conquestNames=["Nexus","Oblivion","Eternity","Abyss","Genesis","Eclipse"];
 const conquestBonuses=["+100% Units","+100% Star Ash","+50% XP","+25% damage","+25% health","+50% exploration rewards"];
 const conquestBuildings=["War Foundry","Black Citadel","Dominion Core","Ash Refinery","Imperial Archive","Siege Nexus","Void Observatory","Eternal Sanctum","Command Throne","Galactic Vault"];
 const oldCarrierConquest=carrier;
-carrier=function(){oldCarrierConquest();$("app").insertAdjacentHTML("afterbegin",'<div class="panel center carrier-hero"><small>IMPERIAL FLAGSHIP · LV '+S.carrier+'</small><svg class="conquest-ship" viewBox="0 0 400 180"><defs><linearGradient id="hull"><stop stop-color="#14151b"/><stop offset=".45" stop-color="#e3e5ef"/><stop offset=".55" stop-color="#555968"/><stop offset="1" stop-color="#111219"/></linearGradient></defs><path d="M200 8L230 62 350 126 275 120 240 165 200 145 160 165 125 120 50 126 170 62Z" fill="url(#hull)" stroke="#aaa"/><path d="M200 25V145M170 75L105 117M230 75L295 117" stroke="#aabfff" stroke-width="3"/><circle cx="200" cy="90" r="12" fill="#e6e9ff"/></svg></div>');};
+carrier=function(){oldCarrierConquest();};
 const oldRenderConquest=render;
 render=function(){if(page!=="conquest"){oldRenderConquest();return;}header();drawMobileNav();$("app").innerHTML='<h2>CONQUEST</h2><div id="conquestBody" class="panel">Connecting to galactic command…</div>';conquestLoad();};
 const oldNavConquest=drawMobileNav;
