@@ -172,6 +172,26 @@ nav .active{color:white;background:#23242a}
 @keyframes attack{50%{transform:translateY(-9px)}}
 @keyframes damage{to{transform:translateY(-35px);opacity:0}}
 </style>
+<style>
+.card.ultra-card{isolation:isolate;overflow:hidden;border:2px solid var(--ultra);border-radius:8px;padding:6px;background:var(--ultra-bg);box-shadow:0 0 12px var(--ultra-glow),inset 0 0 14px var(--ultra-glow)}
+.card.ultra-6{--ultra:#a7e8ff;--ultra-glow:#6ab9ef55;--ultra-bg:linear-gradient(155deg,#1c3549,#101421 55%,#253f51)}
+.card.ultra-7{--ultra:#d7a5ff;--ultra-glow:#a36aff77;--ultra-bg:linear-gradient(135deg,#271342,#090713 45%,#312050 80%,#10172b)}
+.card.ultra-8{--ultra:#fff1bd;--ultra-glow:#ffe4a999;--ultra-bg:linear-gradient(145deg,#514327,#14110b 35%,#282017 70%,#615137)}
+.card.ultra-card::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(115deg,transparent 25%,#ffffff20 45%,#ffffff65 50%,transparent 65%);transform:translateX(-120%);animation:packFoil 5s ease-in-out infinite}
+.card.ultra-7::before{background:linear-gradient(115deg,transparent 25%,#8d65ff55 45%,#a8efff88 50%,transparent 65%);animation-duration:3.5s}
+.card.ultra-8::before{background:linear-gradient(115deg,transparent 25%,#ffd78b55 45%,#fff9dbbb 50%,transparent 65%);animation-duration:2.8s}
+.card.ultra-card .portrait,.card.ultra-card img[data-pack-art]{border:1px solid var(--ultra)!important;box-shadow:0 0 8px var(--ultra-glow)}
+.card.ultra-6 img[data-pack-art]{filter:sepia(.15) hue-rotate(155deg) saturate(1.25)}
+.card.ultra-7 img[data-pack-art]{filter:sepia(.35) hue-rotate(230deg) saturate(1.5) contrast(1.12)}
+.card.ultra-8 img[data-pack-art]{filter:sepia(.65) saturate(1.25) contrast(1.12)}
+.card.ultra-card .cardName{color:var(--ultra);font-weight:bold;text-shadow:0 0 7px var(--ultra-glow)}
+.card.ultra-card .cardMeta{color:var(--ultra)!important}
+.ultra-sigil{position:absolute;right:5px;top:30px;z-index:2;pointer-events:none;font-size:21px;color:var(--ultra);text-shadow:0 0 9px var(--ultra)}
+.card.ultra-8 .ultra-sigil{animation:packEternal 2s ease-in-out infinite}
+@keyframes packFoil{0%,45%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+@keyframes packEternal{50%{opacity:.55;transform:scale(.85)}}
+@media(prefers-reduced-motion:reduce){.card.ultra-card::before,.card.ultra-8 .ultra-sigil{animation:none}}
+</style>
 </head>
 <body>
 <header>
@@ -510,9 +530,10 @@ function card(type,f,count=1,click=true){
   const it=find("items",id);
   return it?"◆"+"·".repeat(it.runes.length):"";
  }).join(" "):type==="items"?"◇".repeat(f.runes.length):"";
- return `<div class="card ${count>1?"stack":""}" style="--rarity:${COLORS[f.tier]}"
+ return `<div class="card ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
  ${portrait(role,type)}
+ ${f.tier>=6?`<div class="ultra-sigil" aria-hidden="true">${["✧","∞","✦"][f.tier-6]||"✦"}</div>`:""}
  ${click?`<button class="heart ${f.fav?"on":""}" onclick="event.stopPropagation();favorite('${type}',${f.uid})">${f.fav?"♥":"♡"}</button>`:""}
  ${count>1?`<div class="count">×${count}</div>`:""}
  <div class="cardName">${d[0]}${f.lv}</div>
