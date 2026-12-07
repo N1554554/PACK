@@ -1075,7 +1075,7 @@ function battlePage(){
  $("app").innerHTML=`<h2>BATTLE</h2>
  ${teamPanel()}
  <div class="panel center"><small>COMPETITIVE AUTO-BATTLER</small>
- <h2>${playerRank().toUpperCase()}</h2>
+ <h2>${S.placements>=5?rankEmblem(S.elo):""} ${playerRank().toUpperCase()}</h2>
  ${stat("Placement matches",Math.min(5,S.placements)+"/5")}
  ${stat("ELO",S.placements<5?"CALIBRATING":S.elo)}
  <p>Win battles to climb the ranks. Defeats reduce your rating.</p>
@@ -1083,7 +1083,7 @@ function battlePage(){
  <div class="panel"><h3>BATTLE SPEED</h3>
  <div class="battle-speed">${speedControl()}</div>
  <small>Maximum speed equals your account level. No speed cap.</small></div>
- <div class="panel"><h3>RANKS</h3>${RANKS.filter(r=>!r[0].startsWith("Galactic ")).map(r=>stat(r[0],r[1]+" ELO")).join("")}</div><div class="panel"><h3>✦ GALACTIC RANKS</h3><p>Infinite and Eternal opponents · Mega Fates · fully socketed gear · carrier and merchant bonuses</p>${RANKS.filter(r=>r[0].startsWith("Galactic ")).map(r=>stat(r[0],fmt(r[1])+" ELO")).join("")}</div>`;
+ ${[["NEBULOUS RANKS",r=>r[0].startsWith("Nebulous "),"Raw card power · no combat potion or building buffs"],["GALACTIC RANKS",r=>r[0].startsWith("Galactic "),"Mega Fates · socketed gear · carrier and merchant bonuses"],["STANDARD RANKS",r=>!r[0].startsWith("Galactic ")&&!r[0].startsWith("Nebulous "),"Standard competitive progression"]].map(([title,filter,desc])=>`<div class="panel"><h3>${title}</h3><p>${desc}</p>${RANKS.filter(filter).slice().reverse().map(r=>`<div class="row" style="align-items:center;gap:8px;${S.placements>=5&&rank(S.elo)===r[0]?"border:1px solid #bda3ed;padding:8px;border-radius:6px":""}">${rankEmblem(r[1])}<span style="flex:1">${esc(r[0])}</span><strong>${fmt(r[1])} ELO</strong></div>`).join("")}</div>`).join("")}`;
 }
 function enemyTeam(level,tier,count=3,creature=false){
  return Array.from({length:count},(_,i)=>{
