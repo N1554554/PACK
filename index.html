@@ -2285,5 +2285,21 @@ document.addEventListener("click",e=>{
 },true);
 })();
 </script>
+<style>
+.conquest-map{position:relative;aspect-ratio:1;background:radial-gradient(ellipse,#5b536e 0,#242435 18%,#08090f 65%);border:1px solid #777;border-radius:50%;overflow:hidden;display:grid;grid-template-columns:repeat(2,1fr);gap:2px;padding:12px}.conquest-map button{background:#14151c99;border:1px solid #777;letter-spacing:2px}.conquest-map button.owned{background:#56694d99}.ship{background:radial-gradient(ellipse,#555967,#151721 50%,#05060a)!important;border:1px solid #777;box-shadow:inset 0 0 35px #000}.conquest-ship{width:100%;height:180px;background:radial-gradient(ellipse,#343747,#08090d 70%)}
+</style><script>
+const conquestNames=["Nexus","Oblivion","Eternity","Abyss","Genesis","Eclipse"];
+const conquestBonuses=["+100% Units","+100% Star Ash","+50% XP","+25% damage","+25% health","+50% exploration rewards"];
+const conquestBuildings=["War Foundry","Black Citadel","Dominion Core","Ash Refinery","Imperial Archive","Siege Nexus","Void Observatory","Eternal Sanctum","Command Throne","Galactic Vault"];
+const oldCarrierConquest=carrier;
+carrier=function(){oldCarrierConquest();$("app").insertAdjacentHTML("afterbegin",'<div class="panel center"><small>IMPERIAL FLEET COMMAND</small><svg class="conquest-ship" viewBox="0 0 400 180"><defs><linearGradient id="hull"><stop stop-color="#14151b"/><stop offset=".45" stop-color="#e3e5ef"/><stop offset=".55" stop-color="#555968"/><stop offset="1" stop-color="#111219"/></linearGradient></defs><path d="M200 8L230 62 350 126 275 120 240 165 200 145 160 165 125 120 50 126 170 62Z" fill="url(#hull)" stroke="#aaa"/><path d="M200 25V145M170 75L105 117M230 75L295 117" stroke="#aabfff" stroke-width="3"/><circle cx="200" cy="90" r="12" fill="#e6e9ff"/></svg><button class="full" onclick="go(\'conquest\')">GALACTIC CONQUEST</button></div>');};
+const oldRenderConquest=render;
+render=function(){if(page!=="conquest"){oldRenderConquest();return;}header();drawMobileNav();$("app").innerHTML='<h2>CONQUEST</h2><div id="conquestBody" class="panel">Connecting to galactic command…</div>';conquestLoad();};
+const oldNavConquest=drawMobileNav;
+drawMobileNav=function(){oldNavConquest();const n=$("mobileMenuPanel");if(n)n.insertAdjacentHTML("beforeend",'<button class="mobile-destination" onclick="mobileNavigate(\'conquest\')"><b>✦</b><span><strong>CONQUEST</strong><small>Galactic territories</small></span><i>›</i></button>');};
+async function conquestLoad(){const el=$("conquestBody");if(!el)return;if(S.level<1000){el.innerHTML=locked(1000,"Galactic Conquest");return;}try{const db=window.packDB;if(!db)throw Error("Online connection unavailable");const {data,error}=await db.rpc("pack_conquest_map");if(error)throw error;if(!el.isConnected)return;el.innerHTML='<small>GALACTIC DOMINION</small><div class="conquest-map">'+conquestNames.map((n,i)=>{const t=data.find(x=>x.sector===i+1);return '<button onclick="conquestDetail('+i+')" class="'+(t?.mine?'owned':'')+'">'+n.toUpperCase()+'<br><small>'+esc(t?.owner_name||"UNCLAIMED")+'</small></button>'}).join("")+'</div>'+conquestNames.map((n,i)=>{const t=data.find(x=>x.sector===i+1);return '<div class="panel"><h3>'+n.toUpperCase()+'</h3><p>'+conquestBonuses[i]+'</p>'+stat("Owner",esc(t?.owner_name||"Unclaimed"))+stat("Siege victories",(t?.victories||0)+"/5")+'<button class="full" onclick="conquestDetail('+i+')">VIEW TERRITORY</button></div>'}).join("");window.conquestData=data;}catch(e){el.textContent=e.message;}}
+function conquestDetail(i){const t=window.conquestData?.find(x=>x.sector===i+1);modal('<h2>'+conquestNames[i]+'</h2><p>'+conquestBonuses[i]+'</p>'+stat("Owner",esc(t?.owner_name||"Unclaimed"))+stat("Siege",(t?.victories||0)+"/5")+(t?.mine?'<p>Your guild controls this territory.</p>':t?.owner_name?'<p>Siege battles are not enabled yet.</p>':'<button class="full" onclick="conquestClaim('+ (i+1)+')">CLAIM TERRITORY</button>')+claimButton());}
+async function conquestClaim(sector){const {error}=await window.packDB.rpc("pack_conquest_claim",{p_sector:sector});if(error)return toast(error.message);closeModal();conquestLoad();toast("Territory claimed");}
+</script>
 </body>
 </html>
