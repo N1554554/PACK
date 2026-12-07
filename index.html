@@ -1050,7 +1050,7 @@ function beastPanel(){const f=find("fates",S.beastUid);return `<div class="panel
 function beastPicker(){if(busy||S.level<5000)return;modal(`<h2>SELECT BEAST</h2><div class="grid">${S.fates.filter(f=>!f.leader&&FATES[f.id][2]===3&&!S.team.includes(f.uid)&&!voidAway(f.uid)).sort((a,b)=>stats(b).atk-stats(a).atk).map(f=>`<div>${card("fates",f,1,false)}<button class="full" onclick="setBeast(${f.uid})">SELECT</button></div>`).join("")||"<p>No available Creatures</p>"}</div>${claimButton()}`);}
 function setBeast(id){const f=find("fates",id);if(busy||autoMode||S.level<5000||id!==null&&(!f||f.leader||FATES[f.id][2]!==3||voidAway(id)||S.team.includes(id)))return;S.beastUid=id;save();closeModal();render();}
 function teamPanel(){
- return `${leaderPanel()}${beastPanel()}<div class="panel"><h3>DEPLOYED TEAM · ${S.team.length}/3</h3><button class="full" onclick="resetEquipmentMenu()">RESET EQUIPMENT</button>${S.level>=40?`<div class="grid">${["fill","equip","rune","all"].map(m=>`<button onclick="autoLoadout('${m}')">AUTO ${m.toUpperCase()}</button>`).join("")}</div>`:"<small>Auto loadout · LV 40</small>"}
+ return `${leaderPanel()}${beastPanel()}<div class="panel"><h3>DEPLOYED TEAM · ${S.team.length}/3</h3><button class="full" onclick="resetEquipmentMenu()">RESET EQUIPMENT</button>${S.level>=40?`<div class="grid">${["fill","equip","rune","all"].map(m=>`<button onclick="autoLoadout('${m}')">${m==="all"?"AUTO FILL ALL":"AUTO "+m.toUpperCase()}</button>`).join("")}</div>`:"<small>Auto loadout · LV 40</small>"}
  <div class="grid">${Array.from({length:3},(_,i)=>{const f=find("fates",S.team[i]);return `<div style="min-width:0"><small>SLOT ${i+1}</small>${f?card("fates",f):'<div class="panel center">EMPTY</div>'}<button class="full" onclick="teamPicker(${i})">${f?"SWAP":"ADD"}</button>${f?`<button class="full" onclick="teamRemove(${i})">REMOVE</button>`:""}</div>`}).join("")}</div></div>`;
 }
 function teamRemove(i){if(busy)return;S.team.splice(i,1);save();render();}
@@ -1087,34 +1087,31 @@ function equipMenu(id){
  const a=[...S.items].sort((a,b)=>itemPower(b)-itemPower(a));
  modal(`<h2>EQUIP ITEM</h2><p>All owned items · incompatible or equipped items are marked.</p><div class="grid">${a.map(it=>{const d=ITEMS[it.id],owner=itemOwner(it.uid),ok=gearOK(f,it);return `<div>${card("items",it,1,false)}<p class="bonus-detail">${esc(d[4])}</p><button class="full" ${!ok||owner||f.gear.length>=gearCap(f)?"disabled":""} onclick="equip(${id},${it.uid})">${owner?"EQUIPPED":!ok?"INCOMPATIBLE":f.gear.length>=gearCap(f)?"SLOTS FULL":"EQUIP"}</button></div>`}).join("")||"<p>No items.</p>"}</div>${claimButton()}`);
 }
-function autoLoadout(mode){
- if(busy||autoMode||S.level<40)return;
- const full=mode==="fill"||mode==="all", equipAll=full||mode==="equip", runeAll=full||mode==="rune";
- const available=S.fates.filter(f=>!voidAway(f.uid)), lockedItems=new Set(S.fates.filter(f=>voidAway(f.uid)).flatMap(f=>f.gear||[]));
- const items=S.items.filter(it=>!lockedItems.has(it.uid)), lockedRunes=new Set(S.items.filter(it=>lockedItems.has(it.uid)).flatMap(it=>it.runes||[]));
- const runes=S.runes.filter(r=>!lockedRunes.has(r.uid));
- const weight=(f,k)=>{const role=FATES[f.id][2];return ({hp:role===1?.35:.16,atk:role===2?.65:1.4,def:role===1?3:1.3,heal:role===2?2.4:0})[k]||0;};
- const score=(f,x)=>Object.keys(x).reduce((n,k)=>n+x[k]*weight(f,k),0)*(f.leader||f.id===64?1000:1);
- const base=f=>score(f,stats({...f,gear:[]}));
- const itemScore=(f,it)=>weight(f,ITEMS[it.id][5])*socketedItemPower(it)+(it.runes||[]).reduce((n,id)=>{const r=find("runes",id);return n+(r&&!r.void&&runeOK(it,r)?weight(f,RUNES[r.id][2])*runePower(r):0)},0);
- const sortedRunes=runes.slice().sort((a,b)=>runePower(b)-runePower(a));
- const estimate=(f,it)=>{const k=ITEMS[it.id][5],w=weight(f,k),p=itemPower(it);return w*p+sortedRunes.filter(r=>runeOK(it,r)).map(r=>r.void?w*p*runePower(r)/100:weight(f,RUNES[r.id][2])*runePower(r)).sort((a,b)=>b-a).slice(0,socketCap(it)).reduce((a,b)=>a+b,0);};
- const itemPool=items.slice().sort((a,b)=>itemPower(b)-itemPower(a));
- const shortlist=itemPool.filter((it,i)=>i<80||it.void&&i<300);
- const potential=f=>base(f)+shortlist.filter(it=>gearOK(f,it)).map(it=>estimate(f,it)).sort((a,b)=>b-a).slice(0,gearCap(f)).reduce((a,b)=>a+b,0);
- if(full){
- const groups=[0,1,2,3,4].map(role=>available.filter(f=>!f.leader&&FATES[f.id][2]===role).sort((a,b)=>base(b)-base(a)).slice(0,5));
- const candidates=groups.flat().map(f=>({f,p:potential(f)})).sort((a,b)=>b.p-a.p);
- const leaders=S.level>=500?available.filter(f=>f.leader).sort((a,b)=>base(b)-base(a)).slice(0,8).map(f=>({f,p:potential(f)})).sort((a,b)=>b.p-a.p):[];
- S.leaderUid=leaders[0]?.f.uid||null;
- let chosen=[];for(const roles of [[1],[2],[0,3,4]]){const c=candidates.find(x=>roles.includes(FATES[x.f.id][2])&&!chosen.includes(x.f));if(c)chosen.push(c.f);}
- for(const c of candidates){if(chosen.length>=3)break;if(!chosen.includes(c.f))chosen.push(c.f);}
- S.team=chosen.map(f=>f.uid);if(S.level>=5000)S.beastUid=candidates.find(x=>FATES[x.f.id][2]===3&&!S.team.includes(x.f.uid))?.f.uid||null;
- }
- const team=activeFateIds().map(id=>find("fates",id)).filter(f=>f&&!voidAway(f.uid));
- if(equipAll){for(const f of available)f.gear=[];const free=new Set(items.map(it=>it.uid));while(true){let best=null;for(const f of team){if(f.gear.length>=gearCap(f))continue;for(const it of items){if(!free.has(it.uid)||!gearOK(f,it))continue;const v=runeAll?estimate(f,it):itemScore(f,it);if(!best||v>best.v)best={f,it,v};}}if(!best)break;best.f.gear.push(best.it.uid);free.delete(best.it.uid);}}
- if(runeAll){for(const it of items)it.runes=[];const free=new Set(runes.map(r=>r.uid));const slots=team.flatMap(f=>f.gear.map(id=>({f,it:find("items",id)}))).filter(x=>x.it&&!lockedItems.has(x.it.uid));while(true){let best=null;for(const {f,it} of slots){if(it.runes.length>=socketCap(it))continue;for(const r of runes){if(!free.has(r.uid)||!runeOK(it,r))continue;const v=r.void?weight(f,ITEMS[it.id][5])*itemPower(it)*runePower(r)/100:weight(f,RUNES[r.id][2])*runePower(r);if(!best||v>best.v)best={it,r,v};}}if(!best)break;best.it.runes.push(best.r.uid);free.delete(best.r.uid);}}
- save();render();toast("Optimized loadout · "+team.length+" Fates");
+async function autoLoadout(mode){
+ if(busy||autoMode)return toast("Stop active battles or automation first");
+ if(S.level<40)return toast("Auto loadout unlocks at LV 40");
+ busy=true;toast("Calculating optimal loadout…");await new Promise(r=>setTimeout(r,30));
+ const snapshot={team:S.team.slice(),leader:S.leaderUid,beast:S.beastUid,gear:S.fates.map(f=>[f,(f.gear||[]).slice()]),runes:S.items.map(i=>[i,(i.runes||[]).slice()])};
+ try{
+ const full=mode==="all"||mode==="fill",equipAll=full||mode==="equip",runeAll=full||mode==="rune";
+ const available=S.fates.filter(f=>FATES[f.id]&&!voidAway(f.uid)),locked=new Set(S.fates.filter(f=>voidAway(f.uid)).flatMap(f=>f.gear||[]));
+ const items=S.items.filter(i=>ITEMS[i.id]&&!locked.has(i.uid)),lockedRunes=new Set(S.items.filter(i=>locked.has(i.uid)).flatMap(i=>i.runes||[])),runes=S.runes.filter(r=>RUNES[r.id]&&!lockedRunes.has(r.uid));
+ const rm=new Map(runes.map(r=>[r.uid,r])),im=new Map(items.map(i=>[i.uid,i])),ip=new Map(items.map(i=>[i.uid,itemPower(i)])),rp=new Map(runes.map(r=>[r.uid,runePower(r)]));
+ const w=(f,k)=>({hp:FATES[f.id][2]===1?.35:.16,atk:FATES[f.id][2]===2?.65:1.4,def:FATES[f.id][2]===1?3:1.3,heal:FATES[f.id][2]===2?2.4:0}[k]||0)*(1+.5*(f.relicBoosts?.[k]||0))*(1+potionBoost(k)/100);
+ const leader=f=>f.leader||f.id===64;
+ const base=f=>{const x=stats({...f,gear:[]});return Object.keys(x).reduce((n,k)=>n+x[k]*({hp:FATES[f.id][2]===1?.35:.16,atk:FATES[f.id][2]===2?.65:1.4,def:FATES[f.id][2]===1?3:1.3,heal:FATES[f.id][2]===2?2.4:0}[k]||0),0)*(leader(f)?1000:1)};
+ const groups={void:runes.filter(r=>r.void).sort((a,b)=>rp.get(b.uid)-rp.get(a.uid))};for(const k of ["hp","atk","def","heal"])groups[k]=runes.filter(r=>!r.void&&RUNES[r.id][2]===k).sort((a,b)=>rp.get(b.uid)-rp.get(a.uid));
+ const rv=(f,i,r)=>r.void?w(f,ITEMS[i.id][5])*ip.get(i.uid)*rp.get(r.uid)/100:w(f,RUNES[r.id][2])*rp.get(r.uid);
+ const choices=(i,used,cap)=>Object.values(groups).flatMap(g=>{const a=[];for(const r of g){if(!used.has(r.uid)&&runeOK(i,r)){a.push(r);if(a.length>=cap)break;}}return a;});
+ const estimate=(f,i)=>{const cap=socketCap(i),v=w(f,ITEMS[i.id][5])*ip.get(i.uid);return v+(runeAll&&cap?choices(i,new Set(),cap).map(r=>rv(f,i,r)).sort((a,b)=>b-a).slice(0,cap).reduce((a,b)=>a+b,0):(i.runes||[]).map(id=>rm.get(id)).filter(Boolean).reduce((n,r)=>n+rv(f,i,r),0));};
+ const cache=new Map();const ranked=f=>{const key=JSON.stringify([FATES[f.id][2],f.id<28,gearCap(f),f.relicBoosts||{}]);if(!cache.has(key))cache.set(key,items.filter(i=>gearOK(f,i)).map(i=>({i,v:estimate(f,i)})).sort((a,b)=>b.v-a.v));return cache.get(key);};
+ const candidates=available.map(f=>({f,v:base(f)+ranked(f).slice(0,gearCap(f)).reduce((n,x)=>n+x.v,0)})).sort((a,b)=>b.v-a.v);
+ if(full){const pool=candidates.filter(x=>!leader(x.f)),chosen=[];const top=pool[0]?.v||0;for(const role of [1,2]){const x=pool.find(x=>FATES[x.f.id][2]===role&&x.v>=top*.05);if(x)chosen.push(x.f);}for(const x of pool){if(chosen.length>=3)break;if(!chosen.includes(x.f))chosen.push(x.f);}S.team=chosen.map(f=>f.uid);S.leaderUid=S.level>=500?candidates.find(x=>leader(x.f))?.f.uid||null:null;S.beastUid=S.level>=5000?pool.find(x=>FATES[x.f.id][2]===3&&!S.team.includes(x.f.uid))?.f.uid||null:null;}
+ const team=activeFateIds().map(id=>available.find(f=>f.uid===id)).filter(Boolean);if(!team.length)throw Error("No available Fates");
+ if(equipAll){const used=new Set();const plan=new Map(team.map(f=>[f,[]]));while(true){let best;for(const f of team){if(plan.get(f).length>=gearCap(f))continue;const x=ranked(f).find(x=>!used.has(x.i.uid));if(x&&(!best||x.v>best.v))best={f,...x};}if(!best)break;plan.get(best.f).push(best.i.uid);used.add(best.i.uid);}for(const f of available)f.gear=plan.has(f)?plan.get(f):(f.gear||[]).filter(id=>!used.has(id));}
+ if(runeAll){const slots=team.flatMap(f=>(f.gear||[]).map(id=>({f,i:im.get(id)}))).filter(x=>x.i);const used=new Set(),plan=new Map(slots.map(x=>[x.i,[]]));while(true){let best;for(const {f,i} of slots){if(plan.get(i).length>=socketCap(i))continue;for(const r of choices(i,used,1)){const v=rv(f,i,r);if(!best||v>best.v)best={i,r,v};}}if(!best)break;plan.get(best.i).push(best.r.uid);used.add(best.r.uid);}for(const i of items)i.runes=plan.has(i)?plan.get(i):(i.runes||[]).filter(id=>!used.has(id));}
+ save();busy=false;render();toast("Optimized "+team.length+" Fates · "+team.reduce((n,f)=>n+(f.gear||[]).length,0)+" items equipped");
+ }catch(e){S.team=snapshot.team;S.leaderUid=snapshot.leader;S.beastUid=snapshot.beast;for(const [f,g] of snapshot.gear)f.gear=g;for(const [i,g] of snapshot.runes)i.runes=g;console.error(e);toast("Auto fill failed: "+e.message);}finally{busy=false;}
 }
 var autoMode="",autoToken=0;
 let autoLossStreak=0;
