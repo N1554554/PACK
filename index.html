@@ -533,7 +533,7 @@ function income(){
 function powerPlan(){
  const targets=[];
  for(const type of ["fates","items","runes"]){
- const list=S[type];if(!list.length)continue;
+ const list=S[type].filter(f=>upgradeCurrency(type,f)==="units");if(!list.length)continue;
  const tier=list.reduce((m,f)=>Math.max(m,f.tier),0);
  for(const f of list)if(f.tier===tier&&f.lv<99)targets.push({type,f,lv:f.lv});
  }
@@ -545,7 +545,7 @@ function powerPlan(){
 function powerLevel(){
  if(busy||autoMode||S.level<2)return toast("Stop automation first · upgrades unlock at LV 2");
  const p=powerPlan();if(!p.levels)return toast("No affordable highest-rarity upgrades");
- modal(`<h2>POWER LEVEL</h2><p>Upgrade the highest rarity owned in each category, repeatedly up to level 99. Mega and protected cards receive priority each pass.</p>${stat("Cards upgraded",p.targets.length)}${stat("Total levels gained",fmt(p.levels))}${stat("Unit cost",fmt(p.cost))}${stat("Remaining units",fmt(S.units-p.cost))}<button class="full" onclick="executePowerLevel()">CONFIRM POWER LEVEL</button>${claimButton()}`);
+ modal(`<h2>POWER LEVEL</h2><p>Upgrade the highest Unit-funded rarity owned in each category, repeatedly up to level 99. Dark and Nebulous cards use their individual upgrade buttons. Mega and protected cards receive priority each pass.</p>${stat("Cards upgraded",p.targets.length)}${stat("Total levels gained",fmt(p.levels))}${stat("Unit cost",fmt(p.cost))}${stat("Remaining units",fmt(S.units-p.cost))}<button class="full" onclick="executePowerLevel()">CONFIRM POWER LEVEL</button>${claimButton()}`);
 }
 function executePowerLevel(){
  if(busy||autoMode||S.level<2)return;
@@ -864,7 +864,7 @@ function inspect(type,id){
  ${extra}
  <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="upgrade('${type}',${id})">UPGRADE +1 · ${fmt(upgradeCost(f))} ${upgradeLabel(type,f)}</button>
  <button class="full" ${f.lv>=99||S.level<2||(S[upgradeCurrency(type,f)]||0)<upgradeBatch(f).cost?"disabled":""} onclick="upgrade('${type}',${id},10)">UPGRADE +${upgradeBatch(f).n} · ${fmt(upgradeBatch(f).cost)} ${upgradeLabel(type,f)}</button>
- <p>Fusion requires an identical card with matching rarity, Void, Mega and Leader status. The consumed duplicate must be unfavorited, undeployed and unequipped. The selected card keeps its equipment and deployment.</p><button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f)?" · "+fmt(fusionCost(f))+" UNITS":""}</button>
+ <p>Fusion requires an identical card with matching rarity, Void, Mega and Leader status. The consumed duplicate must be unfavorited, undeployed and unequipped. The selected card keeps its equipment and deployment.</p><button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f)?" · "+fmt(fusionCost(f))+" "+upgradeLabel(type,f):""}</button>
  <button class="full" onclick="favorite('${type}',${id})">${f.fav?"♥ FAVORITED":"♡ FAVORITE"}</button>
  <button class="full" ${protectedObject(type,f)?"disabled":""} onclick="sell('${type}',${id})">SELL · ${fmt(objectValue(type,f))} UNITS</button>
  ${claimButton()}`);
@@ -889,16 +889,16 @@ function fusionPartner(type,f){
 }
 function fusionCost(f){return [0,0,0,0,0,1000000,100000000,10000000000][f.tier]||0;}
 function fuseCore(type,f){
- const b=fusionPartner(type,f),cost=fusionCost(f);if(!b||S.units<cost)return false;
- S.units-=cost;f.tier++;f.lv=Math.max(f.lv,b.lv);
+ const b=fusionPartner(type,f),cost=fusionCost(f),currency=upgradeCurrency(type,f);if(!b||(S[currency]||0)<cost)return false;
+ if(cost)S[currency]-=cost;f.tier++;f.lv=Math.max(f.lv,b.lv);
  S[type]=S[type].filter(x=>x.uid!==b.uid);
  return true;
 }
 function fuse(type,id){
  const f=find(type,id);
  if(!f||!fusionPartner(type,f))return toast("No eligible duplicate");
- if(S.units<fusionCost(f))return toast("Need "+fmt(fusionCost(f))+" units");
- if(fusionCost(f)&&!confirm("Fuse for "+fmt(fusionCost(f))+" units?"))return;
+ if((S[upgradeCurrency(type,f)]||0)<fusionCost(f))return toast("Need "+fmt(fusionCost(f))+" "+upgradeLabel(type,f));
+ if(fusionCost(f)&&!confirm("Fuse for "+fmt(fusionCost(f))+" "+upgradeLabel(type,f)+"?"))return;
  if(!fuseCore(type,f))return;
  gainXP(15);sound("upgrade");inspect(type,id);header();
 }
@@ -1055,8 +1055,8 @@ function stats(f,enemy=false,raw=false){
   if(!raw&&f.id<28){s.atk*=1+bonus(role===3?"creature":"damage")*(role===0||role===3?1:0)/100;
   if(role===1)s.def*=1+bonus("tank")/100;
   if(role===2)s.heal*=1+bonus("support")/100;}
-  for(const id of f.gear||[]){
-   const it=find("items",id);if(!it||f.id>=28&&!it.void)continue;
+  for(const id of (f.gear||[]).filter(id=>{const it=find("items",id);return it&&gearOK(f,it)}).slice(0,gearCap(f))){
+   const it=find("items",id);if(!it||!gearOK(f,it))continue;
    s[ITEMS[it.id][5]]+=socketedItemPower(it);
    for(const rid of it.runes){
     const r=find("runes",rid);if(r&&!r.void&&runeOK(it,r))s[RUNES[r.id][2]]+=runePower(r);
@@ -1208,8 +1208,8 @@ function finishBattle(mode,won,meta){
   if(won){reward=explorationUnits();description=exploreReward(meta.name);}
   else {reward=Math.floor(boostedFunds(10000+S.explored*5000+threat().lv*2500)*.1);description="Expedition failed · salvage recovered.";}
   gainXP(won?70:15);
- }else if(mode==="dark"){if(won){S.darkWins=(S.darkWins||0)+1;const ash=Math.floor((meta.boss?500:100)*(1+potionBoost("ash")/100));S.soulAsh=(S.soulAsh||0)+ash;reward=bountyFunds((meta.boss?2500000:500000)+S.darkWins*50000);const loot=newObject(rand(10),Math.min(8,5+Math.floor(S.darkWins/10)));if(Math.random()<.05)loot.dark=true;S.items.push(loot);description="+"+ash+" Soul Ash · "+rarity("items",loot)+" "+ITEMS[loot.id][1];if(Math.random()<.005){S.darkPacks=(S.darkPacks||0)+1;description+=" · DARK GALAXY PACK DISCOVERED";}gainXP(meta.boss?1500:400);}else{description="Dark expedition failed";gainXP(30);}
- }else if(mode==="nebula"){if(won){S.nebulousWins=(S.nebulousWins||0)+1;const nectar=100+Math.floor(S.nebulousWins/10)*50;S.starNectar=(S.starNectar||0)+nectar;description="+"+nectar+" Star Nectar";if(Math.random()<.1){const it=newObject(rand(10),0);it.nebulous=true;S.items.push(it);description+=" · NEBULOUS ITEM";}if(Math.random()<.05){S.fates.push(newObject(65+rand(4),0));description+=" · NEBULOUS FATE DISCOVERED";}}else description="Nebulous expedition failed";gainXP(won?2000:50);
+ }else if(mode==="dark"){if(won){S.darkWins=(S.darkWins||0)+1;const ash=Math.floor((meta.boss?500:100)*(1+potionBoost("ash")/100));S.soulAsh=(S.soulAsh||0)+ash;reward=bountyFunds((meta.boss?2500000:500000)+S.darkWins*50000);const loot=newObject(rand(10),Math.min(8,5+Math.floor(S.darkWins/10)));if(Math.random()<.05){loot.dark=true;loot.void=true;}S.items.push(loot);description="+"+ash+" Soul Ash · "+rarity("items",loot)+" "+ITEMS[loot.id][1];if(Math.random()<.005){S.darkPacks=(S.darkPacks||0)+1;description+=" · DARK GALAXY PACK DISCOVERED";}gainXP(meta.boss?1500:400);}else{description="Dark expedition failed";gainXP(30);}
+ }else if(mode==="nebula"){if(won){S.nebulousWins=(S.nebulousWins||0)+1;const nectar=100+Math.floor(S.nebulousWins/10)*50;S.starNectar=(S.starNectar||0)+nectar;description="+"+nectar+" Star Nectar";if(Math.random()<.1){const it=newObject(rand(10),0);it.nebulous=true;it.void=true;S.items.push(it);description+=" · NEBULOUS ITEM";}if(Math.random()<.05){S.fates.push(newObject(65+rand(4),0));description+=" · NEBULOUS FATE DISCOVERED";}}else description="Nebulous expedition failed";gainXP(won?2000:50);
  }else if(mode==="raid"){
   const c=S.opponents.find(o=>o.id===meta.id);
   if(won&&c){
