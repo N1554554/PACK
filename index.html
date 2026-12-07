@@ -1885,7 +1885,7 @@ network=function(){
  const guildList=await result(db.from('pack_guilds').select('id,name,owner'));
  const members=await result(db.from('pack_guild_members').select('player,guild'));
  if(g!==generation||!out.isConnected)return;
- out.innerHTML='<div class="panel"><h2>GUILDS</h2><p>Membership unlocks at level 18. Creation unlocks at level 20. Online joining and creation are not enabled yet.</p>'+guildList.map(g=>stat(h(g.name),members.filter(m=>m.guild===g.id).length+' members')).join('')+(guildList.length?'':'<p>No online guilds yet.</p>')+'</div>';
+ out.innerHTML='<div class="panel"><h2>GUILDS</h2><button class="full" onclick="go(\'conquest\')">MANAGE ONLINE GUILD</button><p>Shared online guilds · Galactic Empire and Conquest use the same membership. Unlocks at level 1000.</p>'+guildList.map(g=>stat(h(g.name),members.filter(m=>m.guild===g.id).length+' members')).join('')+(guildList.length?'':'<p>No online guilds yet.</p>')+'</div>';
  }
  if(view==='private'&&!accepted.includes(peer)){out.innerHTML='<div class="panel"><h3>CHOOSE FRIEND</h3>'+accepted.map(id=>button(h(names.get(id)||id),'peer:'+id)).join('')+'</div>';return}
  if(view==='public'||view==='private'){
@@ -2331,5 +2331,13 @@ async function conquestClaim(sector){const {error}=await window.packDB.rpc("pack
 .card.dark-rarity-card::after{content:"";position:absolute;right:7px;bottom:7px;width:21px;height:21px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#222a35,#030305 65%);border:1px solid #e1f1ff;box-shadow:0 0 5px #fff,0 0 12px #74bfff,inset -3px -2px 5px #000;pointer-events:none;z-index:8}
 @keyframes darkSilverGlisten{0%,15%{background-position:100% 0}65%,100%{background-position:0% 0}}
 @media(prefers-reduced-motion:reduce){.card.dark-rarity-card::before{animation:none;background-position:50% 0}}
-</style></body>
+</style><script>
+let sharedGuildBusy=false;
+async function sharedGuildRefresh(){if(!window.packDB||!window.packCloudOwner?.())return;const {data,error}=await window.packDB.rpc("pack_my_guild");if(error)return;const g=data?.[0];if(g){const changed=S.empireGuild?.id!==g.id||S.empireGuild?.lv!==g.lv;S.empireGuild={id:g.id,name:g.name,lv:g.lv};S.guild=g.name;if(changed){save();if(page==="carrier")render();}}}
+async function sharedGuildJoin(name){const {error}=await window.packDB.rpc("pack_conquest_join",{p_name:name});if(error)throw error;await sharedGuildRefresh();}
+empireGuildCreate=async function(){if(busy||autoMode||sharedGuildBusy||S.level<1000)return;const name=$("empireGuildName").value.trim();if(name.length<3||S.units<1000000)return toast("Requires a name and 1M Units");if(!confirm("Found or join online guild for 1M Units?"))return;sharedGuildBusy=true;try{await sharedGuildJoin(name);S.units-=1000000;save();render();}catch(e){toast(e.message)}finally{sharedGuildBusy=false}};
+empireGuildUpgrade=async function(){if(busy||autoMode||sharedGuildBusy)return;sharedGuildBusy=true;try{await sharedGuildRefresh();const g=S.empireGuild;if(!g?.id)return toast("Link your guild in Conquest first");const cost=g.lv*1000000;if(S.units<cost)return toast("Insufficient units");const {data,error}=await window.packDB.rpc("pack_guild_upgrade",{p_expected:g.lv});if(error)throw error;S.units-=cost;g.lv=data;save();render();}catch(e){toast(e.message)}finally{sharedGuildBusy=false}};
+conquestJoin=async function(){if(sharedGuildBusy)return;sharedGuildBusy=true;try{await sharedGuildJoin($("conquestGuildName").value.trim());toast("Online guild linked");conquestLoad();}catch(e){toast(e.message)}finally{sharedGuildBusy=false}};
+setInterval(sharedGuildRefresh,15000);
+</script></body>
 </html>
