@@ -568,7 +568,7 @@ function protectedObject(type,f){
 function itemRole(d){return d[2]===-1?"All roles":ROLES[d[2]]+" only";}
 function bonusLabel(k,n){return "+"+fmt(n)+" "+({hp:"HP",atk:"ATK",def:"DEF",heal:"HEAL"}[k]||k);}
 function runeBonus(r){if(r.void)return "+"+fmt(runePower(r))+"% socketed item power";return bonusLabel(RUNES[r.id][2],runePower(r));}
-function itemBonusLines(it){return [ITEMS[it.id][0]+it.lv+" · "+bonusLabel(ITEMS[it.id][5],itemPower(it)),...(it.runes||[]).map(id=>find("runes",id)).filter(Boolean).map(r=>"↳ "+RUNES[r.id][0]+r.lv+" · "+runeBonus(r))];}
+function itemBonusLines(it){return [ITEMS[it.id][0]+it.lv+" · "+bonusLabel(ITEMS[it.id][5],socketedItemPower(it)),...(it.runes||[]).map(id=>find("runes",id)).filter(Boolean).map(r=>"↳ "+RUNES[r.id][0]+r.lv+" · "+runeBonus(r))];}
 function cardBonus(type,f){const lines=type==="runes"?[runeBonus(f)]:type==="items"?itemBonusLines(f):(f.gear||[]).map(id=>find("items",id)).filter(Boolean).flatMap(itemBonusLines);return lines.length?'<div class="card-bonuses">'+lines.map(l=>'<div>'+esc(l)+'</div>').join("")+'</div>':"";}
 function card(type,f,count=1,click=true){
  const d=definition(type,f);
@@ -774,7 +774,7 @@ function objectValue(type,f){
 function upgradeCost(f){
  return Math.max(10,Math.floor((70+f.lv*30)*Math.pow(1.5,f.tier)*(1-Math.min(.65,bonus("discount")/100))));
 }
-function equipmentDetails(type,f){const d=definition(type,f),key=type==="items"?d[5]:d[2],power=type==="items"?itemPower:runePower,labels={hp:"Maximum Health",atk:"Attack",def:"Defense",heal:"Healing"},effects={hp:"Raises the amount of damage a Fate can survive. Does not restore lost health during battle.",atk:"Raises normal attack damage before enemy defense is applied.",def:"Incoming attack damage is multiplied by 100 / (100 + total Defense), before rounding and minimum damage.",heal:"Increases healing performed by Support Fates on their healing turns. Other roles do not gain a healing action."};const next={...f,lv:Math.min(99,f.lv+1)},ten={...f,lv:Math.min(99,f.lv+10)};return '<div class="panel"><h3>HOW IT WORKS</h3><p>'+effects[key]+'</p>'+stat("Current flat "+labels[key],fmt(power(f)))+stat("At LV "+next.lv,fmt(power(next)))+stat("At LV "+ten.lv,fmt(power(ten)))+stat("At LV 99",fmt(power({...f,lv:99})))+'<p>Each level adds 12% of the rarity-scaled base bonus. Each rarity multiplies the base by 1.65. Values are rounded. Active stat potions can amplify the final equipped stat.</p>'+(type==="items"?'<p>Socketed runes add their own separate bonuses to the wearer. Unlock sockets at item levels 6, 11, 16 and 21 (maximum four).</p>':'<p>Socket this rune into an equipped item to apply its bonus to the wearer. An unsocketed rune provides no combat bonus.</p>')+'</div>';}
+function equipmentDetails(type,f){if(type==="runes"&&f.void)return '<div class="panel"><h3>FORGOTTEN VOID AMPLIFICATION</h3><p>Amplifies the attached item’s primary stat, regardless of rune identity. Multiple Void runes stack additively.</p>'+stat("Current bonus","+"+fmt(runePower(f))+"%")+stat("Item multiplier","×"+fmt(1+runePower(f)/100))+stat("At LV 99","+"+fmt(runePower({...f,lv:99}))+"%")+'</div>';const d=definition(type,f),key=type==="items"?d[5]:d[2],power=type==="items"?itemPower:runePower,labels={hp:"Maximum Health",atk:"Attack",def:"Defense",heal:"Healing"},effects={hp:"Raises the amount of damage a Fate can survive. Does not restore lost health during battle.",atk:"Raises normal attack damage before enemy defense is applied.",def:"Incoming attack damage is multiplied by 100 / (100 + total Defense), before rounding and minimum damage.",heal:"Increases healing performed by Support Fates on their healing turns. Other roles do not gain a healing action."};const next={...f,lv:Math.min(99,f.lv+1)},ten={...f,lv:Math.min(99,f.lv+10)};return '<div class="panel"><h3>HOW IT WORKS</h3><p>'+effects[key]+'</p>'+stat("Current flat "+labels[key],fmt(power(f)))+stat("At LV "+next.lv,fmt(power(next)))+stat("At LV "+ten.lv,fmt(power(ten)))+stat("At LV 99",fmt(power({...f,lv:99})))+'<p>Each level adds 12% of the rarity-scaled base bonus. Each rarity multiplies the base by 1.65. Values are rounded. Active stat potions can amplify the final equipped stat.</p>'+(type==="items"?'<p>Socketed runes add their own separate bonuses to the wearer. Unlock sockets at item levels 6, 11, 16 and 21 (maximum four).</p>':'<p>Socket this rune into an equipped item to apply its bonus to the wearer. An unsocketed rune provides no combat bonus.</p>')+'</div>';}
 function inspect(type,id){
  const f=find(type,id);if(!f)return;if(type==="fates"&&voidAway(id))return toast("Explorer is in the Forgotten Void");
  const d=definition(type,f);
@@ -968,7 +968,8 @@ function unsocket(id,r){
  save();inspect("items",id);
 }
 function itemPower(f){return Math.round((f.void?1000:1)*ITEMS[f.id][6]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
-function runePower(f){return Math.round((f.void?100:1)*RUNES[f.id][3]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
+function runePower(f){return f.void?Math.round(5000*Math.pow(2,f.tier)*(1+(f.lv-1)*.12)):Math.round(RUNES[f.id][3]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12));}
+function socketedItemPower(it){return Math.round(itemPower(it)*(1+(it.runes||[]).reduce((n,id)=>{const r=find("runes",id);return n+(r?.void?runePower(r)/100:0)},0)));}
 function stats(f,enemy=false){
  const role=FATES[f.id][2];
  const mult=(f.leader?3:1)*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(role===3?25:5):1)*(f.boss?f.boss:1);
@@ -986,7 +987,7 @@ function stats(f,enemy=false){
   if(role===2)s.heal*=1+bonus("support")/100;
   for(const id of f.gear||[]){
    const it=find("items",id);if(!it)continue;
-   s[ITEMS[it.id][5]]+=itemPower(it)*(1+it.runes.reduce((n,id)=>{const r=find("runes",id);return n+(r?.void?runePower(r)/100:0)},0));
+   s[ITEMS[it.id][5]]+=socketedItemPower(it);
    for(const rid of it.runes){
     const r=find("runes",rid);if(r&&!r.void)s[RUNES[r.id][2]]+=runePower(r);
    }
@@ -1280,8 +1281,8 @@ function voidSettings(id){const w=voidWorlds().find(w=>w.id===id);if(!w?.fate)re
 function voidSet(id){const w=voidWorlds().find(w=>w.id===id);if(!w)return;w.limit=Math.max(0,Math.floor(Number($("voidLimit").value)||0));w.floor=clamp(Number($("voidFloor").value)||0,0,100);save();closeModal();render();}
 function voidReturn(id,dead=false){const w=voidWorlds().find(w=>w.id===id);if(!w?.fate)return;if(dead){S.fates=S.fates.filter(f=>f.uid!==w.fate);S.notices.push("Forgotten Void explorer lost forever.");}else{S[w.superWorld?"items":"runes"].push(...w.loot);S.soulAsh=(S.soulAsh||0)+w.ash;S.notices.push("Forgotten Void return: "+w.loot.length+" relics and "+w.ash+" Soul Ash.");}S.voidWorlds=voidWorlds().filter(x=>x!==w);save();}
 function voidTick(){if(typeof S==="undefined"||!S.voidWorlds?.length)return;let changed=false;for(const w of [...voidWorlds()]){if(!w.fate)continue;let ticks=Math.min(1440,Math.floor((Date.now()-w.last)/60000));while(ticks-->0){changed=true;w.last+=60000;const risk=Math.max(.08,1/(1+w.gearScore));if(Math.random()<risk)w.hp=Math.max(0,w.hp-(w.superWorld?12:8)*risk*(.5+Math.random()));w.ash+=10+rand(41);if(Math.random()<.35){const type=w.superWorld?"items":"runes",f=newObject(rand(type==="items"?ITEMS.length:RUNES.length),Math.min(8,Math.floor(-Math.log(Math.max(1e-12,Math.random()))/.9)));f.void=true;w.loot.push(f);}if(w.hp<=0){voidReturn(w.id,true);break;}if(w.limit>0&&w.loot.length>=w.limit||w.floor>0&&w.hp<=w.floor){voidReturn(w.id);break;}}}if(changed){save();header();const el=$("voidWorldPanel");if(el)el.outerHTML=voidPanel();}}
-function updatePanel(){return '<button class="full '+(S.updateRead==="bank1"?"":"update-flash")+'" onclick="readUpdate()">UPDATES · GALACTIC BANKING '+(S.updateRead==="void1"?"":" · NEW")+'</button>';}
-function readUpdate(){S.updateRead="bank1";save();modal('<h2>GALACTIC BANKING UPDATE</h2><p>Units now have a storage cap. Build Banks on ships and planets and upgrade your empire guild to expand capacity. Existing excess balances receive a one-time 100K Soul Ash compensation. Large numbers are abbreviated.</p><p>TRANSMISSION FRAGMENT: Something beyond the Void is listening...</p>'+claimButton());}
+function updatePanel(){return '<button class="full '+(S.updateRead==="voidpower1"?"":"update-flash")+'" onclick="readUpdate()">UPDATES · VOID ASCENSION '+(S.updateRead==="void1"?"":" · NEW")+'</button>';}
+function readUpdate(){S.updateRead="voidpower1";save();modal('<h2>VOID ASCENSION UPDATE</h2><p>Forgotten Void runes now begin at +5,000% item power and double with each rarity. Socketed item previews show amplified stats.</p><p>Units now have a storage cap. Build Banks on ships and planets and upgrade your empire guild to expand capacity. Existing excess balances receive a one-time 100K Soul Ash compensation. Large numbers are abbreviated.</p><p>TRANSMISSION FRAGMENT: Something beyond the Void is listening...</p>'+claimButton());}
 setInterval(voidTick,1000);
 function explore(){
  if(S.level<7){$("app").innerHTML=locked(7,"EXPLORATION");return}
