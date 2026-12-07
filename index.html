@@ -192,7 +192,7 @@ nav .active{color:white;background:#23242a}
 @keyframes packEternal{50%{opacity:.55;transform:scale(.85)}}
 @media(prefers-reduced-motion:reduce){.card.ultra-card::before,.card.ultra-8 .ultra-sigil{animation:none}}
 </style>
-</head>
+<style>.mega-card{position:relative;isolation:isolate;border:2px solid #f5b9ff!important;box-shadow:0 0 15px #ae50ff,inset 0 0 15px #ad64ff!important;animation:megaPulse 2s infinite alternate}.mega-card::after{content:"MEGA";position:absolute;top:2px;right:2px;z-index:2;font-size:10px;font-weight:bold;background:#170b25;color:#fff;padding:3px;pointer-events:none}.mega-card .portrait{filter:contrast(1.2);background:radial-gradient(#9e4bb7,#110b22)}@keyframes megaPulse{to{box-shadow:0 0 24px #ffb56a,inset 0 0 10px #f8c9ff!important}}@media(prefers-reduced-motion:reduce){.mega-card{animation:none}}</style></head>
 <body>
 <header>
  <div class="top">
@@ -312,7 +312,7 @@ const UNLOCKS=[
  [8,"Friends"],[9,"Public chat"],[10,"Friend battles"],
  [11,"Private chat"],[12,"Leaderboards"],
  [15,"Carrier raids"],[18,"Guild membership"],
- [20,"Guild creation"],[32,"Maximum battle speed"]
+ [20,"Guild creation"],[32,"Maximum battle speed"],[40,"Automation"],[50,"Dark Galaxy and Galactic Packs"],[70,"33 packs"]
 ];
 
 let page="home",tab="fates",netTab="friends";
@@ -445,7 +445,7 @@ function bonus(type){
   return n+BUILDINGS[b.type][3]*b.lv;
  },0);
 }
-const POTIONS=[["Astral Fortune","luck",100,50000],["Void Discovery","drop",100,35000],["Golden Harvest","funds",50,40000],["Reactor Surge","income",100,30000],["War Elixir","atk",30,45000],["Iron Elixir","def",30,45000],["Vital Elixir","hp",30,45000],["Saint Elixir","heal",30,35000]];
+const POTIONS=[["Astral Fortune","luck",100,50000],["Void Discovery","drop",100,35000],["Golden Harvest","funds",50,40000],["Reactor Surge","income",100,30000],["War Elixir","atk",30,45000],["Iron Elixir","def",30,45000],["Vital Elixir","hp",30,45000],["Saint Elixir","heal",30,35000],["Mega Elixir","mega",100,250000]];
 function potionBoost(k,at=Date.now()){return (S.potions||[]).reduce((n,p)=>n+(p.until>at&&p.start<=at&&POTIONS[p.id]?.[1]===k?POTIONS[p.id][2]:0),0)}
 function boostedFunds(n){return Math.floor(n*(1+potionBoost("funds")/100))}
 function luckFactor(){return Math.min(1000000,1+bonus("luck")*.15+potionBoost("luck")/100)}
@@ -465,7 +465,7 @@ function income(){
  }
 }
 function header(){
- $("currency").innerHTML=`◇ ${fmt(S.units)} UNITS<br>✦ ${S.gems} GEMS`;
+ $("currency").innerHTML=`◇ ${fmt(S.units)} UNITS<br>✦ ${S.gems} GEMS${S.level>=50?"<br>◈ "+fmt(S.soulAsh||0)+" ASH":""}`;
  $("account").innerHTML=`<div class="row"><small>${esc(S.name)} · LV ${S.level}</small>
  <small>${S.xp}/${xpNeed()} XP</small></div>
  <div class="bar"><i style="width:${S.xp/xpNeed()*100}%"></i></div>`;
@@ -525,7 +525,7 @@ function definition(type,f){
  return (type==="fates"?FATES:type==="items"?ITEMS:RUNES)[f.id];
 }
 function rarity(type,f){
- return (type==="fates"&&FATES[f.id][2]===3?CREATURE_RARITIES:RARITIES)[f.tier];
+ return (f.mega?"Mega ":"")+(type==="fates"&&FATES[f.id][2]===3?CREATURE_RARITIES:RARITIES)[f.tier];
 }
 function find(type,id){return S[type].find(f=>f.uid===id)}
 function itemOwner(id){return S.fates.find(f=>f.gear.includes(id))}
@@ -543,7 +543,7 @@ function card(type,f,count=1,click=true){
   const it=find("items",id);
   return it?"◆"+"·".repeat(it.runes.length):"";
  }).join(" "):type==="items"?"◇".repeat(f.runes.length):"";
- return `<div class="card ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""}" style="--rarity:${COLORS[f.tier]}"
+ return `<div class="card ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
  ${portrait(role,type)}
  ${f.tier>=6?`<div class="ultra-sigil" aria-hidden="true">${["✧","∞","✦"][f.tier-6]||"✦"}</div>`:""}
@@ -641,19 +641,20 @@ function rollTier(superPack=false){
  const w=weights.map((v,i)=>v*(i>=3?luckFactor():1));let r=Math.random()*w.reduce((a,b)=>a+b,0);
  for(let i=0;i<w.length;i++){if(r<w[i])return i;r-=w[i];}return 5;
 }
-function draw(type,superPack=false){
- const tier=rollTier(superPack);
+function megaChance(creature,galactic=false){return Math.min(creature?.001:.25,(galactic?(creature?.00001:.01):0)+(creature?.000001:.001)*potionBoost("mega")/100);}
+function draw(type,superPack=false,galactic=false){
+ const tier=galactic?Math.max(4,rollTier(true)):rollTier(superPack);
  let id;
  if(type==="fates"){
-  const creature=S.explored>=10&&Math.random()<.01;
+  const creature=(galactic||S.explored>=10)&&Math.random()<(galactic?.05:.01);
   let pool=FATES.map((f,id)=>({f,id})).filter(x=>
    (x.f[2]===3)===creature&&x.f[3]===Math.min(6,tier));
   id=pick(pool).id;
  }else id=rand(type==="items"?ITEMS.length:RUNES.length);
- return newObject(id,tier,1);
+ const f=newObject(id,tier,1);if(type==="fates"&&Math.random()<megaChance(FATES[id][2]===3,galactic))f.mega=true;return f;
 }
 function packs(){
- $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2><div id="liveOdds">${oddsPanel()}</div>
+ $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2><div id="liveOdds">${oddsPanel()}</div><div class="panel center"><h3>GALACTIC PACK</h3><p>Legendary minimum · Mega chance · Soul Ash only</p>${stat("Soul Ash",fmt(S.soulAsh||0))}${[1,9,33].map(n=>`<button class="full" ${S.level<(n===33?70:50)?"disabled":""} onclick="openPacks('fates',${n},true,true)">OPEN ${n} · ${n*100} SOUL ASH · LV ${n===33?70:50}</button>`).join("")}</div>
  <div class="panel center"><div class="pack">PACK</div>
  <h3>STANDARD PACK</h3><p>Three Fates per pack · ${S.packs} free packs</p>
  <button class="full" onclick="openPacks('fates',1,false)">OPEN 1 · ${S.packs?"FREE":"300 UNITS"}</button>
@@ -668,10 +669,10 @@ function packs(){
  ${["items","runes"].map(t=>`<h3>${t==="items"?"ITEM":"RUNE"} PACKS</h3><button class="full" ${S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',1,false)">OPEN 1 · 300 UNITS</button><button class="full" ${S.itemUpgrades<5||S.level<3?"disabled":""} onclick="openPacks('${t}',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · 2,400 UNITS"}</button><button class="full" ${S.level<70||S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',33,false)">${S.level<70?"33 PACKS · LV 70":"OPEN 33 · 8,400 UNITS"}</button>`).join("")}</div>
  <div class="panel">${stat("Creature drop rate",S.explored>=10?"1%":"LOCKED · "+S.explored+"/10 expeditions")}</div>`;
 }
-async function openPacks(type,n,superPack){
+async function openPacks(type,n,superPack,galactic=false){
  if(busy||![1,9,33].includes(n)||n===9&&S.level<3||n===33&&S.level<70)return;
  if(type!=="fates"&&S.itemUpgrades<5)return;
- if(superPack){
+ if(galactic){if(S.level<50||type!=="fates")return;const cost=n*100;if((S.soulAsh||0)<cost)return toast("Insufficient Soul Ash");S.soulAsh-=cost;}else if(superPack){
   const cost=n===33?280:n===9?80:10;
   if(S.gems<cost)return toast("Insufficient gems");
   S.gems-=cost;
@@ -682,7 +683,7 @@ async function openPacks(type,n,superPack){
   S.packs-=free;S.units-=cost;
  }
  busy=true;
- const a=Array.from({length:n*3},()=>draw(type,superPack));
+ const a=Array.from({length:n*3},()=>draw(type,superPack,galactic));
  S[type].push(...a);gainXP(n*18);save();header();
  modal(`<div class="center"><div class="pack">◇</div><h2>UNSEALING</h2></div>`);
  sound("open");await wait(500);
@@ -697,7 +698,7 @@ async function openPacks(type,n,superPack){
 function collection(){
  const groups={};
  S[tab].forEach(f=>{
-  const k=[f.id,f.tier,f.lv,f.fav,protectedObject(tab,f)].join("-");
+  const k=[f.id,f.tier,f.lv,!!f.mega,f.fav,protectedObject(tab,f)].join("-");
   (groups[k]||(groups[k]=[])).push(f);
  });
  $("app").innerHTML=`<h2>ARCHIVE</h2>
@@ -751,7 +752,7 @@ function upgrade(type,id){
 }
 function fusionPartner(type,f){
  if(f.tier>=8||protectedObject(type,f))return null;
- return S[type].find(x=>x.uid!==f.uid&&x.id===f.id&&x.tier===f.tier&&!protectedObject(type,x));
+ return S[type].find(x=>x.uid!==f.uid&&x.id===f.id&&x.tier===f.tier&&!!x.mega===!!f.mega&&!protectedObject(type,x));
 }
 function fusionCost(f){return [0,0,0,0,0,1000000,100000000,10000000000][f.tier]||0;}
 function fuseCore(type,f){
@@ -888,7 +889,7 @@ function itemPower(f){return Math.round(ITEMS[f.id][6]*Math.pow(1.65,f.tier)*(1+
 function runePower(f){return Math.round(RUNES[f.id][3]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
 function stats(f,enemy=false){
  const role=FATES[f.id][2];
- const mult=Math.pow(1.65,f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1);
+ const mult=Math.pow(1.65,f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(role===3?25:5):1)*(f.boss?f.boss:1);
  const base=[
  {hp:120,atk:30,def:5,heal:0},
  {hp:220,atk:16,def:15,heal:0},
@@ -950,11 +951,11 @@ function makeFighter(f,enemy,index){
  const s=stats(f,enemy);
  if(enemy&&f.snapshot&&["hp","atk","def","heal"].every(k=>Number.isFinite(f.snapshot[k])&&f.snapshot[k]>=0&&f.snapshot[k]<=100000000)&&f.snapshot.hp>0)Object.assign(s,f.snapshot);
  return {...s,max:s.hp,id:f.id,tier:f.tier,lv:f.lv,
- key:(enemy?"e":"a")+index,role:FATES[f.id][2]};
+ mega:!!f.mega,boss:!!f.boss,key:(enemy?"e":"a")+index,role:FATES[f.id][2]};
 }
 function fighterHTML(f){
- return `<div id="${f.key}" class="fighter">${portrait(f.role)}
- <small>${FATES[f.id][0]}${f.lv}</small>
+ return `<div id="${f.key}" class="fighter ${f.mega||f.boss?"mega-card":""}">${portrait(f.role)}
+ <small>${f.boss?"GALACTIC BOSS · ":f.mega?"MEGA ":""}${FATES[f.id][0]}${f.lv}</small>
  <div class="hp"><i id="${f.key}hp" style="width:100%"></i></div>
  <small id="${f.key}text">${f.hp}/${f.max}</small></div>`;
 }
@@ -1028,6 +1029,7 @@ function finishBattle(mode,won,meta){
   if(won){reward=explorationUnits();description=exploreReward(meta.name);}
   else {reward=Math.floor(explorationUnits()*.1);description="Expedition failed · salvage recovered.";}
   gainXP(won?70:15);
+ }else if(mode==="dark"){if(won){S.darkWins=(S.darkWins||0)+1;const ash=meta.boss?500:100;S.soulAsh=(S.soulAsh||0)+ash;reward=(meta.boss?500000:100000)+S.darkWins*10000;const loot=newObject(rand(ITEMS.length),Math.min(8,5+Math.floor(S.darkWins/10)));S.items.push(loot);description="+"+ash+" Soul Ash · "+rarity("items",loot)+" "+ITEMS[loot.id][1];gainXP(meta.boss?1500:400);}else{description="Dark expedition failed";gainXP(30);}
  }else if(mode==="raid"){
   const c=S.opponents.find(o=>o.id===meta.id);
   if(won&&c){
@@ -1049,8 +1051,9 @@ function finishBattle(mode,won,meta){
  <h2>${won?"VICTORY":"DEFEAT"}</h2><p>${esc(description)}</p>
  <h3>+${fmt(reward)} UNITS</h3>
  ${mode==="ranked"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextRankedMatch()">NEXT MATCH →</button>`:""}
+ ${mode==="dark"?`<button class="full" onclick="darkExpedition()">NEXT DARK EXPEDITION →</button>`:""}
  ${mode==="explore"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextExpedition()">${won?"NEXT EXPEDITION":"RETRY EXPEDITION"} →</button>`:""}
- <button class="full" onclick="go('${mode==="explore"?"explore":mode==="ranked"?"battle":"network"}')">CLAIM</button></div>`;
+ <button class="full" onclick="go('${(mode==="explore"||mode==="dark")?"explore":mode==="ranked"?"battle":"network"}')">CLAIM</button></div>`;
  autoNext(mode);
 }
 function carrier(){
@@ -1122,7 +1125,7 @@ function threat(){
 function explore(){
  if(S.level<7){$("app").innerHTML=locked(7,"EXPLORATION");return}
  const t=threat();
- $("app").innerHTML=`<h2>EXPLORE</h2><div class="panel center">
+ $("app").innerHTML=`<h2>EXPLORE</h2><div class="panel center"><h3>DARK GALAXY</h3><p>Extreme threat · Soul Ash · Mega bosses</p>${stat("Victories",S.darkWins||0)}<button class="full" ${S.level<50?"disabled":""} onclick="darkExpedition()">${S.level<50?"UNLOCKS LV 50":"ENTER DARK GALAXY"}</button></div><div class="panel center">
  <div class="planet"></div><h2>SYSTEM ${Math.floor(S.explored/5)+1}</h2>
  ${stat("Creature formation",t.count)}${stat("Creature level",t.lv)}
  ${stat("Creature rarity",CREATURE_RARITIES[t.tier])}
@@ -1132,6 +1135,7 @@ function explore(){
  <button class="full" onclick="expedition()">BEGIN EXPEDITION</button>${autoControl("explore")}</div>
  <div class="panel"><h3>DISCOVERIES</h3>${S.discoveries.slice(0,20).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`;
 }
+function darkExpedition(){if(busy||S.level<50)return;closeModal();page="explore";const n=S.darkWins||0,boss=(n+1)%5===0;const enemies=enemyTeam(Math.min(99,35+n*2),Math.min(8,5+Math.floor(n/8)),boss?1:Math.min(6,3+Math.floor(n/5)),true);if(boss){enemies[0].mega=true;enemies[0].boss=3;}startBattle("dark",enemies,{name:boss?"MEGA GALACTIC BOSS":"DARK GALAXY · "+(n+1),boss});}
 function explorationUnits(){return boostedFunds(2500+S.explored*500+threat().lv*500);}
 function nextExpedition(){if(busy)return;closeModal();page="explore";window.scrollTo(0,0);expedition();}
 async function expedition(){
@@ -1422,7 +1426,7 @@ function publicCard(type,f){
  const index=defs.findIndex(d=>d[0]===f.name);
  if(index<0)return "";
  const tier=clamp(Math.floor(Number(f.rarity)||0),0,8),lv=clamp(Math.floor(Number(f.level)||1),1,99);
- const obj={id:index,tier,lv,gear:[],runes:[]};
+ const obj={id:index,tier,lv,mega:!!f.mega,gear:[],runes:[]};
  return '<div class="panel"><div class="row" style="align-items:center"><div style="width:100px;flex-shrink:0">'+card(type,obj,1,false)+'</div><div style="flex:1"><h3>'+h(defs[index][1])+'</h3>'+stat("Rarity",rarity(type,obj))+stat("Level",lv)+(type==="fates"?stat("Role",ROLES[defs[index][2]]):type==="items"?stat("Type",defs[index][3])+stat("Compatible Fates",itemRole(defs[index]))+stat("Bonus",h(defs[index][5])+" +"+itemPower(obj)):stat("Bonus",h(defs[index][2])+" +"+runePower(obj)))+'</div></div>'+
  (type==="fates"?'<h3>COMBAT STATS</h3>'+["hp","atk","def","heal"].map(k=>stat(k.toUpperCase(),Number(f.stats?.[k]??stats(obj,true)[k]))).join("")+'<h3>EQUIPPED ITEMS</h3>'+(Array.isArray(f.items)?f.items.slice(0,3).map(x=>publicCard("items",x)).join("")||"<p>No equipped items.</p>":"<p>Equipment details not synced yet.</p>"):type==="items"?'<h3>SOCKETED RUNES</h3>'+(Array.isArray(f.runes)?f.runes.slice(0,4).map(x=>publicCard("runes",x)).join("")||"<p>No socketed runes.</p>":"<p>Rune details not synced yet.</p>"):"")+'</div>';
 }
@@ -1618,7 +1622,7 @@ async function syncRank(){
  .map(f=>({
  name:FATES[f.id][0],
  level:f.lv,
- rarity:f.tier,
+ rarity:f.tier,mega:!!f.mega,
  role:ROLES[FATES[f.id][2]],
  stats:stats(f),
  items:(f.gear||[]).map(id=>find("items",id)).filter(Boolean).map(it=>({
