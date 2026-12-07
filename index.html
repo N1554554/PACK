@@ -192,7 +192,7 @@ nav .active{color:white;background:#23242a}
 @keyframes packEternal{50%{opacity:.55;transform:scale(.85)}}
 @media(prefers-reduced-motion:reduce){.card.ultra-card::before,.card.ultra-8 .ultra-sigil{animation:none}}
 </style>
-<style>.mega-card{position:relative;isolation:isolate;border:2px solid #f5b9ff!important;box-shadow:0 0 15px #ae50ff,inset 0 0 15px #ad64ff!important;animation:megaPulse 2s infinite alternate}.mega-card::after{content:"MEGA";position:absolute;top:2px;right:2px;z-index:2;font-size:10px;font-weight:bold;background:#170b25;color:#fff;padding:3px;pointer-events:none}.mega-card .portrait{filter:contrast(1.2);background:radial-gradient(#9e4bb7,#110b22)}@keyframes megaPulse{to{box-shadow:0 0 24px #ffb56a,inset 0 0 10px #f8c9ff!important}}@media(prefers-reduced-motion:reduce){.mega-card{animation:none}}</style><style>.building-art{width:76px;height:68px;flex-shrink:0;filter:drop-shadow(0 0 5px #a1b9cf55)}.carrier-plot{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:125px;padding:8px 3px;gap:3px;text-align:center}.carrier-plot strong{font-size:11px}.carrier-plot .building-yield{font-size:10px;color:#b9e2ef;white-space:normal;overflow-wrap:anywhere}.carrier-plot .building-art{max-width:100%}</style><style>.building-image{object-fit:contain;width:100%;height:100px;max-width:140px;border-radius:5px}.carrier-plot .building-image{height:95px}</style><style>.power-level-btn{font-size:10px;padding:5px 8px;margin:4px 0 0;letter-spacing:1px;border-color:#8d819e}</style><style>.card-bonuses{font-size:10px;line-height:1.4;color:#b9e2ef;padding:4px 2px;overflow-wrap:anywhere;white-space:normal}.bonus-detail{font-size:11px;color:#c4c4c4}.card:has(.card-bonuses){height:auto;min-height:0}</style></head>
+<style>.mega-card{position:relative;isolation:isolate;border:2px solid #f5b9ff!important;box-shadow:0 0 15px #ae50ff,inset 0 0 15px #ad64ff!important;animation:megaPulse 2s infinite alternate}.mega-card::after{content:"MEGA";position:absolute;top:2px;right:2px;z-index:2;font-size:10px;font-weight:bold;background:#170b25;color:#fff;padding:3px;pointer-events:none}.mega-card .portrait{filter:contrast(1.2);background:radial-gradient(#9e4bb7,#110b22)}@keyframes megaPulse{to{box-shadow:0 0 24px #ffb56a,inset 0 0 10px #f8c9ff!important}}@media(prefers-reduced-motion:reduce){.mega-card{animation:none}}</style><style>.building-art{width:76px;height:68px;flex-shrink:0;filter:drop-shadow(0 0 5px #a1b9cf55)}.carrier-plot{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:125px;padding:8px 3px;gap:3px;text-align:center}.carrier-plot strong{font-size:11px}.carrier-plot .building-yield{font-size:10px;color:#b9e2ef;white-space:normal;overflow-wrap:anywhere}.carrier-plot .building-art{max-width:100%}</style><style>.building-image{object-fit:contain;width:100%;height:100px;max-width:140px;border-radius:5px}.carrier-plot .building-image{height:95px}</style><style>.power-level-btn{font-size:10px;padding:5px 8px;margin:4px 0 0;letter-spacing:1px;border-color:#8d819e}</style><style>.card-bonuses{font-size:10px;line-height:1.4;color:#b9e2ef;padding:4px 2px;overflow-wrap:anywhere;white-space:normal}.bonus-detail{font-size:11px;color:#c4c4c4}.card:has(.card-bonuses){height:auto;min-height:0}</style><style>.construction-meter{width:100%;font-size:10px}.construction-meter progress{width:100%;height:7px;accent-color:#a8c9ef}.construction-meter small{display:block}.premium-pack{border:2px solid var(--glow);box-shadow:0 0 20px var(--glow);color:var(--glow);animation:premiumPulse 1.8s infinite alternate;background:linear-gradient(125deg,#090909,#393340,#090909)}@keyframes premiumPulse{to{box-shadow:0 0 35px var(--glow);transform:scale(1.04);filter:brightness(1.4)}}</style></head>
 <body>
 <header>
  <div class="top">
@@ -440,7 +440,7 @@ function locked(level,title){
  ${S.level} / ${level}</div>`;
 }
 function bonus(type){
- return S.plots.reduce((n,b)=>{
+ return [ ...S.plots,...(S.empireAssets||[]).flatMap(a=>a.plots)].reduce((n,b)=>{
   if(!b||b.until>Date.now()||BUILDINGS[b.type][4]!==type)return n;
   return n+BUILDINGS[b.type][3]*b.lv;
  },0);
@@ -698,8 +698,11 @@ async function startAutoPacks(){
  await wait(650);
  }}finally{if(autoToken===token){autoMode="";autoToken++;e.remove();}if(page==="packs"&&S===owner){busy=false;closeModal();render();toast("Auto opened "+total+" packs");}}
 }
+const PREMIUM_PACKS=[["Epic",100000,3,[70,22,7,0.9,0.099,0.001]],["Mythic",10000000,5,[85,13,1.9,.1]],["Celestial",1000000000,6,[90,9.5,.5]],["Infinite",100000000000,7,[98,2]]];
+function premiumPackPanel(){return PREMIUM_PACKS.map((p,i)=>`<div class="panel center"><div class="pack premium-pack" style="--glow:${["#b783ff","#ff6868","#8eeaff","#e9baff"][i]}">✦</div><h3>${p[0].toUpperCase()} PACK</h3><p>Minimum ${RARITIES[p[2]]} · 3 Fates · LV ${30+i*20}</p><p>${p[3].map((v,j)=>RARITIES[p[2]+j]+" "+v+"%").join(" · ")}</p><button class="full" ${S.level<30+i*20?"disabled":""} onclick="openPremiumPack(${i})">OPEN · ${fmt(p[1])} UNITS</button></div>`).join("");}
+async function openPremiumPack(i){const p=PREMIUM_PACKS[i];if(!p||busy||autoMode||S.level<30+i*20||S.units<p[1])return toast("Requirements not met");if(!confirm("Spend "+fmt(p[1])+" units?"))return;S.units-=p[1];busy=true;const a=Array.from({length:3},()=>{let roll=Math.random()*100,t=p[2];for(let j=0;j<p[3].length;j++){t=p[2]+j;roll-=p[3][j];if(roll<0)break;}const pool=FATES.map((d,id)=>({d,id})).filter(x=>x.d[2]!==3&&x.d[3]===Math.min(6,t));const f=newObject(pick(pool).id,t);if(Math.random()<megaChance(false,false))f.mega=true;return f;});S.fates.push(...a);gainXP(18);save();header();modal('<div class="center"><div class="pack premium-pack" style="--glow:#e9baff">✦</div><h2>UNSEALING</h2></div>');sound("open");await wait(700);busy=false;modal('<h2>ACQUIRED</h2><div class="grid">'+a.map(f=>card("fates",f,1,false)).join("")+'</div>'+claimButton());}
 function packs(){
- $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2><div id="liveOdds">${oddsPanel()}</div>${autoPackPanel()}<div class="panel center"><h3>GALACTIC PACK</h3><p>Legendary minimum · Mega chance · Soul Ash only</p>${stat("Soul Ash",fmt(S.soulAsh||0))}${[1,9,33].map(n=>`<button class="full" ${S.level<(n===33?70:50)?"disabled":""} onclick="openPacks('fates',${n},true,true)">OPEN ${n} · ${n*100} SOUL ASH · LV ${n===33?70:50}</button>`).join("")}</div>
+ $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2><div id="liveOdds">${oddsPanel()}</div>${autoPackPanel()}${premiumPackPanel()}<div class="panel center"><h3>GALACTIC PACK</h3><p>Legendary minimum · Mega chance · Soul Ash only</p>${stat("Soul Ash",fmt(S.soulAsh||0))}${[1,9,33].map(n=>`<button class="full" ${S.level<(n===33?70:50)?"disabled":""} onclick="openPacks('fates',${n},true,true)">OPEN ${n} · ${n*100} SOUL ASH · LV ${n===33?70:50}</button>`).join("")}</div>
  <div class="panel center"><div class="pack">PACK</div>
  <h3>STANDARD PACK</h3><p>Three Fates per pack · ${S.packs} free packs</p>
  <button class="full" onclick="openPacks('fates',1,false)">OPEN 1 · ${S.packs?"FREE":"300 UNITS"}</button>
@@ -1165,19 +1168,35 @@ function executeBuildingBatch(single,expected){
  if(!rows.length||cost!==expected)return bulkBuildingMenu(single);
  income();if(S.units<cost)return toast("Insufficient units");
  S.units-=cost;const now=Date.now();let levels=0;
- for(const r of rows){const b=S.plots[r.i];b.lv+=r.n;b.until=now+r.time;levels+=r.n;}
+ for(const r of rows){const b=S.plots[r.i];b.lv+=r.n;b.start=now;b.until=now+r.time;levels+=r.n;}
  gainXP(levels*20);save();claim();toast(levels+" building levels queued");
 }
+function empireAssets(){return S.empireAssets||(S.empireAssets=[]);}
+function empireGuild(){return S.empireGuild||null;}
+function empirePanel(){const g=empireGuild(),ships=empireAssets().filter(a=>a.kind==="ship").length,cost=10000000*(ships+1);return `<div class="panel"><h3>GALACTIC EMPIRE</h3>${g?stat(esc(g.name),"Guild LV "+g.lv)+`<button class="full" onclick="empireGuildUpgrade()">UPGRADE GUILD · ${fmt(g.lv*1000000)} UNITS</button>`:`<input id="empireGuildName" maxlength="24" placeholder="Found your guild"><button class="full" onclick="empireGuildCreate()">FOUND GUILD · 1M UNITS · LV 20</button>`}<button class="full" onclick="empireBuyShip()" ${!g||g.lv<10+ships*5?"disabled":""}>PURCHASE SHIP · ${fmt(cost)} UNITS · GUILD LV ${10+ships*5}</button>${empireAssets().map((a,i)=>`<button class="full" onclick="empireManage(${i})">${esc(a.name)} · LV ${a.lv} · ${a.kind.toUpperCase()}</button>`).join("")}</div>`;}
+function empireGuildCreate(){if(busy||autoMode||S.level<20||empireGuild())return;const name=$("empireGuildName").value.trim();if(name.length<3)return toast("Enter a guild name");if(S.units<1000000)return toast("Insufficient units");if(!confirm("Found guild for 1M units?"))return;S.units-=1000000;S.empireGuild={name,lv:1};save();render();}
+function empireGuildUpgrade(){const g=empireGuild();if(!g||busy||autoMode)return;const cost=g.lv*1000000;if(S.units<cost)return toast("Insufficient units");S.units-=cost;g.lv++;save();render();}
+function empireBuyShip(){const n=empireAssets().filter(a=>a.kind==="ship").length,cost=10000000*(n+1);if(busy||autoMode||!empireGuild()||empireGuild().lv<10+n*5||S.units<cost)return toast("Requirements not met");if(!confirm("Purchase carrier for "+fmt(cost)+" units?"))return;S.units-=cost;empireAssets().push({kind:"ship",name:"Carrier "+(n+2),lv:1,plots:Array(6).fill(null)});save();render();}
+function colonizePlanet(){if(busy||autoMode||!S.colonyCandidate)return;const n=empireAssets().filter(a=>a.kind==="planet").length,cost=5000000*(n+1);if(S.units<cost)return toast("Insufficient units");if(!confirm("Colonize "+S.colonyCandidate+" for "+fmt(cost)+" units?"))return;S.units-=cost;empireAssets().push({kind:"planet",name:S.colonyCandidate,lv:1,plots:Array(6).fill(null)});S.colonyCandidate=null;save();render();}
+function empireManage(i){const a=empireAssets()[i];if(!a)return;modal(`<h2>${esc(a.name)}</h2>${stat("Level",a.lv)}${stat("Building cap",a.lv+1)}<button class="full" onclick="empireUpgrade(${i})">UPGRADE ${a.kind.toUpperCase()} · ${fmt(a.lv*500000)} UNITS</button><button class="full" onclick="empireBulk(${i})">BULK UPGRADE ALL BUILDINGS</button><div class="grid">${a.plots.map((b,j)=>`<div class="panel center" onclick="empirePlot(${i},${j})">${b?buildingArt(b.type):"+"}<p>${b?BUILDINGS[b.type][0]+" LV "+b.lv:"EMPTY PLOT"}</p>${b?constructionMeter(b):""}</div>`).join("")}</div>${claimButton()}`);}
+function empireUpgrade(i){const a=empireAssets()[i];if(!a||busy||autoMode||S.units<a.lv*500000)return toast("Insufficient units or busy");S.units-=a.lv*500000;a.lv++;a.plots.push(null,null);save();empireManage(i);}
+function empirePlot(i,j){const a=empireAssets()[i],b=a?.plots[j];if(!a)return;modal(`<h2>${esc(a.name)} · PLOT ${j+1}</h2>${b?buildingArt(b.type)+stat("Output",buildingEffect(BUILDINGS[b.type],b.lv))+constructionMeter(b)+`<button class="full" onclick="empireBulk(${i},${j})">UPGRADE UP TO 10 LEVELS</button><button class="full" onclick="empireSkip(${i},${j})">FINISH WITH GEMS</button>`:BUILDINGS.map((d,k)=>`<button class="full" onclick="empireBuild(${i},${j},${k})">${d[0]} · ${fmt(d[2])} UNITS · ${buildingEffect(d)}</button>`).join("")}<button class="full" onclick="empireManage(${i})">BACK</button>`);}
+function empireBuild(i,j,k){const a=empireAssets()[i],d=BUILDINGS[k];if(busy||autoMode||!a||!d||j<0||j>=a.plots.length||a.plots[j]||S.units<d[2])return;income();S.units-=d[2];a.plots[j]={type:k,lv:1,start:Date.now(),until:Date.now()+15000};save();empireManage(i);}
+function empireSkip(i,j){const b=empireAssets()[i]?.plots[j];if(busy||autoMode||!b||b.until<=Date.now())return;const cost=Math.ceil((b.until-Date.now())/60000);if(S.gems<cost)return toast("Insufficient gems");if(!confirm("Spend "+cost+" gems?"))return;income();S.gems-=cost;b.until=0;save();empireManage(i);}
+function empireBulk(i,j=-1){const a=empireAssets()[i];if(!a||busy||autoMode)return;let funds=S.units;const rows=a.plots.map((b,k)=>({b,k,n:0,cost:0,time:0})).filter(r=>r.b&&r.b.until<=Date.now()&&(j<0||r.k===j));for(let pass=0;pass<10;pass++)for(const r of rows){const lv=r.b.lv+r.n,c=BUILDINGS[r.b.type][2]*lv;if(lv>=a.lv+1||c>funds)continue;funds-=c;r.n++;r.cost+=c;r.time+=(lv+1)*30000;}const cost=rows.reduce((n,r)=>n+r.cost,0);if(!cost)return toast("No affordable upgrades");if(!confirm("Queue "+rows.reduce((n,r)=>n+r.n,0)+" building levels for "+fmt(cost)+" units?"))return;income();S.units-=cost;const now=Date.now();for(const r of rows)if(r.n){r.b.lv+=r.n;r.b.start=now;r.b.until=now+r.time;}gainXP(rows.reduce((n,r)=>n+r.n,0)*20);save();empireManage(i);}
+function constructionMeter(b){return `<div class="construction-meter" data-start="${b.start||Math.max(0,b.until-b.lv*30000)}" data-end="${b.until}"><progress max="100" value="0"></progress><small></small></div>`;}
+function refreshConstruction(){const now=Date.now();document.querySelectorAll(".construction-meter").forEach(e=>{const end=Number(e.dataset.end),start=Number(e.dataset.start),left=Math.max(0,Math.ceil((end-now)/1000)),p=left?Math.max(0,Math.min(100,100*(now-start)/Math.max(1,end-start))):100;e.querySelector("progress").value=p;e.querySelector("small").textContent=left?Math.floor(p)+"% · "+Math.floor(left/60)+"m "+left%60+"s":"100% · COMPLETE";});}
+setInterval(refreshConstruction,500);
 function carrier(){
  const cap=S.carrier+1;
- $("app").innerHTML=`<h2>CARRIER</h2><div class="panel">
+ $("app").innerHTML=`<h2>CARRIER</h2>${empirePanel()}<div class="panel">
  ${stat("Carrier level",S.carrier)}${stat("Building level cap",cap)}
  ${stat("Base production",fmt(bonus("income"))+" units/min")}${stat("With active potions",fmt(bonus("income")*(1+potionBoost("income")/100))+" units/min")}
  <div class="ship"><div class="plots">${S.plots.map((b,i)=>
  `<div class="plot carrier-plot" onclick="plotMenu(${i})">${b?buildingArt(b.type):'<b>+</b>'}
  <strong>${b?BUILDINGS[b.type][0]:"EMPTY PLOT"}</strong>
  <small>${b?b.until>Date.now()?"CONSTRUCTING":"LV "+b.lv:"BUILD"}</small>
- ${b?`<small class="building-yield">${b.until>Date.now()?"Pending: ":""}${buildingEffect(BUILDINGS[b.type],b.lv)}</small>`:""}</div>`).join("")}</div></div>
+ ${b?constructionMeter(b):""}${b?`<small class="building-yield">${b.until>Date.now()?"Pending: ":""}${buildingEffect(BUILDINGS[b.type],b.lv)}</small>`:""}</div>`).join("")}</div></div>
  <button class="full" onclick="bulkBuildingMenu()">BULK UPGRADE BUILDINGS</button><button class="full" onclick="upgradeCarrier()">UPGRADE CARRIER · ${fmt(S.carrier*1500)} UNITS</button>
  </div><div class="panel"><h3>ACTIVE BONUSES</h3>
  ${["damage","tank","support","creature","luck","discount","xp","sale"].map(k=>stat(k.toUpperCase(),bonus(k)+(k==="luck"?" points":"%"))).join("")}
@@ -1197,7 +1216,7 @@ function plotMenu(i){
  }else{
   const remaining=Math.max(0,Math.ceil((b.until-Date.now())/1000));
   modal(`<h2>${BUILDINGS[b.type][0]}</h2>${buildingArt(b.type)}${stat("Level",b.lv)}${stat(remaining?"Output when complete":"Current output",buildingEffect(BUILDINGS[b.type],b.lv))}${b.lv<S.carrier+1?stat("Next level output",buildingEffect(BUILDINGS[b.type],b.lv+1))+stat("Upgrade adds",buildingEffect(BUILDINGS[b.type]))+stat("Upgrade time",(b.lv+1)*30+" seconds"):""}
-  ${stat("Construction",remaining?remaining+" seconds":"COMPLETE")}
+  ${stat("Construction",remaining?remaining+" seconds":"COMPLETE")}${constructionMeter(b)}
   <button class="full" ${remaining||b.lv>=S.carrier+1?"disabled":""} onclick="upgradeBuilding(${i})">UPGRADE · ${BUILDINGS[b.type][2]*b.lv} UNITS</button>
   <button class="full" ${remaining||b.lv>=S.carrier+1?"disabled":""} onclick="bulkBuildingMenu(${i})">BULK UPGRADE +10</button>
   ${remaining?`<button class="full" onclick="skipBuilding(${i})">FINISH · ${Math.max(1,Math.ceil(remaining/60))} GEMS</button>`:""}
@@ -1208,14 +1227,14 @@ function build(i,type){
  if(S.plots[i]||type>=5+S.carrier)return;
  const cost=BUILDINGS[type][2];
  if(S.units<cost)return toast("Insufficient units");
- S.units-=cost;S.plots[i]={type,lv:1,until:Date.now()+15000};
+ S.units-=cost;S.plots[i]={type,lv:1,start:Date.now(),until:Date.now()+15000};
  gainXP(15);claim();
 }
 function upgradeBuilding(i){
  const b=S.plots[i];if(!b||b.until>Date.now()||b.lv>=S.carrier+1)return;
  const cost=BUILDINGS[b.type][2]*b.lv;
  if(S.units<cost)return toast("Insufficient units");
- S.units-=cost;b.lv++;b.until=Date.now()+b.lv*30000;
+ S.units-=cost;b.lv++;b.start=Date.now();b.until=b.start+b.lv*30000;
  gainXP(20);claim();
 }
 function skipBuilding(i){
@@ -1240,7 +1259,7 @@ function threat(){
 function explore(){
  if(S.level<7){$("app").innerHTML=locked(7,"EXPLORATION");return}
  const t=threat();
- $("app").innerHTML=`<h2>EXPLORE</h2><div class="panel center"><h3>DARK GALAXY</h3><p>Extreme threat · Soul Ash · Mega bosses</p>${stat("Victories",S.darkWins||0)}<button class="full" ${S.level<50?"disabled":""} onclick="darkExpedition()">${S.level<50?"UNLOCKS LV 50":"ENTER DARK GALAXY"}</button></div><div class="panel center">
+ $("app").innerHTML=`<h2>EXPLORE</h2>${S.colonyCandidate?`<div class="panel"><h3>COLONIZABLE PLANET</h3><p>${esc(S.colonyCandidate)}</p><button class="full" onclick="colonizePlanet()">COLONIZE · ${fmt(5000000*(1+empireAssets().filter(a=>a.kind==="planet").length))} UNITS</button></div>`:""}${empireAssets().filter(a=>a.kind==="planet").map(a=>`<button class="full" onclick="empireManage(${empireAssets().indexOf(a)})">MANAGE ${esc(a.name)}</button>`).join("")}<div class="panel center"><h3>DARK GALAXY</h3><p>Extreme threat · Soul Ash · Mega bosses</p>${stat("Victories",S.darkWins||0)}<button class="full" ${S.level<50?"disabled":""} onclick="darkExpedition()">${S.level<50?"UNLOCKS LV 50":"ENTER DARK GALAXY"}</button></div><div class="panel center">
  <div class="planet"></div><h2>SYSTEM ${Math.floor(S.explored/5)+1}</h2>
  ${stat("Creature formation",t.count)}${stat("Creature level",t.lv)}
  ${stat("Creature rarity",CREATURE_RARITIES[t.tier])}
@@ -1270,6 +1289,7 @@ async function expedition(){
 }
 function exploreReward(name){
  S.explored++;
+ if(S.explored%5===0&&!S.colonyCandidate)S.colonyCandidate="Planet "+name+"-"+S.explored;
  const t=threat();
  let text;
  if(Math.random()<Math.min(1,.01*(1+potionBoost("drop")/100))){S.packs++;text="Discovered a sealed Fate pack"}
