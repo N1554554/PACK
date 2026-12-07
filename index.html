@@ -1937,7 +1937,7 @@ async function bootCloud(){
 }
 
 const h=s=>esc(s??'');
-const button=(label,action)=>`<button class="full" data-action="${action}">${label}</button>`;
+const button=(label,action)=>`<button class="full ${action.startsWith("player:")?"commander-name":""}" data-action="${action}">${label}</button>`;
 const result=async p=>{const r=await p;if(r.error)throw r.error;return r.data};
 window.packChallenge=async id=>{
  if(busy)return;
@@ -1981,13 +1981,13 @@ network=function(){
  await cloudLoad(user,me);if(g!==generation||page!=='network')return;
  root.innerHTML='<div class="panel"><h3>'+h(me.username)+'</h3>'+button('SIGN OUT','logout')+'</div><div class="row">'+['friends','public','private','rankings','guilds'].map(v=>`<button data-action="view:${v}">${v.toUpperCase()}</button>`).join('')+'</div><div id="onContent"></div>';
  const out=$('onContent');
- const profiles=await result(db.from('pack_profiles').select('id,username,level,elo,wins,losses,fate_count').order('elo',{ascending:false}).limit(100));
- const names=new Map(profiles.map(p=>[p.id,p.username]));
+ const profiles=await result(db.from('pack_profiles').select('id,username,level,elo,wins,losses,fate_count,dossier').order('elo',{ascending:false}).limit(100));
+ const names=new Map(profiles.map(p=>[p.id,p.username]));const avatars=new Map(profiles.map(p=>[p.id,p.dossier?.avatar]));const playerLabel=(id,label)=>window.packAvatar(avatars.get(id))+'<span>'+h(label)+'</span>';
  const friends=await result(db.from('pack_friends').select('*'));
  const accepted=friends.filter(f=>f.accepted).map(f=>f.sender===user.id?f.recipient:f.sender);
  if(g!==generation||page!=='network'||!out.isConnected)return;
- if(view==='friends')out.innerHTML='<div class="panel"><input id="onFriend" placeholder="Exact username">'+button('SEND FRIEND REQUEST','add')+'</div>'+friends.map(f=>{let id=f.sender===user.id?f.recipient:f.sender;return '<div class="panel">'+button(h(names.get(id)||id),'player:'+id)+' · '+(f.accepted?'FRIEND':'PENDING')+(f.accepted?button('BATTLE','battle:'+id):'')+(!f.accepted&&f.recipient===user.id?button('ACCEPT','accept:'+id):'')+button('REMOVE','remove:'+f.sender+':'+f.recipient)+'</div>'}).join('');
- if(view==='rankings')out.innerHTML='<div class="panel"><h3>PLAYER DIRECTORY</h3><p>Tap any commander to view their team or battle.</p>'+profiles.map(p=>'<div class="panel">'+button(h(p.username)+' · LV '+p.level,'player:'+p.id)+(p.id!==user.id?button('BATTLE','battle:'+p.id):'')+'</div>').join('')+'</div>';
+ if(view==='friends')out.innerHTML='<div class="panel"><input id="onFriend" placeholder="Exact username">'+button('SEND FRIEND REQUEST','add')+'</div>'+friends.map(f=>{let id=f.sender===user.id?f.recipient:f.sender;return '<div class="panel">'+button(playerLabel(id,names.get(id)||id),'player:'+id)+' · '+(f.accepted?'FRIEND':'PENDING')+(f.accepted?button('BATTLE','battle:'+id):'')+(!f.accepted&&f.recipient===user.id?button('ACCEPT','accept:'+id):'')+button('REMOVE','remove:'+f.sender+':'+f.recipient)+'</div>'}).join('');
+ if(view==='rankings')out.innerHTML='<div class="panel"><h3>PLAYER DIRECTORY</h3><p>Tap any commander to view their team or battle.</p>'+profiles.map(p=>'<div class="panel">'+button(playerLabel(p.id,p.username+' · LV '+p.level),'player:'+p.id)+(p.id!==user.id?button('BATTLE','battle:'+p.id):'')+'</div>').join('')+'</div>';
  if(view==='guilds'){
  const guildList=await result(db.from('pack_guilds').select('id,name,owner'));
  const members=await result(db.from('pack_guild_members').select('player,guild'));
@@ -1999,7 +1999,7 @@ network=function(){
  let q=db.from('pack_messages').select('sender,recipient,body,created_at').order('created_at',{ascending:false}).limit(50);
  q=view==='public'?q.is('recipient',null):q.or(`and(sender.eq.${user.id},recipient.eq.${peer}),and(sender.eq.${peer},recipient.eq.${user.id})`);
  const messages=await result(q);if(g!==generation||!out.isConnected)return;
- out.innerHTML='<div class="panel"><h3>'+ (view==='public'?'PUBLIC CHAT':h(names.get(peer)||'PRIVATE CHAT'))+'</h3><div class="chat">'+messages.reverse().map(m=>'<p>'+button(h(names.get(m.sender)||'Commander'),'player:'+m.sender)+'<br>'+h(m.body)+'</p>').join('')+'</div><input id="onMessage" maxlength="240" placeholder="Transmission">'+button('SEND','send')+button('REFRESH','refresh')+'</div>';
+ out.innerHTML='<div class="panel"><h3>'+ (view==='public'?'PUBLIC CHAT':h(names.get(peer)||'PRIVATE CHAT'))+'</h3><div class="chat">'+messages.reverse().map(m=>'<p>'+button(playerLabel(m.sender,names.get(m.sender)||'Commander'),'player:'+m.sender)+'<br>'+h(m.body)+'</p>').join('')+'</div><input id="onMessage" maxlength="240" placeholder="Transmission">'+button('SEND','send')+button('REFRESH','refresh')+'</div>';
  }
  };
  root.onclick=e=>{const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;act(async()=>{
@@ -2251,9 +2251,9 @@ async function syncRank(){
  losses:S.losses||0,
  fate_count:S.fates.length,
  dossier:window.packDossier(),
- loadout:S.fates
- .filter(f=>activeFateIds().includes(f.uid))
+ loadout:activeFateIds().map(id=>find("fates",id)).filter(Boolean)
  .map(f=>({
+ slot:S.level>=500&&S.leaderUid===f.uid?"leader":S.level>=5000&&S.beastUid===f.uid?"beast":"slot"+(S.team.indexOf(f.uid)+1),
  name:FATES[f.id][0],leader:!!f.leader,beast:S.beastUid===f.uid,
  level:f.lv,
  rarity:f.tier,mega:!!f.mega,void:!!f.void,
@@ -2302,7 +2302,7 @@ async function showLeaderboard(){
  margin:8px 0;
  border-radius:8px;">
  <small>WORLD RANK #${i+1}</small>
- <h3><button class="full" style="display:flex;align-items:center;gap:12px;text-align:left;white-space:normal" onclick="packPlayer('${p.id}')">${window.packAvatar(p.dossier?.avatar)}${rankEmblem(p.elo)}<span style="min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block;margin-top:4px;color:#c8c3d9;font-size:11px;letter-spacing:1px">${esc(rank(p.elo)).toUpperCase()}</small></span></button></h3>
+ <h3><button class="full" style="display:flex;align-items:center;gap:12px;text-align:left;white-space:normal" onclick="packPlayer('${p.id}')">${window.packAvatar(p.dossier?.avatar)}<span style="min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block;margin-top:4px;color:#c8c3d9;font-size:11px;letter-spacing:1px">${rankEmblem(p.elo)} ${esc(rank(p.elo)).toUpperCase()}</small></span></button></h3>
  ${p.id!==window.packCloudOwner?.()?`<button class="full" onclick="packChallenge('${p.id}').catch(e=>toast(e.message))">BATTLE</button>`:""}
  <strong>${p.elo} ELO</strong>
  <p>LEVEL ${p.level}</p>
@@ -2336,6 +2336,7 @@ new MutationObserver(addRankings).observe(
  {childList:true,subtree:true}
 );
 
+window.packSyncRank=syncRank;
 setInterval(syncRank,15000);
 db.auth.onAuthStateChange(()=>{
  setTimeout(syncRank,500);
@@ -2535,7 +2536,7 @@ const safe=v=>esc(String(v??""));
 const rate=(w,l)=>w+l?Math.round(100*w/(w+l))+"%":"—";
 const avatar=()=>{const f=S.fates.find(f=>f.uid===S.profileFate);return f?FATES[f.id][0]:S.profileAvatar||null};
 window.packAvatar=k=>'<span class="dossier-avatar">'+(k&&FATES.some(d=>d[0]===k)?'<img src="'+safe(window.packArtURL(k))+'" alt="Fate portrait">':'◇')+'</span>';
-window.packDossier=()=>{const tree=(c,seen=new Set())=>{if(!c||seen.has(c.uid))return null;const next=new Set(seen);next.add(c.uid);return {kind:c.kind,id:c.id,lv:c.lv,tier:c.tier,slots:(c.slots||[]).map(x=>tree(charterFind(x),next)).filter(Boolean)}};return {avatar:avatar(),ships:fleetShips().map(a=>({name:a.name,lv:a.lv,wins:a.missionWins||0,losses:a.missionLosses||0,crew:tree(charterFind(a.charter))})),planets:empireAssets().filter(a=>a.kind==="planet").map(a=>({name:a.name,lv:a.lv,specialty:a.specialty,plots:(a.plots||[]).filter(Boolean).map(b=>({type:b.type,lv:b.lv}))}))}};
+window.packDossier=()=>{const tree=(c,seen=new Set())=>{if(!c||seen.has(c.uid))return null;const next=new Set(seen);next.add(c.uid);return {kind:c.kind,id:c.id,lv:c.lv,tier:c.tier,slots:(c.slots||[]).map(x=>tree(charterFind(x),next)).filter(Boolean)}};return {avatar:avatar(),activeFleets:fleetShips().filter(a=>!!a.mission).length,ships:fleetShips().map(a=>({name:a.name,lv:a.lv,wins:a.missionWins||0,losses:a.missionLosses||0,crew:tree(charterFind(a.charter))})),planets:empireAssets().filter(a=>a.kind==="planet").map(a=>({name:a.name,lv:a.lv,specialty:a.specialty,plots:(a.plots||[]).filter(Boolean).map(b=>({type:b.type,lv:b.lv}))}))}};
 window.packAvatarPicker=()=>{modal('<h2>CHOOSE PROFILE FATE</h2><input placeholder="Search Fates" oninput="packAvatarGrid(this.value)"><div id="avatarGrid" class="grid"></div>'+claimButton());packAvatarGrid("")};
 window.packAvatarGrid=q=>{const seen=new Set();$("avatarGrid").innerHTML=S.fates.filter(f=>{const d=FATES[f.id];if(!d||seen.has(f.id)||!d.join(" ").toLowerCase().includes(q.toLowerCase()))return false;seen.add(f.id);return true}).map(f=>'<div onclick="packChooseAvatar('+f.uid+')">'+card("fates",{...f,gear:[]},1,false)+'</div>').join("")||"<p>No matching Fates.</p>"};
 window.packChooseAvatar=id=>{const f=S.fates.find(f=>f.uid===id);if(!f)return;S.profileFate=id;S.profileAvatar=FATES[f.id][0];save();claim();const owner=window.packCloudOwner?.();if(owner&&window.packCloudReady?.())db.from("pack_profiles").update({dossier:packDossier()}).eq("id",owner).then(r=>{if(r.error)toast(r.error.message)});};
@@ -2545,11 +2546,12 @@ function face(f){const id=FATES.findIndex(d=>d[0]===f.name);return id<0?safe(f.n
 function gear(f){return (f.items||[]).map(it=>'<div class="panel"><b>'+safe(ITEMS.find(d=>d[0]===it.name)?.[1]||it.name)+'</b> · LV '+safe(it.level)+' · '+safe(RARITIES[it.rarity])+ (it.runes||[]).map(r=>'<p>◇ '+safe(RUNES.find(d=>d[0]===r.name)?.[1]||r.name)+' · LV '+safe(r.level)+' · '+safe(RARITIES[r.rarity])+'</p>').join("")+'</div>').join("")||"<p>No equipped items.</p>"}
 function crew(c){if(!c||!CHARTER[c.kind]?.[c.id])return "";return '<div class="panel">'+charterShipArt(c,true)+'<b>'+safe(charterFullName(c))+'</b> · LV '+safe(c.lv)+' · '+safe(RARITIES[c.tier])+(c.slots||[]).map(crew).join("")+'</div>'}
 window.packPlayer=async id=>{try{const {data,error}=await db.from("pack_profiles").select("*").eq("id",id).single();if(error)throw error;current=data;packDossierView()}catch(e){toast(e.message)}};
-window.packDossierView=()=>{const p=current;if(!p)return;const d=p.dossier||{};modal('<div class="row">'+packAvatar(d.avatar)+'<div><h2>'+safe(p.username)+'</h2>'+rankEmblem(p.elo)+' '+safe(rank(p.elo))+'</div></div>'+stat("ELO",p.elo)+stat("Level",p.level)+stat("Wins / losses",p.wins+" / "+p.losses)+stat("Win rate",rate(p.wins,p.losses))+'<h3>DEPLOYED TEAM</h3><div class="grid dossier-grid">'+(p.loadout||[]).map((f,i)=>'<div onclick="packDossierFate('+i+')">'+face(f)+'</div>').join("")+'</div><h3>FLEET</h3>'+((d.ships||[]).map((a,i)=>'<button class="full" onclick="packDossierShip('+i+')">'+safe(a.name)+' · '+safe(a.wins)+' W / '+safe(a.losses)+' L</button>').join("")||"<p>No synced ships.</p>")+'<h3>PLANETARY EMPIRE</h3>'+((d.planets||[]).map(a=>'<div class="panel"><b>'+safe(a.name)+'</b> · LV '+safe(a.lv||1)+'<p>'+safe(a.specialty||"")+'</p>'+(a.plots||[]).map(b=>stat(safe(BUILDINGS[b.type]?.[0]||"Building"),"LV "+safe(b.lv))).join("")+'</div>').join("")||"<p>No synced planets.</p>")+(p.id!==window.packCloudOwner?.()?'<button class="full" onclick="packChallenge(currentDossierId()).catch(e=>toast(e.message))">BATTLE COMMANDER</button>':'')+claimButton())};
+function dossierTeam(p){const rows=Array.isArray(p.loadout)?p.loadout:[],slots=[...(p.level>=500?["leader"]:[]),"slot1","slot2","slot3",...(p.level>=5000?["beast"]:[])],normal=rows.filter(f=>!f.leader&&!f.beast);return slots.map(k=>{const f=rows.find(f=>f.slot===k)||(!rows.some(f=>f.slot)?(k==="leader"?rows.find(f=>f.leader):k==="beast"?rows.find(f=>f.beast):normal[Number(k.slice(4))-1]):null);const label=k==="leader"?"LEADER":k==="beast"?"BEAST":"POSITION "+k.slice(4);return '<div><small>'+label+'</small>'+(f?'<div onclick="packDossierFate('+rows.indexOf(f)+')">'+face(f)+'</div>':'<div class="panel center">EMPTY</div>')+'</div>'}).join("");}
+window.packDossierView=()=>{const p=current;if(!p)return;const d=p.dossier||{};modal('<div class="row">'+packAvatar(d.avatar)+'<div><h2>'+safe(p.username)+'</h2>'+rankEmblem(p.elo)+' '+safe(rank(p.elo))+'</div></div>'+stat("ELO",p.elo)+stat("Level",p.level)+stat("Wins / losses",p.wins+" / "+p.losses)+stat("Win rate",rate(p.wins,p.losses))+'<h3>DEPLOYED TEAM</h3><div class="grid dossier-grid">'+dossierTeam(p)+'</div><h3>FLEET</h3>'+((d.ships||[]).map((a,i)=>'<button class="full" onclick="packDossierShip('+i+')">'+safe(a.name)+' · '+safe(a.wins)+' W / '+safe(a.losses)+' L</button>').join("")||"<p>No synced ships.</p>")+'</details><details><summary>Planet details</summary>'+((d.planets||[]).map(a=>'<div class="panel"><b>'+safe(a.name)+'</b> · LV '+safe(a.lv||1)+'<p>'+safe(a.specialty||"")+'</p>'+(a.plots||[]).map(b=>stat(safe(BUILDINGS[b.type]?.[0]||"Building"),"LV "+safe(b.lv))).join("")+'</div>').join("")||"<p>No synced planets.</p>")+'</details><div class="row dossier-minor"><small>ACTIVE FLEETS · '+safe(d.activeFleets??"—")+'</small><small>PLANETS MANAGED · '+safe(d.planets?.length??"—")+'</small></div>'+(p.id!==window.packCloudOwner?.()?'<button class="full" onclick="packChallenge(currentDossierId()).catch(e=>toast(e.message))">BATTLE COMMANDER</button>':'')+claimButton())};
 window.currentDossierId=()=>current?.id;
 window.packDossierFate=i=>{const f=current?.loadout?.[i];if(!f)return;modal('<button class="full" onclick="packDossierView()">← PROFILE</button><div class="dossier-detail">'+face(f)+'</div><h3>COMBAT STATS</h3>'+Object.entries(f.stats||{}).map(([k,v])=>stat(safe(k.toUpperCase()),fmt(v))).join("")+'<h3>ITEMS & RUNES</h3>'+gear(f))};
 window.packDossierShip=i=>{const a=current?.dossier?.ships?.[i];if(!a)return;modal('<button class="full" onclick="packDossierView()">← PROFILE</button><h2>'+safe(a.name)+'</h2>'+stat("Wins / losses",a.wins+" / "+a.losses)+stat("Win rate",rate(a.wins,a.losses))+'<h3>SHIP & CREW EQUIPMENT</h3>'+(crew(a.crew)||"<p>No assigned ship card.</p>"))};
-header();
+let dossierSyncTimer;const previousSave=save;save=function(){previousSave();clearTimeout(dossierSyncTimer);dossierSyncTimer=setTimeout(()=>window.packSyncRank?.(),800);};header();
 })();
-</script><style>.dossier-avatar{display:inline-flex;width:48px;height:48px;flex-shrink:0;align-items:center;justify-content:center;border:1px solid #a9b6ca;border-radius:8px;overflow:hidden;background:#10131a}.dossier-avatar img{width:100%;height:100%;object-fit:cover;object-position:center 20%}.avatar-button{float:left;margin:0 8px 4px 0;padding:0;border:0;background:none}.dossier-grid>div{min-width:0;cursor:pointer}.dossier-grid .card{width:100%}.dossier-detail{max-width:240px;margin:auto}</style></body>
+</script><style>.commander-name{display:flex;align-items:center;gap:8px;text-align:left}.commander-name .dossier-avatar{width:32px;height:32px}.dossier-minor{margin-top:12px;opacity:.8}.dossier-avatar{display:inline-flex;width:48px;height:48px;flex-shrink:0;align-items:center;justify-content:center;border:1px solid #a9b6ca;border-radius:8px;overflow:hidden;background:#10131a}.dossier-avatar img{width:100%;height:100%;object-fit:cover;object-position:center 20%}.avatar-button{float:left;margin:0 8px 4px 0;padding:0;border:0;background:none}.dossier-grid>div{min-width:0;cursor:pointer}.dossier-grid .card{width:100%}.dossier-detail{max-width:240px;margin:auto}</style></body>
 </html>
