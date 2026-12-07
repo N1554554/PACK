@@ -471,6 +471,7 @@ function header(){
  <div class="bar"><i style="width:${S.xp/xpNeed()*100}%"></i></div>`;
 }
 function go(p){
+ if(autoMode)stopAuto();
  if(busy)return toast("Operation in progress");
  closeModal();page=p;sound();render();
  window.scrollTo(0,0);
@@ -656,27 +657,27 @@ function packs(){
  <div class="panel center"><div class="pack">PACK</div>
  <h3>STANDARD PACK</h3><p>Three Fates per pack · ${S.packs} free packs</p>
  <button class="full" onclick="openPacks('fates',1,false)">OPEN 1 · ${S.packs?"FREE":"300 UNITS"}</button>
- <button class="full" ${S.level<3?"disabled":""} onclick="openPacks('fates',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · 2,400 UNITS"}</button></div>
+ <button class="full" ${S.level<3?"disabled":""} onclick="openPacks('fates',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · 2,400 UNITS"}</button><button class="full" ${S.level<70?"disabled":""} onclick="openPacks('fates',33,false)">${S.level<70?"33 PACKS · LV 70":"OPEN 33 · 8,400 UNITS"}</button></div>
  <div class="panel center"><div class="pack" style="border-color:#9b91b4">✦</div>
  <h3>SUPER PACK</h3><p>Rare minimum · improved high-rarity odds</p>
  <button class="full" onclick="openPacks('fates',1,true)">OPEN 1 · 10 GEMS</button>
- <button class="full" ${S.level<3?"disabled":""} onclick="openPacks('fates',9,true)">OPEN 9 · 80 GEMS</button></div>
+ <button class="full" ${S.level<3?"disabled":""} onclick="openPacks('fates',9,true)">OPEN 9 · 80 GEMS</button><button class="full" ${S.level<70?"disabled":""} onclick="openPacks('fates',33,true)">${S.level<70?"33 PACKS · LV 70":"OPEN 33 · 280 GEMS"}</button></div>
  <div class="panel"><h3>ITEM & RUNE PACKS</h3>
  <p>Upgrade a single item five times to unlock.</p>
  ${stat("Progress",Math.min(5,S.itemUpgrades)+"/5")}
- ${["items","runes"].map(t=>`<h3>${t==="items"?"ITEM":"RUNE"} PACKS</h3><button class="full" ${S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',1,false)">OPEN 1 · 300 UNITS</button><button class="full" ${S.itemUpgrades<5||S.level<3?"disabled":""} onclick="openPacks('${t}',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · 2,400 UNITS"}</button>`).join("")}</div>
+ ${["items","runes"].map(t=>`<h3>${t==="items"?"ITEM":"RUNE"} PACKS</h3><button class="full" ${S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',1,false)">OPEN 1 · 300 UNITS</button><button class="full" ${S.itemUpgrades<5||S.level<3?"disabled":""} onclick="openPacks('${t}',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · 2,400 UNITS"}</button><button class="full" ${S.level<70||S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',33,false)">${S.level<70?"33 PACKS · LV 70":"OPEN 33 · 8,400 UNITS"}</button>`).join("")}</div>
  <div class="panel">${stat("Creature drop rate",S.explored>=10?"1%":"LOCKED · "+S.explored+"/10 expeditions")}</div>`;
 }
 async function openPacks(type,n,superPack){
- if(busy||n===9&&S.level<3)return;
+ if(busy||![1,9,33].includes(n)||n===9&&S.level<3||n===33&&S.level<70)return;
  if(type!=="fates"&&S.itemUpgrades<5)return;
  if(superPack){
-  const cost=n===9?80:10;
+  const cost=n===33?280:n===9?80:10;
   if(S.gems<cost)return toast("Insufficient gems");
   S.gems-=cost;
  }else{
   const free=type==="fates"?Math.min(S.packs,n):0;
-  const cost=Math.ceil((n-free)*(n===9?2400/9:300));
+  const cost=Math.ceil((n-free)*(n===33?8400/33:n===9?2400/9:300));
   if(S.units<cost)return toast("Insufficient units");
   S.packs-=free;S.units-=cost;
  }
@@ -689,7 +690,7 @@ async function openPacks(type,n,superPack){
  for(const f of a){
   $("reveals").insertAdjacentHTML("beforeend",`<div class="reveal">${card(type,f,1,false)}</div>`);
   sound(f.tier>=4?"rare":"click");
-  await wait(n===9?65:250);
+  await wait(n===33?15:n===9?65:250);
  }
  busy=false;$("packClaim").innerHTML=claimButton();
 }
@@ -812,7 +813,7 @@ function executeSale(){
  pendingSale=[];claim();sound("upgrade");
 }
 function teamPanel(){
- return `<div class="panel"><h3>DEPLOYED TEAM · ${S.team.length}/3</h3>
+ return `<div class="panel"><h3>DEPLOYED TEAM · ${S.team.length}/3</h3>${S.level>=40?`<div class="grid">${["fill","equip","rune","all"].map(m=>`<button onclick="autoLoadout('${m}')">AUTO ${m.toUpperCase()}</button>`).join("")}</div>`:"<small>Auto loadout · LV 40</small>"}
  <div class="grid">${Array.from({length:3},(_,i)=>{const f=find("fates",S.team[i]);return `<div style="min-width:0"><small>SLOT ${i+1}</small>${f?card("fates",f):'<div class="panel center">EMPTY</div>'}<button class="full" onclick="teamPicker(${i})">${f?"SWAP":"ADD"}</button>${f?`<button class="full" onclick="teamRemove(${i})">REMOVE</button>`:""}</div>`}).join("")}</div></div>`;
 }
 function teamRemove(i){if(busy)return;S.team.splice(i,1);save();render();}
@@ -841,11 +842,24 @@ function deploy(id){
  save();inspect("fates",id);
 }
 function equipMenu(id){
- const f=find("fates",id);
- const a=S.items.filter(it=>!itemOwner(it.uid)&&(ITEMS[it.id][2]===-1||ITEMS[it.id][2]===FATES[f.id][2]));
- modal(`<h2>EQUIP ITEM</h2>${a.map(it=>`<div class="stat">${ITEMS[it.id][0]}${it.lv} · ${rarity("items",it)} · ${itemRole(ITEMS[it.id])}
- <button onclick="equip(${id},${it.uid})">EQUIP</button></div>`).join("")||"<p>No compatible items.</p>"}${claimButton()}`);
+ const f=find("fates",id);if(!f)return;
+ const a=[...S.items].sort((a,b)=>itemPower(b)-itemPower(a));
+ modal(`<h2>EQUIP ITEM</h2><p>All owned items · incompatible or equipped items are marked.</p><div class="grid">${a.map(it=>{const d=ITEMS[it.id],owner=itemOwner(it.uid),ok=d[2]===-1||d[2]===FATES[f.id][2];return `<div>${card("items",it,1,false)}${stat(d[5],itemPower(it))}<button class="full" ${!ok||owner||f.gear.length>=3?"disabled":""} onclick="equip(${id},${it.uid})">${owner?"EQUIPPED":!ok?"INCOMPATIBLE":f.gear.length>=3?"SLOTS FULL":"EQUIP"}</button></div>`}).join("")||"<p>No items.</p>"}</div>${claimButton()}`);
 }
+function autoLoadout(mode){
+ if(busy||S.level<40)return;
+ const power=f=>{const x=stats(f);return x.hp/5+x.atk+x.def+x.heal};
+ if(mode==="fill"||mode==="all"){const list=[...S.fates].sort((a,b)=>power(b)-power(a));for(const f of list){if(S.team.length>=3)break;if(!S.team.includes(f.uid))S.team.push(f.uid);}}
+ const team=S.team.map(id=>find("fates",id)).filter(Boolean);
+ if(mode==="equip"||mode==="all")for(const f of team){const items=S.items.filter(it=>!itemOwner(it.uid)&&(ITEMS[it.id][2]===-1||ITEMS[it.id][2]===FATES[f.id][2])).sort((a,b)=>itemPower(b)-itemPower(a));while(f.gear.length<3&&items.length)f.gear.push(items.shift().uid);}
+ if(mode==="rune"||mode==="all")for(const f of team)for(const id of f.gear){const it=find("items",id);if(!it)continue;const runes=S.runes.filter(r=>!runeOwner(r.uid)).sort((a,b)=>runePower(b)-runePower(a));while(it.runes.length<socketCap(it)&&runes.length)it.runes.push(runes.shift().uid);}
+ save();render();toast("Auto loadout complete");
+}
+var autoMode="",autoToken=0;
+function stopAuto(){autoMode="";autoToken++;const e=document.getElementById("autoStop");if(e)e.remove();toast("Automation stopped");}
+function autoControl(mode){return S.level<40?'<p>Automation unlocks at LV 40</p>':`<button class="full" onclick="beginAuto('${mode}')">AUTO ${mode==="ranked"?"BATTLE":"EXPEDITION"}</button>`;}
+function beginAuto(mode){if(busy||S.level<40||!S.team.some(id=>find("fates",id)))return;autoMode=mode;autoToken++;document.getElementById("autoStop")?.remove();const e=document.createElement("button");e.id="autoStop";e.textContent="STOP AUTO";e.style.cssText="position:fixed;top:90px;right:10px;z-index:300;background:#702a32;color:white;padding:12px";e.onclick=stopAuto;document.body.appendChild(e);autoNext(mode);}
+function autoNext(mode){if(autoMode!==mode)return;const token=autoToken;setTimeout(()=>{if(autoMode!==mode||token!==autoToken||busy)return;if(mode==="ranked"){closeModal();page="battle";rankedBattle();}else nextExpedition();},900);}
 function equip(id,i){
  const f=find("fates",id),it=find("items",i);
  if(!f||!it||itemOwner(i)||f.gear.length>=3)return;
@@ -907,7 +921,7 @@ function battlePage(){
  ${stat("Placement matches",Math.min(5,S.placements)+"/5")}
  ${stat("ELO",S.placements<5?"CALIBRATING":S.elo)}
  <p>Win battles to climb the ranks. Defeats reduce your rating.</p>
- <button class="full" onclick="rankedBattle()">FIND MATCH</button></div>
+ <button class="full" onclick="rankedBattle()">FIND MATCH</button>${autoControl("ranked")}</div>
  <div class="panel"><h3>BATTLE SPEED</h3>
  <select onchange="speed=Number(this.value)">
  ${Array.from({length:Math.min(32,S.level)},(_,i)=>`<option ${speed===i+1?"selected":""} value="${i+1}">×${i+1}</option>`).join("")}</select>
@@ -1037,6 +1051,7 @@ function finishBattle(mode,won,meta){
  ${mode==="ranked"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextRankedMatch()">NEXT MATCH →</button>`:""}
  ${mode==="explore"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextExpedition()">${won?"NEXT EXPEDITION":"RETRY EXPEDITION"} →</button>`:""}
  <button class="full" onclick="go('${mode==="explore"?"explore":mode==="ranked"?"battle":"network"}')">CLAIM</button></div>`;
+ autoNext(mode);
 }
 function carrier(){
  const cap=S.carrier+1;
@@ -1114,7 +1129,7 @@ function explore(){
  ${stat("Completed expeditions",S.explored)}
  ${stat("Successful expedition reward",fmt(explorationUnits())+" units")}
  ${stat("Creature pack access",S.explored>=10?"UNLOCKED":S.explored+"/10")}
- <button class="full" onclick="expedition()">BEGIN EXPEDITION</button></div>
+ <button class="full" onclick="expedition()">BEGIN EXPEDITION</button>${autoControl("explore")}</div>
  <div class="panel"><h3>DISCOVERIES</h3>${S.discoveries.slice(0,20).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`;
 }
 function explorationUnits(){return boostedFunds(2500+S.explored*500+threat().lv*500);}
@@ -1131,7 +1146,7 @@ async function expedition(){
   startBattle("explore",enemyTeam(t.lv,t.tier,t.count,true),{name});
  }else{
   const reward=explorationUnits(),text=exploreReward(name);S.units+=reward;gainXP(40);save();header();
-  modal(`<h2>DISCOVERY</h2><p>${esc(text)}</p><h3>+${fmt(reward)} UNITS</h3><button class="full" onclick="nextExpedition()">NEXT EXPEDITION →</button>${claimButton()}`);
+  modal(`<h2>DISCOVERY</h2><p>${esc(text)}</p><h3>+${fmt(reward)} UNITS</h3><button class="full" onclick="nextExpedition()">NEXT EXPEDITION →</button>${claimButton()}`);autoNext("explore");
  }
 }
 function exploreReward(name){
