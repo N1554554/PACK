@@ -706,6 +706,7 @@ function runeBonus(r){if(r.void)return "+"+fmt(runePower(r))+"% socketed item po
 function itemBonusLines(it){return [ITEMS[it.id][0]+it.lv+" · "+bonusLabel(ITEMS[it.id][5],socketedItemPower(it)),...(it.runes||[]).map(id=>find("runes",id)).filter(Boolean).map(r=>"↳ "+RUNES[r.id][0]+r.lv+" · "+runeBonus(r))];}
 function cardBonus(type,f){const lines=type==="runes"?[runeBonus(f)]:type==="items"?itemBonusLines(f):(f.gear||[]).map(id=>find("items",id)).filter(Boolean).flatMap(itemBonusLines);return lines.length?'<div class="card-bonuses">'+lines.map(l=>'<div>'+esc(l)+'</div>').join("")+'</div>':"";}
 function fateDisplayName(type,f){if(type==="fates"&&f.outlaw)return (f.leader?"FAL":"FAO")+["","Dark","Black","Neb"][f.outlaw]+(f.id%2?"B":"A");const d=definition(type,f);return (type==="items"?"FAI":type==="runes"?"FAR":f.leader?"FAL":(["FAD","FAT","FAS","FAC","FAL"][d[2]]||"FA"))+d[0];}
+function outlawArtKey(f){return f.outlaw>=1&&f.outlaw<=3?"outlaw-"+(9939+(f.outlaw-1)*2+(f.id%2)):FATES[f.id][0];}
 function card(type,f,count=1,click=true){
  const d=definition(type,f);
  const role=type==="fates"?d[2]:0;
@@ -713,7 +714,7 @@ function card(type,f,count=1,click=true){
   const it=find("items",id);
   return it?"◆"+"·".repeat(it.runes.length):"";
  }).join(" "):type==="items"?"◇".repeat(f.runes.length):"";
- return `<div class="card charter-card fate-layout ${type==="fates"&&f.outlaw?"outlaw-pink pirate-fate-pulse":""} ${type==="fates"&&f.id>=89?"black-void-card":""} ${type==="fates"&&(f.leader||f.id===64)?"gold-leader":""} ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""} ${f.void&&!f.nebulous?"forgotten-white-energy":""} ${type==="items"&&f.void&&!f.nebulous?"forgotten-teal-item":""} ${(f.nebulous||!f.void&&type==="fates"&&(f.id>=65&&f.id<89))?"nebula-menu-aura":!f.void&&(f.dark||type==="fates"&&f.id>=28&&f.id<65)?"dark-menu-aura":""} ${type==="items"?(f.nebulous?"nebulous-item-energy":!f.void&&f.dark?"dark-item-energy":""):""} ${(type==="fates"&&f.id>=28&&f.id<65&&!f.void||type==="items"&&f.dark&&!f.nebulous)?"dark-rarity-card":""}" data-art-key="${esc(d[0])}" style="--rarity:${COLORS[f.tier]}"
+ return `<div class="card charter-card fate-layout ${type==="fates"&&f.outlaw?"outlaw-pink pirate-fate-pulse":""} ${type==="fates"&&f.id>=89?"black-void-card":""} ${type==="fates"&&(f.leader||f.id===64)?"gold-leader":""} ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""} ${f.void&&!f.nebulous?"forgotten-white-energy":""} ${type==="items"&&f.void&&!f.nebulous?"forgotten-teal-item":""} ${(f.nebulous||!f.void&&type==="fates"&&(f.id>=65&&f.id<89))?"nebula-menu-aura":!f.void&&(f.dark||type==="fates"&&f.id>=28&&f.id<65)?"dark-menu-aura":""} ${type==="items"?(f.nebulous?"nebulous-item-energy":!f.void&&f.dark?"dark-item-energy":""):""} ${(type==="fates"&&f.id>=28&&f.id<65&&!f.void||type==="items"&&f.dark&&!f.nebulous)?"dark-rarity-card":""}" data-art-key="${esc(type==="fates"?outlawArtKey(f):d[0])}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
  ${(f.nebulous||!f.void&&(f.dark||type==="fates"&&f.id>=28))?``:""}
  ${type==="fates"&&(f.leader||f.id===64)?'<span class="leader-gold-star" aria-label="Leader">★</span>':""}${type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
@@ -2047,7 +2048,7 @@ window.packChallenge=async id=>{
  if(!window.packCloudReady?.())throw Error('Wait for your account to load');
  if(id===window.packCloudOwner?.())throw Error('Choose another commander');
   const p=await result(db.from('pack_profiles').select('username,loadout').eq('id',id).single());
- const enemies=(Array.isArray(p.loadout)?p.loadout:[]).slice(0,5).map(f=>({leader:!!f.leader,beast:!!f.beast,id:FATES.findIndex(d=>d[0]===f.name),lv:Math.max(1,Math.min(99,Math.floor(Number(f.level)||1))),tier:Math.max(0,Math.min(8,Math.floor(Number(f.rarity)||0))),gear:[],snapshot:f.stats})).filter(f=>f.id>=0);
+ const enemies=(Array.isArray(p.loadout)?p.loadout:[]).slice(0,5).map(f=>({outlaw:f.outlaw||0,leader:!!f.leader,beast:!!f.beast,id:FATES.findIndex(d=>d[0]===f.name),lv:Math.max(1,Math.min(99,Math.floor(Number(f.level)||1))),tier:Math.max(0,Math.min(8,Math.floor(Number(f.rarity)||0))),gear:[],snapshot:f.stats})).filter(f=>f.id>=0);
  if(!enemies.length)throw Error('Friend has no synced deployed team yet. Ask them to open PACK while signed in.');
  if(!S.team.length)throw Error('Deploy your Fates first');
  closeModal();startBattle('friendly',enemies,{name:p.username+' · FRIENDLY',friendId:id});return;
@@ -2274,7 +2275,7 @@ const art={
   "RuofNo": "../IMG_9842.jpeg"
 };
 
-window.packArtURL=function(key){const path=art[key]||"../IMG_9911.jpeg";return path.startsWith("../")?base.replace(/Untitled%20folder\/$/,"")+path.slice(3):base+path;};
+window.packArtURL=function(key){if(/^outlaw-994[0-4]$|^outlaw-9939$/.test(key))return "https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/H/IMG_"+key.slice(7)+".jpeg";const path=art[key]||"../IMG_9911.jpeg";return path.startsWith("../")?base.replace(/Untitled%20folder\/$/,"")+path.slice(3):base+path;};
 function paint(){
  if(typeof FATES==="undefined")return;
 
@@ -2287,9 +2288,10 @@ function paint(){
  new RegExp("(?:^|\\s)"+f[0]+"(?=\\d|\\s|$)").test(text)
  );
 
- if(!fate)return;
+ const outlaw=/^outlaw-(9939|994[0-4])$/.test(el.dataset.artKey||"");
+ if(!fate&&!outlaw)return;
  const fallback=FATES.includes(fate)?"IMG_9911.jpeg":RUNES.includes(fate)?"IMG_9935.jpeg?v=art2":"IMG_9934.jpeg?v=art2";
- const path=art[fate[0]]||"../"+fallback;
+ const path=outlaw?"../H/IMG_"+el.dataset.artKey.slice(7)+".jpeg":art[fate[0]]||"../"+fallback;
 
  const old=el.querySelector(".portrait,.art,.card-art,.fighter-art");
 
@@ -2298,7 +2300,7 @@ function paint(){
 
  const img=document.createElement("img");
  img.src=path.startsWith("../")?base.replace(/Untitled%20folder\/$/,"")+path.slice(3):base+path;
- img.alt=fate[1];
+ img.alt=outlaw?"Outlaw Fate":fate[1];
  img.dataset.packArt="1";
 
  img.style.cssText=`
@@ -2603,13 +2605,13 @@ setInterval(sharedGuildRefresh,15000);
 const db=window.packDB;
 const safe=v=>esc(String(v??""));
 const rate=(w,l)=>w+l?Math.round(100*w/(w+l))+"%":"—";
-const avatar=()=>{const f=S.fates.find(f=>String(f.uid)===String(S.profileFate));return f?FATES[f.id][0]:S.profileAvatar||null};
-window.packAvatar=k=>'<span class="dossier-avatar">'+(k&&FATES.some(d=>d[0]===k)?'<img src="'+safe(window.packArtURL(k))+'" alt="Fate portrait">':'◇')+'</span>';
+const avatar=()=>{const f=S.fates.find(f=>String(f.uid)===String(S.profileFate));return f?outlawArtKey(f):S.profileAvatar||null};
+window.packAvatar=k=>'<span class="dossier-avatar">'+(k&&(FATES.some(d=>d[0]===k)||/^outlaw-(9939|994[0-4])$/.test(k))?'<img src="'+safe(window.packArtURL(k))+'" alt="Fate portrait">':'◇')+'</span>';
 window.packRankingAvatar=p=>{let d=p.dossier;if(typeof d==="string"){try{d=JSON.parse(d)}catch{d={}}}const own=p.id===window.packCloudOwner?.();const chosen=own?avatar():d?.avatar;const valid=k=>FATES.some(f=>f[0]===k);const fallback=(Array.isArray(p.loadout)?p.loadout:[]).find(f=>valid(f.name))?.name;return '<span class="ranking-fate-portrait">'+window.packAvatar(valid(chosen)?chosen:fallback)+'</span>';};
 window.packLiveLoadout=()=>activeFateIds().map(id=>find("fates",id)).filter(Boolean)
  .map(f=>({
  slot:S.level>=500&&S.leaderUid===f.uid?"leader":S.level>=5000&&S.beastUid===f.uid?"beast":"slot"+(S.team.indexOf(f.uid)+1),
- name:FATES[f.id][0],leader:!!f.leader||S.leaderUid===f.uid,beast:S.beastUid===f.uid,
+ name:FATES[f.id][0],outlaw:f.outlaw||0,leader:!!f.leader||S.leaderUid===f.uid,beast:S.beastUid===f.uid,
  level:f.lv,
  rarity:f.tier,mega:!!f.mega,void:!!f.void,
  role:ROLES[FATES[f.id][2]],
@@ -2621,11 +2623,11 @@ window.packLiveLoadout=()=>activeFateIds().map(id=>find("fates",id)).filter(Bool
  }));
 window.packDossier=()=>{const tree=(c,seen=new Set())=>{if(!c||seen.has(c.uid))return null;const next=new Set(seen);next.add(c.uid);return {kind:c.kind,id:c.id,lv:c.lv,tier:c.tier,slots:(c.slots||[]).map(x=>tree(charterFind(x),next)).filter(Boolean)}};return {avatar:avatar(),activeFleets:fleetShips().filter(a=>!!a.mission).length,ships:fleetShips().map(a=>({name:a.name,lv:a.lv,wins:a.missionWins||0,losses:a.missionLosses||0,crew:tree(charterFind(a.charter))})),planets:empireAssets().filter(a=>a.kind==="planet").map(a=>({name:a.name,lv:a.lv,specialty:a.specialty,plots:(a.plots||[]).filter(Boolean).map(b=>({type:b.type,lv:b.lv}))}))}};
 window.packAvatarPicker=()=>{modal('<h2>CHOOSE PROFILE FATE</h2><input placeholder="Search Fates" oninput="packAvatarGrid(this.value)"><div id="avatarGrid" class="grid"></div>'+claimButton());packAvatarGrid("")};
-window.packAvatarGrid=q=>{const seen=new Set();$("avatarGrid").innerHTML=S.fates.filter(f=>{const d=FATES[f.id];if(!d||seen.has(f.id)||!d.join(" ").toLowerCase().includes(q.toLowerCase()))return false;seen.add(f.id);return true}).map(f=>'<div onclick="packChooseAvatar('+f.uid+')">'+card("fates",{...f,gear:[]},1,false)+'</div>').join("")||"<p>No matching Fates.</p>"};
-window.packChooseAvatar=id=>{const f=S.fates.find(f=>f.uid===id);if(!f)return;S.profileFate=id;S.profileAvatar=FATES[f.id][0];save();claim();const owner=window.packCloudOwner?.();if(owner&&window.packCloudReady?.())db.from("pack_profiles").update({dossier:packDossier()}).eq("id",owner).then(r=>{if(r.error)toast(r.error.message);else{window.packSyncRank?.();}});};
+window.packAvatarGrid=q=>{const seen=new Set();$("avatarGrid").innerHTML=S.fates.filter(f=>{const d=FATES[f.id];if(!d||seen.has(outlawArtKey(f))||!d.join(" ").toLowerCase().includes(q.toLowerCase()))return false;seen.add(outlawArtKey(f));return true}).map(f=>'<div onclick="packChooseAvatar('+f.uid+')">'+card("fates",{...f,gear:[]},1,false)+'</div>').join("")||"<p>No matching Fates.</p>"};
+window.packChooseAvatar=id=>{const f=S.fates.find(f=>f.uid===id);if(!f)return;S.profileFate=id;S.profileAvatar=outlawArtKey(f);save();claim();const owner=window.packCloudOwner?.();if(owner&&window.packCloudReady?.())db.from("pack_profiles").update({dossier:packDossier()}).eq("id",owner).then(r=>{if(r.error)toast(r.error.message);else{window.packSyncRank?.();}});};
 const priorHeader=header;header=function(){priorHeader();$("account").insertAdjacentHTML("afterbegin",'<button class="avatar-button" onclick="packAvatarPicker()" aria-label="Choose profile Fate">'+packAvatar(avatar())+'</button>')};
 let current=null;
-function face(f){const id=FATES.findIndex(d=>d[0]===f.name);return id<0?safe(f.name):card("fates",{id,lv:f.level||1,tier:clamp(f.rarity||0,0,8),mega:!!f.mega,leader:!!f.leader,void:!!f.void,gear:[]},1,false)}
+function face(f){const id=FATES.findIndex(d=>d[0]===f.name);return id<0?safe(f.name):card("fates",{id,lv:f.level||1,tier:clamp(f.rarity||0,0,8),outlaw:f.outlaw||0,mega:!!f.mega,leader:!!f.leader,void:!!f.void,gear:[]},1,false)}
 function gear(f){return (f.items||[]).map(it=>'<div class="panel"><b>'+safe(ITEMS.find(d=>d[0]===it.name)?.[1]||it.name)+'</b> · LV '+safe(it.level)+' · '+safe(RARITIES[it.rarity])+ (it.runes||[]).map(r=>'<p>◇ '+safe(RUNES.find(d=>d[0]===r.name)?.[1]||r.name)+' · LV '+safe(r.level)+' · '+safe(RARITIES[r.rarity])+'</p>').join("")+'</div>').join("")||"<p>No equipped items.</p>"}
 function crew(c){if(!c||!CHARTER[c.kind]?.[c.id])return "";return '<div class="panel">'+charterShipArt(c,true)+'<b>'+safe(charterFullName(c))+'</b> · LV '+safe(c.lv)+' · '+safe(RARITIES[c.tier])+(c.slots||[]).map(crew).join("")+'</div>'}
 window.packPlayer=async id=>{try{if(id===window.packCloudOwner?.()){current={id,username:S.name,level:S.level,elo:S.elo,wins:S.wins||0,losses:S.losses||0,dossier:packDossier(),loadout:packLiveLoadout()};packDossierView();window.packSyncRank?.();return;}const {data,error}=await db.from("pack_profiles").select("*").eq("id",id).single();if(error)throw error;current=data;packDossierView()}catch(e){toast(e.message)}};
