@@ -666,8 +666,9 @@ function card(type,f,count=1,click=true){
   const it=find("items",id);
   return it?"◆"+"·".repeat(it.runes.length):"";
  }).join(" "):type==="items"?"◇".repeat(f.runes.length):"";
- return `<div class="card charter-card fate-layout ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""} ${f.void?"forgotten-white-energy":""} ${type==="items"&&!f.void?(f.nebulous?"nebulous-item-energy":f.dark?"dark-item-energy":""):""} ${(type==="fates"&&f.id>=28&&f.id<65&&!f.void||type==="items"&&f.dark&&!f.nebulous)?"dark-rarity-card":""}" data-art-key="${esc(d[0])}" style="--rarity:${COLORS[f.tier]}"
+ return `<div class="card charter-card fate-layout ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""} ${f.void?"forgotten-white-energy":""} ${!f.void&&(f.nebulous||type==="fates"&&f.id>=65)?"nebula-menu-aura":!f.void&&(f.dark||type==="fates"&&f.id>=28&&f.id<65)?"dark-menu-aura":""} ${type==="items"&&!f.void?(f.nebulous?"nebulous-item-energy":f.dark?"dark-item-energy":""):""} ${(type==="fates"&&f.id>=28&&f.id<65&&!f.void||type==="items"&&f.dark&&!f.nebulous)?"dark-rarity-card":""}" data-art-key="${esc(d[0])}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
+ ${!f.void&&(f.nebulous||f.dark||type==="fates"&&f.id>=28)?`<span class="rarity-aura" aria-hidden="true"></span><span class="rarity-shimmer" aria-hidden="true"></span>`:""}
  ${type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
  ${f.tier>=6?`<div class="ultra-sigil" aria-hidden="true">${["✧","∞","✦"][f.tier-6]||"✦"}</div>`:""}
  ${click?`<button class="heart ${f.fav?"on":""}" onclick="event.stopPropagation();favorite('${type}',${f.uid})">${f.fav?"♥":"♡"}</button>`:""}
@@ -2369,5 +2370,19 @@ setInterval(sharedGuildRefresh,15000);
 .card.fate-layout .heart,.card.fate-layout .count,.card.fate-layout .ultra-sigil{z-index:9}
 .card.fate-layout .equipment:empty{display:none}
 .card.fate-layout.dark-rarity-card,.card.fate-layout.forgotten-white-energy{padding-bottom:25px}
+</style><style>
+.card.dark-menu-aura,.card.nebula-menu-aura{isolation:isolate;overflow:visible;position:relative}
+.card .rarity-aura,.card .rarity-shimmer{position:absolute;pointer-events:none;display:block}
+.card .rarity-aura{inset:-9px;z-index:-1;border-radius:12px}
+.card.dark-menu-aura .rarity-aura{background:radial-gradient(ellipse at 15% 20%,#747e8a88,transparent 45%),radial-gradient(ellipse at 90% 70%,#59616c99,transparent 48%),radial-gradient(ellipse at 50% 90%,#000 10%,transparent 65%);filter:blur(7px);animation:packSmokeDrift 5s ease-in-out infinite alternate;box-shadow:0 0 15px #000}
+.card.nebula-menu-aura{border-color:#58ff98!important;box-shadow:0 0 13px #00ff6655,inset 0 0 12px #00ff6622!important}
+.card.nebula-menu-aura .rarity-aura{inset:-7px;background:radial-gradient(ellipse,#00ff6622 35%,transparent 72%);box-shadow:0 0 10px #00ff66,0 0 20px #00a83d66;animation:packElectricPulse 2.7s infinite}
+.card.nebula-menu-aura .rarity-aura:after{content:"";position:absolute;inset:-3px;background:#91ffb5;clip-path:polygon(0 22%,8% 12%,4% 34%,0 43%,7% 38%,2% 68%,0 80%,9% 91%,22% 94%,15% 100%,43% 95%,60% 100%,83% 94%,100% 78%,94% 60%,100% 43%,94% 27%,100% 12%,80% 4%,60% 8%,40% 0%,20% 6%,8% 0%,20% 10%,40% 4%,60% 12%,80% 8%,96% 14%,90% 28%,96% 43%,90% 60%,96% 78%,82% 90%,60% 96%,43% 91%,15% 96%,22% 90%,9% 87%,4% 78%,6% 68%,11% 34%,4% 39%,8% 12%);filter:drop-shadow(0 0 4px #00ff66)}
+.card .rarity-shimmer{inset:0;z-index:5;border-radius:inherit;background:linear-gradient(115deg,transparent 34%,#ffffff12 44%,#ffffff65 49%,#ffffff12 54%,transparent 64%);background-size:300% 100%;mix-blend-mode:screen;animation:packPassiveShimmer 6s ease-in-out infinite}
+.card.nebula-menu-aura .rarity-shimmer{background-image:linear-gradient(115deg,transparent 34%,#55ff8811 44%,#baffd477 49%,#55ff8811 54%,transparent 64%)}
+@keyframes packSmokeDrift{from{transform:translate(-2px,2px) scale(1);opacity:.65}to{transform:translate(3px,-4px) scale(1.07);opacity:1}}
+@keyframes packElectricPulse{0%,100%{opacity:.65}24%{opacity:1}32%{opacity:.45}52%{opacity:.9}70%{opacity:.6}}
+@keyframes packPassiveShimmer{0%,20%{background-position:100% 0;opacity:.2}60%{opacity:.8}85%,100%{background-position:0 0;opacity:.2}}
+@media(prefers-reduced-motion:reduce){.card .rarity-aura,.card .rarity-shimmer{animation:none!important}}
 </style></body>
 </html>
