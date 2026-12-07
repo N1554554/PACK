@@ -631,13 +631,13 @@ function card(type,f,count=1,click=true){
  }).join(" "):type==="items"?"◇".repeat(f.runes.length):"";
  return `<div class="card ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
- ${portrait(role,type)}
+ ${type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
  ${f.tier>=6?`<div class="ultra-sigil" aria-hidden="true">${["✧","∞","✦"][f.tier-6]||"✦"}</div>`:""}
  ${click?`<button class="heart ${f.fav?"on":""}" onclick="event.stopPropagation();favorite('${type}',${f.uid})">${f.fav?"♥":"♡"}</button>`:""}
  ${count>1?`<div class="count">×${count}</div>`:""}
  <div class="cardName">${d[0]}${f.lv}</div>
  <div class="cardMeta" style="color:${COLORS[f.tier]}">${rarity(type,f)}</div>
- <div class="cardMeta">${type==="fates"?ROLES[role]:type==="items"?d[3]:"Rune"}</div>
+ <div class="cardMeta">${type==="fates"?(f.id>=28?darkRole(f):ROLES[role]):type==="items"?d[3]:"Rune"}</div>
  ${type==="items"?`<div class="cardMeta" style="font-weight:bold;color:#eee">EQUIP: ${itemRole(d)}</div>`:""}
  <div class="equipment">${gear}</div>${cardBonus(type,f)}</div>`;
 }
@@ -764,6 +764,7 @@ function premiumPackPanel(){return ["fates","items","runes"].flatMap(type=>PREMI
 async function openPremiumPack(i,n=1,automatic=false,type="fates"){const p=PREMIUM_PACKS[i];if(!["fates","items","runes"].includes(type)||type!=="fates"&&S.itemUpgrades<5||!p||busy||(!automatic&&autoMode)||automatic&&autoMode!=="packs"||![1,9,33].includes(n)||n===33&&S.level<70||S.level<30+i*20||S.units<p[1]*n)return toast("Requirements not met");if(!automatic&&!confirm("Spend "+fmt(p[1]*n)+" units?"))return;S.units-=p[1]*n;busy=true;const a=Array.from({length:3*n},()=>{const odds=premiumOdds(p);let roll=Math.random(),t=8;for(let j=p[2];j<odds.length;j++){roll-=odds[j];if(roll<0){t=j;break;}}if(type!=="fates")return newObject(rand(type==="items"?10:6),t);const pool=FATES.map((d,id)=>({d,id})).filter(x=>x.id<28&&x.d[2]!==3&&x.d[3]===Math.min(6,t));const f=newObject(pick(pool).id,t);if(Math.random()<megaChance(false,false))f.mega=true;return f;});S[type].push(...a);gainXP(18*n);save();header();if(automatic){modal(`<h2>AUTO ACQUIRED · ${n} ${p[0].toUpperCase()} PACKS</h2><div class="grid">${a.slice().sort((x,y)=>Number(!!y.mega)-Number(!!x.mega)||y.tier-x.tier).slice(0,9).map(f=>card(type,f,1,false)).join("")}</div><p>${a.length} cards saved · showing top 9</p><button class="full" onclick="stopAuto()">STOP AUTO</button>`);busy=false;return;}modal('<div class="center">'+packAppearance(p[0])+'<h2>UNSEALING</h2></div>');sound("open");await wait(700);busy=false;modal('<h2>ACQUIRED</h2><div class="grid">'+a.map(f=>card(type,f,1,false)).join("")+'</div>'+claimButton());}
 function darkPackPanel(){return '<div class="panel center">'+packAppearance("galactic")+'<h3>DARK GALAXY PACK</h3><p>Discovery exclusive · 3 Dark Fates · never purchasable</p>'+stat("Owned",fmt(S.darkPacks||0))+'<button class="full" '+(!S.darkPacks?"disabled":"")+' onclick="openDarkPack()">OPEN DARK PACK</button></div>';}
 async function openDarkPack(){if(busy||autoMode||!S.darkPacks)return;busy=true;S.darkPacks--;const a=Array.from({length:3},()=>{let t=Math.min(8,Math.floor(-Math.log(Math.max(1e-12,Math.random()))/1.35));const id=t===8&&Math.random()<.1?64:28+t*4+rand(4),f=newObject(id,t);f.leader=id===64;f.mega=Math.random()<.01;return f;});S.fates.push(...a);save();header();modal('<h2>DARK GALAXY · UNSEALING</h2>'+packAppearance("galactic"));sound("rare");await wait(650);modal('<h2>DARK FATES ACQUIRED</h2><div class="grid">'+a.map(f=>card("fates",f,1,false)).join("")+'</div>'+claimButton());busy=false;}
+function darkPortrait(id){return `<div class="portrait dark-placeholder" data-dark-art="${FATES[id][0]}" style="background:linear-gradient(155deg,#657585,#242b38 55%,#10141c);position:relative;overflow:hidden">${portrait(FATES[id][2])}<small style="position:absolute;bottom:2px;left:0;right:0;text-align:center;color:#ddd;font-size:8px">${FATES[id][0]} · ART PENDING</small></div>`;}
 function darkRole(f){return f.id===64?"Dark Leader":"Dark "+ROLES[FATES[f.id][2]];}
 function packs(){
  $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2><div id="liveOdds">${oddsPanel()}</div>${darkPackPanel()}${autoPackPanel()}${premiumPackPanel()}<div class="panel center">${packAppearance("galactic")}<h3>GALACTIC PACK</h3>${packOddsBlock("galactic")}<p>Legendary minimum · Mega chance · Soul Ash only · Leader chance 0.01% per non-Creature card</p>${stat("Soul Ash",fmt(S.soulAsh||0))}${[1,9,33].map(n=>`<button class="full" ${S.level<(n===33?70:50)?"disabled":""} onclick="openPacks('fates',${n},true,true)">OPEN ${n} · ${n*100} SOUL ASH · LV ${n===33?70:50}</button>`).join("")}</div>
@@ -836,7 +837,7 @@ function inspect(type,id){
  let extra="";
  if(type==="fates"){
   const s=stats(f);
-  extra=stat("Health",s.hp)+stat("Attack",s.atk)+stat("Defense",s.def)+stat("Healing",s.heal)+
+  extra=stat("Health",fmt(s.hp))+stat("Attack",fmt(s.atk))+stat("Defense",fmt(s.def))+stat("Healing",fmt(s.heal))+
   `<button class="full" onclick="deploy(${id})">${S.team.includes(id)?"REMOVE FROM TEAM":S.team.length>=3?"SWAP INTO TEAM":"DEPLOY"}</button>
   <h3>EQUIPMENT · ${f.gear.length}/3</h3>
   ${f.gear.map(i=>{const it=find("items",i);return it?`<div class="row"><div>${ITEMS[it.id][1]}${cardBonus("items",it)}<button onclick="inspect('items',${i})">VIEW ITEM</button></div><button onclick="unequip(${id},${i})">REMOVE</button></div>`:""}).join("")}
@@ -1113,7 +1114,7 @@ function makeFighter(f,enemy,index){
  galacticGear:f.galacticGear,leader:!!f.leader,mega:!!f.mega,boss:!!f.boss,key:(enemy?"e":"a")+index,role:FATES[f.id][2]};
 }
 function fighterHTML(f){
- return `<div id="${f.key}" class="fighter ${f.mega||f.boss?"mega-card":""}">${portrait(f.role)}
+ return `<div id="${f.key}" class="fighter ${f.mega||f.boss?"mega-card":""}">${f.id>=28?darkPortrait(f.id):portrait(f.role)}
  <small>${f.leader?"LEADER · ":""}${f.boss?"GALACTIC BOSS · ":f.mega?"MEGA ":""}${FATES[f.id][0]}${f.lv}</small>
  ${f.galacticGear?`<small>${rarity("fates",f)} · 3 ITEMS / 12 RUNES</small><details><summary>LOADOUT</summary>${f.galacticGear.map(it=>`<small>${ITEMS[it.id][0]}${it.lv} ${bonusLabel(ITEMS[it.id][5],itemPower(it))}<br>${it.runes.map(ru=>RUNES[ru.id][0]+" "+runeBonus(ru)).join(" · ")}</small>`).join("<br>")}</details>`:""}
  <div class="hp"><i id="${f.key}hp" style="width:100%"></i></div>
@@ -1353,7 +1354,7 @@ function explore(){
  <button class="full" onclick="expedition()">BEGIN EXPEDITION</button>${autoControl("explore")}</div>
  <div class="panel"><h3>DISCOVERIES</h3>${S.discoveries.slice(0,20).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`;
 }
-function darkExpedition(){if(busy||S.level<50)return;closeModal();page="explore";const n=S.darkWins||0,boss=(n+1)%5===0;const enemies=enemyTeam(Math.min(99,35+n*2),Math.min(8,5+Math.floor(n/8)),boss?1:Math.min(6,3+Math.floor(n/5)),true);if(boss){enemies[0].mega=true;enemies[0].boss=3;}startBattle("dark",enemies,{name:boss?"MEGA GALACTIC BOSS":"DARK GALAXY · "+(n+1),boss});}
+function darkExpedition(){if(busy||S.level<50)return;closeModal();page="explore";const n=S.darkWins||0,boss=(n+1)%5===0;const enemies=enemyTeam(Math.min(99,35+n*2),Math.min(8,5+Math.floor(n/8)),boss?1:Math.min(6,3+Math.floor(n/5)),true);if(n>=20){const t=Math.min(8,Math.floor((n-20)/15));enemies.forEach((f,i)=>{f.id=28+t*4+(boss?3:i%4);f.tier=t;});}if(boss){enemies[0].mega=true;enemies[0].boss=3;}startBattle("dark",enemies,{name:boss?"MEGA GALACTIC BOSS":"DARK GALAXY · "+(n+1),boss});}
 function bountyFunds(n){return Math.floor(n*(1+potionBoost("bounty")/100));}
 function explorationUnits(){return boostedFunds(bountyFunds(10000+S.explored*5000+threat().lv*2500));}
 function nextExpedition(){if(busy)return;closeModal();page="explore";window.scrollTo(0,0);expedition();}
