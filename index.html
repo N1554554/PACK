@@ -1086,9 +1086,10 @@ function autoLoadout(mode){
  save();render();toast("Optimized loadout · "+team.length+" Fates");
 }
 var autoMode="",autoToken=0;
-function stopAuto(){autoMode="";autoToken++;const e=document.getElementById("autoStop");if(e)e.remove();toast("Automation stopped");}
+let autoLossStreak=0;
+function stopAuto(){autoLossStreak=0;autoMode="";autoToken++;const e=document.getElementById("autoStop");if(e)e.remove();toast("Automation stopped");}
 function autoControl(mode){return S.level<40?'<p>Automation unlocks at LV 40</p>':`<button class="full" onclick="beginAuto('${mode}')">AUTO ${mode==="ranked"?"BATTLE":"EXPEDITION"}</button>`;}
-function beginAuto(mode){if(busy||autoMode||S.level<(mode==="dark"?50:40)||!S.team.some(id=>find("fates",id)&&!voidAway(id)))return;autoMode=mode;autoToken++;document.getElementById("autoStop")?.remove();const e=document.createElement("button");e.id="autoStop";e.textContent="STOP AUTO";e.style.cssText="position:fixed;top:90px;right:10px;z-index:300;background:#702a32;color:white;padding:12px";e.onclick=stopAuto;document.body.appendChild(e);autoNext(mode);}
+function beginAuto(mode){if(busy||autoMode||S.level<(mode==="dark"?50:40)||!S.team.some(id=>find("fates",id)&&!voidAway(id)))return;autoLossStreak=0;autoMode=mode;autoToken++;document.getElementById("autoStop")?.remove();const e=document.createElement("button");e.id="autoStop";e.textContent="STOP AUTO";e.style.cssText="position:fixed;top:90px;right:10px;z-index:300;background:#702a32;color:white;padding:12px";e.onclick=stopAuto;document.body.appendChild(e);autoNext(mode);}
 function autoNext(mode){if(autoMode!==mode)return;const token=autoToken;setTimeout(()=>{if(autoMode!==mode||token!==autoToken||busy)return;if(mode==="ranked"){closeModal();page="battle";rankedBattle();}else if(mode==="dark"){darkExpedition();}else nextExpedition();},900);}
 function equip(id,i){
  const f=find("fates",id),it=find("items",i);
@@ -1265,6 +1266,7 @@ async function startBattle(mode,enemies,meta={}){
  finishBattle(mode,won,meta);
 }
 function finishBattle(mode,won,meta){
+ const automated=autoMode===mode; if(automated)autoLossStreak=won?0:autoLossStreak+1; const autoDefeats=automated?autoLossStreak:0; const autoHalted=autoDefeats>=3;
  let reward=0,description="";
  if(mode==="ranked"){
   if(won)S.wins++;else S.losses++;
@@ -1301,13 +1303,13 @@ function finishBattle(mode,won,meta){
  S.units+=reward;if(meta.fleet){save();return (won?"VICTORY · ":"DEFEAT · ")+description+" · "+fmt(reward)+" Units";}save();header();sound(won?"win":"lose");
  busy=false;battleState=null;
  $("battleResult").innerHTML=`<div class="panel center">
- <h2>${won?"VICTORY":"DEFEAT"}</h2><p>${esc(description)}</p>
+ <h2>${won?"VICTORY":"DEFEAT"}</h2><p>${esc(description)}</p>${autoHalted?'<p>AUTO STOPPED · 3 CONSECUTIVE DEFEATS</p>':automated?'<small>Consecutive defeats: '+autoDefeats+'/3</small>':""}
  <h3>+${fmt(reward)} UNITS</h3>
  ${mode==="ranked"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextRankedMatch()">NEXT MATCH →</button>`:""}
  ${mode==="nebula"?`<button class="full" onclick="nebulousExpedition()">NEXT NEBULOUS EXPEDITION</button>`:""}${mode==="dark"?`<button class="full" onclick="darkExpedition()">NEXT DARK EXPEDITION →</button>`:""}
  ${mode==="explore"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextExpedition()">${won?"NEXT EXPEDITION":"RETRY EXPEDITION"} →</button>`:""}
  <button class="full" onclick="go('${(mode==="explore"||mode==="dark"||mode==="nebula")?"explore":mode==="ranked"?"battle":"network"}')">CLAIM</button></div>`;
- autoNext(mode);
+ if(autoHalted){stopAuto();toast("Auto stopped · 3 consecutive defeats");}else autoNext(mode);
 }
 function buildingEffect(d,lv=1){const n=d[3]*lv;return d[4]==="ashCapacity"?"+"+fmt(n)+" Soul Ash capacity":d[4]==="capacity"?"+"+fmt(n)+" Units capacity":d[4]==="income"?fmt(n)+" units/min":d[4]==="luck"?"+"+n+" luck points (+"+(n*15)+"% luck multiplier contribution)": "+"+n+"% "+({damage:"Damage attack",tank:"Tank defense",support:"Support healing",creature:"Creature attack",discount:"upgrade discount",xp:"XP",sale:"sale value"}[d[4]]||d[4]);}
 function buildingArt(i){const file=[9725,9726,9727,9729,9730,9731,9732,9733,9734,9735][i];if(file)return '<img class="building-art building-image" alt="'+BUILDINGS[i][0]+'" src="https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/Untitled%20folder/IMG_'+file+'.jpeg" onerror="this.onerror=null;this.outerHTML=buildingFallback('+i+')">';return buildingFallback(i);}
@@ -1573,7 +1575,7 @@ async function expedition(){
   startBattle("explore",enemyTeam(t.lv,t.tier,t.count,true),{name});
  }else{
   const reward=explorationUnits(),text=exploreReward(name);S.units+=reward;gainXP(40);save();header();
-  modal(`<h2>DISCOVERY</h2><p>${esc(text)}</p><h3>+${fmt(reward)} UNITS</h3><button class="full" onclick="nextExpedition()">NEXT EXPEDITION →</button>${claimButton()}`);autoNext("explore");
+  modal(`<h2>DISCOVERY</h2><p>${esc(text)}</p><h3>+${fmt(reward)} UNITS</h3><button class="full" onclick="nextExpedition()">NEXT EXPEDITION →</button>${claimButton()}`);if(autoMode==="explore")autoLossStreak=0;autoNext("explore");
  }
 }
 function exploreReward(name){
