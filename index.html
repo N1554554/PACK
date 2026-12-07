@@ -1771,7 +1771,44 @@ const art={
   "LuHa": "IMG_9678.jpeg",
   "EcRi": "IMG_9679.jpeg",
   "AsWo": "IMG_9680.jpeg",
-  "VoEg": "IMG_9681.jpeg"
+  "VoEg": "IMG_9681.jpeg",
+  "HoBl": "IMG_9741.jpeg",
+  "GrSe": "IMG_9742.jpeg",
+  "HoMa": "IMG_9743.jpeg",
+  "HoHo": "IMG_9744.jpeg",
+  "SiBu": "IMG_9745.jpeg",
+  "IrRe": "IMG_9746.jpeg",
+  "MoNu": "IMG_9747.jpeg",
+  "CaSe": "IMG_9748.jpeg",
+  "NiEx": "IMG_9749.jpeg",
+  "DrKn": "IMG_9750.jpeg",
+  "PaOr": "IMG_9751.jpeg",
+  "EcMa": "IMG_9752.jpeg",
+  "CrHe": "IMG_9753.jpeg",
+  "CaofFl": "IMG_9754.jpeg",
+  "BlSa": "IMG_9755.jpeg",
+  "CaSp": "IMG_9756.jpeg",
+  "AsAn": "IMG_9757.jpeg",
+  "MoofRu": "IMG_9758.jpeg",
+  "WiofSt": "IMG_9759.jpeg",
+  "NiHy": "IMG_9760.jpeg",
+  "EcTy": "IMG_9761.jpeg",
+  "ThofAg": "IMG_9762.jpeg",
+  "GoofGr": "IMG_9763.jpeg",
+  "AbBe": "IMG_9764.jpeg",
+  "HeSl": "IMG_9765.jpeg",
+  "ThUn": "IMG_9766.jpeg",
+  "FaDi": "IMG_9767.jpeg",
+  "HeEa": "IMG_9768.jpeg",
+  "EnofCr": "IMG_9769.jpeg",
+  "ImAb": "IMG_9770.jpeg",
+  "MoofNo": "IMG_9771.jpeg",
+  "UnDe": "IMG_9772.jpeg",
+  "GoofEx": "IMG_9773.jpeg",
+  "GoofSu": "IMG_9774.jpeg",
+  "GoofEt": "IMG_9775.jpeg",
+  "ThLaHo": "IMG_9776.jpeg",
+  "ThAb": "IMG_9777.jpeg"
 };
 
 function paint(){
@@ -1786,7 +1823,7 @@ function paint(){
  new RegExp("(?:^|\\s)"+f[0]+"(?=\\d|\\s|$)").test(text)
  );
 
- if(!fate)return;
+ if(!fate||!art[fate[0]])return;
 
  const old=el.querySelector(
  ".portrait,.art,.card-art,.fighter-art,svg"
