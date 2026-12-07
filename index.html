@@ -445,7 +445,7 @@ function bonus(type){
   return n+BUILDINGS[b.type][3]*b.lv*m;
  },0);
 }
-const POTIONS=[["Astral Fortune","luck",100,50000],["Void Discovery","drop",100,35000],["Golden Harvest","funds",50,40000],["Reactor Surge","income",100,30000],["War Elixir","atk",30,45000],["Iron Elixir","def",30,45000],["Vital Elixir","hp",30,45000],["Saint Elixir","heal",30,35000],["Mega Elixir","mega",100,250000],["Soul Ash Elixir","ash",100,1000000]];
+const POTIONS=[["Astral Fortune","luck",100,50000],["Void Discovery","drop",100,35000],["Golden Harvest","funds",50,40000],["Reactor Surge","income",100,30000],["War Elixir","atk",30,45000],["Iron Elixir","def",30,45000],["Vital Elixir","hp",30,45000],["Saint Elixir","heal",30,35000],["Mega Elixir","mega",100,250000],["Soul Ash Elixir","ash",100,1000000],["Bounty Band","bounty",100,10000]];
 function potionBoost(k,at=Date.now()){return (S.potions||[]).reduce((n,p)=>n+(p.until>at&&p.start<=at&&POTIONS[p.id]?.[1]===k?POTIONS[p.id][2]:0),0)}
 function boostedFunds(n){return Math.floor(n*(1+potionBoost("funds")/100))}
 function luckFactor(){return Math.min(1000000,1+bonus("luck")*.15+potionBoost("luck")/100)}
@@ -1124,9 +1124,9 @@ function finishBattle(mode,won,meta){
   if(won&&meta.galactic){const ash=Math.floor((1+rand(9))*(1+potionBoost("ash")/100)),gems=1+Math.min(2,Math.floor((meta.galactic.carrier-10)/32));S.soulAsh=(S.soulAsh||0)+ash;S.gems+=gems;description+=" · +"+ash+" Soul Ash · +"+gems+" Gems";}
  }else if(mode==="explore"){
   if(won){reward=explorationUnits();description=exploreReward(meta.name);}
-  else {reward=Math.floor(explorationUnits()*.1);description="Expedition failed · salvage recovered.";}
+  else {reward=Math.floor(boostedFunds(10000+S.explored*5000+threat().lv*2500)*.1);description="Expedition failed · salvage recovered.";}
   gainXP(won?70:15);
- }else if(mode==="dark"){if(won){S.darkWins=(S.darkWins||0)+1;const ash=Math.floor((meta.boss?500:100)*(1+potionBoost("ash")/100));S.soulAsh=(S.soulAsh||0)+ash;reward=(meta.boss?500000:100000)+S.darkWins*10000;const loot=newObject(rand(ITEMS.length),Math.min(8,5+Math.floor(S.darkWins/10)));S.items.push(loot);description="+"+ash+" Soul Ash · "+rarity("items",loot)+" "+ITEMS[loot.id][1];gainXP(meta.boss?1500:400);}else{description="Dark expedition failed";gainXP(30);}
+ }else if(mode==="dark"){if(won){S.darkWins=(S.darkWins||0)+1;const ash=Math.floor((meta.boss?500:100)*(1+potionBoost("ash")/100));S.soulAsh=(S.soulAsh||0)+ash;reward=bountyFunds((meta.boss?2500000:500000)+S.darkWins*50000);const loot=newObject(rand(ITEMS.length),Math.min(8,5+Math.floor(S.darkWins/10)));S.items.push(loot);description="+"+ash+" Soul Ash · "+rarity("items",loot)+" "+ITEMS[loot.id][1];gainXP(meta.boss?1500:400);}else{description="Dark expedition failed";gainXP(30);}
  }else if(mode==="raid"){
   const c=S.opponents.find(o=>o.id===meta.id);
   if(won&&c){
@@ -1277,7 +1277,8 @@ function explore(){
  <div class="panel"><h3>DISCOVERIES</h3>${S.discoveries.slice(0,20).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`;
 }
 function darkExpedition(){if(busy||S.level<50)return;closeModal();page="explore";const n=S.darkWins||0,boss=(n+1)%5===0;const enemies=enemyTeam(Math.min(99,35+n*2),Math.min(8,5+Math.floor(n/8)),boss?1:Math.min(6,3+Math.floor(n/5)),true);if(boss){enemies[0].mega=true;enemies[0].boss=3;}startBattle("dark",enemies,{name:boss?"MEGA GALACTIC BOSS":"DARK GALAXY · "+(n+1),boss});}
-function explorationUnits(){return boostedFunds(2500+S.explored*500+threat().lv*500);}
+function bountyFunds(n){return Math.floor(n*(1+potionBoost("bounty")/100));}
+function explorationUnits(){return boostedFunds(bountyFunds(10000+S.explored*5000+threat().lv*2500));}
 function nextExpedition(){if(busy)return;closeModal();page="explore";window.scrollTo(0,0);expedition();}
 async function expedition(){
  if(busy||S.level<7)return;
@@ -1325,7 +1326,7 @@ function merchant(){
  $("app").innerHTML=`<h2>MERCHANT</h2><p>Stock and deals rotate every three minutes.</p><div id="merchantClock"></div><h3>RARE EQUIPMENT & RUNES</h3>
  ${merchantStock().map((f,i)=>`<div class="panel row"><div style="width:85px">${card(f.type,{...f,lv:1,runes:[]},1,false)}</div><div style="flex:1"><h3>${(f.type==="items"?ITEMS:RUNES)[f.id][1]}</h3><p>${f.discount?f.discount+"% OFF · ":""}${fmt(f.base)} base</p><button class="full" ${S.purchased.includes(f.key)?"disabled":""} onclick="buyItem(${i},'${f.key}')">${fmt(f.cost)} UNITS</button><button class="full" ${S.purchased.includes(f.key)||S.gems<f.gemCost?"disabled":""} onclick="buyItem(${i},'${f.key}','gems')">◈ ${fmt(f.gemCost)} GEMS</button></div></div>`).join("")}
  <h3>STACKABLE POTIONS</h3><p>Each purchase activates immediately for 10 minutes. Bonuses stack additively with independent timers.</p><div id="activePotions"></div>
- ${POTIONS.map((p,i)=>{const d=potionPrice(i);return `<div class="panel"><h3>◈ ${p[0]}</h3><p>+${p[2]}% ${p[1]} · 10 minutes · ${d.discount}% OFF</p><button class="full" onclick="buyPotion(${i},${d.cost})">${fmt(d.cost)} UNITS · BUY & ACTIVATE</button><div class="grid">${[10,100].map(n=>`<button ${S.units<d.cost*n?"disabled":""} onclick="buyPotion(${i},${d.cost},${n})">BUY ×${n} · ${fmt(d.cost*n)} U</button>`).join("")}</div><div class="row"><input type="number" min="1" max="1000" step="1" value="10" id="potionQty${i}" aria-label="Potion quantity"><button onclick="buyPotion(${i},${d.cost},Number($(\'potionQty${i}\').value))">BUY CUSTOM</button></div></div>`}).join("")}`;refreshBoostUI();
+ ${POTIONS.map((p,i)=>{const d=potionPrice(i);return `<div class="panel"><h3>◈ ${p[0]}</h3><p>+${p[2]}% ${p[1]==="bounty"?"Units from successful expeditions and discoveries (including Dark Galaxy)":p[1]} · 10 minutes · ${d.discount}% OFF</p><button class="full" onclick="buyPotion(${i},${d.cost})">${fmt(d.cost)} UNITS · BUY & ACTIVATE</button><div class="grid">${[10,100].map(n=>`<button ${S.units<d.cost*n?"disabled":""} onclick="buyPotion(${i},${d.cost},${n})">BUY ×${n} · ${fmt(d.cost*n)} U</button>`).join("")}</div><div class="row"><input type="number" min="1" max="1000" step="1" value="10" id="potionQty${i}" aria-label="Potion quantity"><button onclick="buyPotion(${i},${d.cost},Number($(\'potionQty${i}\').value))">BUY CUSTOM</button></div></div>`}).join("")}`;refreshBoostUI();
 }
 function buyItem(i,key,currency="units"){
  if(busy||S.level<4||!["units","gems"].includes(currency))return;const f=merchantStock()[i];if(!f||f.key!==key){merchant();return toast("Stock rotated");}
