@@ -854,7 +854,7 @@ async function openPacks(type,n,superPack,galactic=false,automatic=false){
  }
  busy=false;$("packClaim").innerHTML=claimButton();
 }
-function archiveOrder(type,f){return (f.void?600:(type==="fates"&&f.id>=65||f.nebulous)?500:(type==="fates"&&f.id>=28||f.dark)?400:f.void?300:f.mega?200:100)+(f.mega?10:0)+(f.tier||0);}
+function archiveOrder(type,f){return (f.void?450:(type==="fates"&&f.id>=65||f.nebulous)?500:(type==="fates"&&f.id>=28||f.dark)?400:f.void?300:f.mega?200:100)+(f.mega?10:0)+(f.tier||0);}
 function collection(){
  const groups={};
  S[tab].forEach(f=>{
@@ -1103,12 +1103,12 @@ function unsocket(id,r){
  const it=find("items",id);it.runes=it.runes.filter(x=>x!==r);
  save();inspect("items",id);
 }
-function itemPower(f){return Math.round((f.void?3e12:f.nebulous?1e12:f.dark?1e12:1)*ITEMS[f.id][6]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
+function itemPower(f){return Math.round((f.void?2e11:f.nebulous?1e12:f.dark?1e10:1)*ITEMS[f.id][6]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
 function runePower(f){return f.void?Math.round(5000*Math.pow(2,f.tier)*(1+(f.lv-1)*.12)):Math.round(RUNES[f.id][3]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12));}
 function socketedItemPower(it){return Math.round(itemPower(it)*(1+(it.runes||[]).reduce((n,id)=>{const r=find("runes",id);return n+(r?.void?runePower(r)/100:0)},0)));}
 function stats(f,enemy=false,raw=false){
  const role=FATES[f.id][2];
- const mult=(f.void?1e12:f.id>=65?1e12:f.id>=28?1e7:1)*(f.leader?3:1)*Math.pow(1.65,f.id>=65?0:f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(f.id>=28?10:300):1)*(f.boss?f.boss:1);
+ const mult=(f.void?1e9:f.id>=65?1e12:f.id>=28?1e7:1)*(f.leader?3:1)*Math.pow(1.65,f.id>=65?0:f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(f.id>=28?10:300):1)*(f.boss?f.boss:1);
  const base=[
  {hp:120,atk:30,def:5,heal:0},
  {hp:220,atk:16,def:15,heal:0},
