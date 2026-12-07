@@ -609,6 +609,7 @@ function definition(type,f){
  return (type==="fates"?FATES:type==="items"?ITEMS:RUNES)[f.id];
 }
 function rarity(type,f){
+ if(type==="fates"&&f.void)return (f.mega?"Mega Void Eternal ":"Forgotten Void ")+RARITIES[f.tier];
  if(type==="fates"&&f.id>=28)return (f.mega?"Mega ":"")+"Dark "+RARITIES[f.tier];
  return (f.void?"Forgotten Void ":"")+(f.mega?"Mega ":"")+(type==="fates"&&FATES[f.id][2]===3?CREATURE_RARITIES:RARITIES)[f.tier];
 }
@@ -856,7 +857,7 @@ function inspect(type,id){
  ${extra}
  <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="upgrade('${type}',${id})">UPGRADE +1 · ${fmt(upgradeCost(f))} UNITS</button>
  <button class="full" ${f.lv>=99||S.level<2||S.units<upgradeBatch(f).cost?"disabled":""} onclick="upgrade('${type}',${id},10)">UPGRADE +${upgradeBatch(f).n} · ${fmt(upgradeBatch(f).cost)} UNITS</button>
- <p>Fusion requires an identical card with matching rarity, Mega and Leader status. The consumed duplicate must be unfavorited, undeployed and unequipped. The selected card keeps its equipment and deployment.</p><button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f)?" · "+fmt(fusionCost(f))+" UNITS":""}</button>
+ <p>Fusion requires an identical card with matching rarity, Void, Mega and Leader status. The consumed duplicate must be unfavorited, undeployed and unequipped. The selected card keeps its equipment and deployment.</p><button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f)?" · "+fmt(fusionCost(f))+" UNITS":""}</button>
  <button class="full" onclick="favorite('${type}',${id})">${f.fav?"♥ FAVORITED":"♡ FAVORITE"}</button>
  <button class="full" ${protectedObject(type,f)?"disabled":""} onclick="sell('${type}',${id})">SELL · ${fmt(objectValue(type,f))} UNITS</button>
  ${claimButton()}`);
@@ -1031,7 +1032,7 @@ function runePower(f){return f.void?Math.round(5000*Math.pow(2,f.tier)*(1+(f.lv-
 function socketedItemPower(it){return Math.round(itemPower(it)*(1+(it.runes||[]).reduce((n,id)=>{const r=find("runes",id);return n+(r?.void?runePower(r)/100:0)},0)));}
 function stats(f,enemy=false){
  const role=FATES[f.id][2];
- const mult=(f.id>=28?1000:1)*(f.leader?3:1)*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(role===3?25:5):1)*(f.boss?f.boss:1);
+ const mult=(f.void?1000:1)*(f.id>=28?1000:1)*(f.leader?3:1)*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(role===3?25:5):1)*(f.boss?f.boss:1);
  const base=[
  {hp:120,atk:30,def:5,heal:0},
  {hp:220,atk:16,def:15,heal:0},
@@ -1041,9 +1042,9 @@ function stats(f,enemy=false){
  const s={};
  Object.keys(base).forEach(k=>s[k]=Math.round(base[k]*mult));
  if(!enemy){
-  s.atk*=1+bonus(role===3?"creature":"damage")*(role===0||role===3?1:0)/100;
+  if(f.id<28){s.atk*=1+bonus(role===3?"creature":"damage")*(role===0||role===3?1:0)/100;
   if(role===1)s.def*=1+bonus("tank")/100;
-  if(role===2)s.heal*=1+bonus("support")/100;
+  if(role===2)s.heal*=1+bonus("support")/100;}
   for(const id of f.gear||[]){
    const it=find("items",id);if(!it)continue;
    s[ITEMS[it.id][5]]+=socketedItemPower(it);
@@ -1252,7 +1253,16 @@ function empireGuildCreate(){if(busy||autoMode||S.level<20||empireGuild())return
 function empireGuildUpgrade(){const g=empireGuild();if(!g||busy||autoMode)return;const cost=g.lv*1000000;if(S.units<cost)return toast("Insufficient units");S.units-=cost;g.lv++;save();render();}
 function empireBuyShip(){const n=empireAssets().filter(a=>a.kind==="ship").length,cost=10000000*(n+1);if(busy||autoMode||!empireGuild()||empireGuild().lv<10+n*5||S.units<cost)return toast("Requirements not met");if(!confirm("Purchase carrier for "+fmt(cost)+" units?"))return;S.units-=cost;empireAssets().push({kind:"ship",name:"Carrier "+(n+2),lv:1,plots:Array(6).fill(null)});save();render();}
 function colonizePlanet(){if(busy||autoMode||!S.colonyCandidate)return;const n=empireAssets().filter(a=>a.kind==="planet").length,cost=5000000*(n+1);if(S.units<cost)return toast("Insufficient units");if(!confirm("Colonize "+S.colonyCandidate+" for "+fmt(cost)+" units?"))return;S.units-=cost;empireAssets().push({kind:"planet",name:S.colonyCandidate,lv:1,plots:Array(6).fill(null)});S.colonyCandidate=null;save();render();}
-function empireManage(i){const a=empireAssets()[i];if(!a)return;modal(`<h2>${esc(a.name)}</h2>${stat("Level",a.lv)}${stat("Building cap",a.lv+1)}<button class="full" onclick="empireUpgrade(${i})">UPGRADE ${a.kind.toUpperCase()} · ${fmt(a.lv*500000)} UNITS</button><button class="full" onclick="empireBulk(${i})">BULK UPGRADE ALL BUILDINGS</button><button class="full" onclick="bulkFinishMenu(${i})">BULK SPEED FINISH</button><div class="grid">${a.plots.map((b,j)=>`<div class="panel center" onclick="empirePlot(${i},${j})">${b?buildingArt(b.type):"+"}<p>${b?BUILDINGS[b.type][0]+" LV "+b.lv:"EMPTY PLOT"}</p>${b?constructionMeter(b):""}</div>`).join("")}</div>${claimButton()}`);}
+function planetName(i){const a=empireAssets()[i];if(busy||autoMode||!a||a.kind!=="planet"||a.named)return;const n=prompt("Permanent planet name (1–32 characters)",a.name)?.trim();if(!n||n.length>32||!confirm("Name this planet "+n+" permanently?"))return;a.name=n;a.named=true;save();empireManage(i);}
+function planetSaleValue(a){return Math.floor(a.plots.reduce((n,b)=>n+(b?BUILDINGS[b.type][2]*100*b.lv*(b.lv+1)/2:0),0)*.4);}
+function sellPlanet(i){const a=empireAssets()[i];if(busy||autoMode||!a||a.kind!=="planet")return;const units=planetSaleValue(a);if(!confirm("Permanently sell "+a.name+" and all buildings for 1 Void Token and "+fmt(units)+" Units? Money cap still applies."))return;income();empireAssets().splice(i,1);S.voidTokens=(S.voidTokens||0)+1;S.units+=units;enforceMoneyCap();save();claim();toast("Planet sold · +1 Void Token");}
+function voidFruitBoost(){return (S.voidFruit||[]).filter(p=>p.until>Date.now()).reduce((n,p)=>n+p.count,0);}
+function buyVoidFruit(n=1){if(busy||autoMode||S.level<4)return;if(n==="max")n=S.voidTokens||0;if(!Number.isSafeInteger(n)||n<1||n>(S.voidTokens||0))return toast("Insufficient Void Tokens");if(!confirm("Activate "+n+" Void Fruit for 10 minutes?"))return;S.voidTokens-=n;S.voidFruit=(S.voidFruit||[]).filter(p=>p.until>Date.now());S.voidFruit.push({count:n,until:Date.now()+600000});save();merchant();}
+function voidAscendEligible(f){return f&&f.id<28&&!f.void&&!f.leader&&f.tier===8&&f.lv===99&&!voidAway(f.uid);}
+function voidAscendMenu(){modal('<h2>VOID ASCENSION · 100 TOKENS</h2><p>Random Forgotten Void Common, level 1. Mega status retained. Equipment returned to inventory.</p><div class="grid">'+S.fates.filter(voidAscendEligible).map(f=>card("fates",f,1,false)+'<button onclick="voidAscend('+f.uid+')">ASCEND</button>').join("")+'</div>'+claimButton());}
+function voidAscend(id){const f=find("fates",id);if(busy||autoMode||!voidAscendEligible(f)||(S.voidTokens||0)<100)return toast("Requires 100 Void Tokens and ordinary Eternal LV99");if(!confirm("Transform this Fate permanently into a random Forgotten Void Common?"))return;S.voidTokens-=100;f.id=rand(28);f.tier=0;f.lv=1;f.void=true;f.gear=[];save();inspect("fates",id);}
+function voidMerchant(){return '<div class="panel"><h3>VOID TOKEN EXCHANGE</h3>'+stat("Void Tokens",fmt(S.voidTokens||0))+stat("Void Fruit active",voidFruitBoost())+stat("Forgotten Void discovery chance",(Math.min(1,.001*(1+voidFruitBoost()))*100).toFixed(3)+"%")+'<p>Void Fruit · +100% base discovery chance per fruit · 10 minutes · 1 Token each</p><button class="full" onclick="buyVoidFruit()">BUY VOID FRUIT</button><button class="full" onclick="buyVoidFruit(\'max\')">BUY MAX</button><button class="full" onclick="voidAscendMenu()">ASCEND ETERNAL FATE · 100 TOKENS</button></div>';}
+function empireManage(i){const a=empireAssets()[i];if(!a)return;modal(`<h2>${esc(a.name)}</h2>${stat("Level",a.lv)}${stat("Building cap",a.lv+1)}${a.kind==="planet"?`<button class="full" ${a.named?"disabled":""} onclick="planetName(${i})">${a.named?"NAME PERMANENT":"NAME PLANET"}</button><button class="full" onclick="sellPlanet(${i})">SELL PLANET · 1 VOID TOKEN + ${fmt(planetSaleValue(a))} U</button>`:""}<button class="full" onclick="empireUpgrade(${i})">UPGRADE ${a.kind.toUpperCase()} · ${fmt(a.lv*500000)} UNITS</button><button class="full" onclick="empireBulk(${i})">BULK UPGRADE ALL BUILDINGS</button><button class="full" onclick="bulkFinishMenu(${i})">BULK SPEED FINISH</button><div class="grid">${a.plots.map((b,j)=>`<div class="panel center" onclick="empirePlot(${i},${j})">${b?buildingArt(b.type):"+"}<p>${b?BUILDINGS[b.type][0]+" LV "+b.lv:"EMPTY PLOT"}</p>${b?constructionMeter(b):""}</div>`).join("")}</div>${claimButton()}`);}
 function empireUpgrade(i){const a=empireAssets()[i];if(!a||busy||autoMode||S.units<a.lv*500000)return toast("Insufficient units or busy");S.units-=a.lv*500000;a.lv++;a.plots.push(null,null);save();empireManage(i);}
 function empireBuildingCost(a,d,lv=1){return d[2]*lv*(a.kind==="planet"?100:1);}
 function empirePlot(i,j){const a=empireAssets()[i],b=a?.plots[j];if(!a)return;modal(`<h2>${esc(a.name)} · PLOT ${j+1}</h2>${b?buildingArt(b.type)+stat("Output",buildingEffect(BUILDINGS[b.type],b.lv*(a.kind==="planet"?100:1)))+constructionMeter(b)+`<button class="full" onclick="empireBulk(${i},${j})">UPGRADE UP TO 10 LEVELS · NEXT ${fmt(empireBuildingCost(a,BUILDINGS[b.type],b.lv))} U</button><button class="full" onclick="empireSkip(${i},${j})">FINISH WITH GEMS</button>`:BUILDINGS.map((d,k)=>`<button class="full" onclick="empireBuild(${i},${j},${k})">${d[0]} · ${fmt(empireBuildingCost(a,d))} UNITS · ${buildingEffect(d,a.kind==="planet"?100:1)}</button>`).join("")}<button class="full" onclick="empireManage(${i})">BACK</button>`);}
@@ -1336,7 +1346,7 @@ function threat(){
 }
 function voidWorlds(){return S.voidWorlds||(S.voidWorlds=[]);}
 function voidAway(id){return (S.voidWorlds||[]).some(w=>w.fate===id);}
-function voidDiscover(){if(Math.random()>=.001)return "";const superWorld=Math.random()<.1;voidWorlds().push({id:++uid,superWorld,hp:100,loot:[],ash:0});return superWorld?"FORGOTTEN VOID SUPER PLANET DISCOVERED":"FORGOTTEN VOID PLANET DISCOVERED";}
+function voidDiscover(){if(Math.random()>=Math.min(1,.001*(1+voidFruitBoost())))return "";const superWorld=Math.random()<.1;voidWorlds().push({id:++uid,superWorld,hp:100,loot:[],ash:0});return superWorld?"FORGOTTEN VOID SUPER PLANET DISCOVERED":"FORGOTTEN VOID PLANET DISCOVERED";}
 function voidPanel(){return '<div id="voidWorldPanel">'+voidWorlds().map(w=>`<div class="panel"><h3>FORGOTTEN VOID ${w.superWorld?"SUPER ":""}PLANET</h3>${w.fate?'<p>'+esc(FATES[find("fates",w.fate)?.id||0][1])+' · HP '+w.hp.toFixed(1)+'% · '+w.loot.length+' discoveries · '+fmt(w.ash)+' Soul Ash</p><progress max="100" value="'+w.hp+'"></progress><button class="full" onclick="voidReturn('+w.id+')">RETURN NOW</button><button class="full" onclick="voidSettings('+w.id+')">AUTO RETURN SETTINGS</button>':'<button class="full" onclick="voidPick('+w.id+')">EXPLORE · ETERNAL LV 99 REQUIRED</button>'}</div>`).join("")+'</div>';}
 function voidPick(id){if(busy||autoMode)return;modal('<h2>CHOOSE EXPLORER</h2><p>Permanent death possible. Equipment quality determines survival. Explorer and equipment are locked until return.</p><div class="grid">'+S.fates.filter(f=>f.tier===8&&f.lv===99&&!voidAway(f.uid)).map(f=>card("fates",f,1,false)+'<button onclick="voidSend('+id+','+f.uid+')">SEND</button>').join("")+'</div>'+claimButton());}
 function voidSend(id,fid){const w=voidWorlds().find(w=>w.id===id),f=find("fates",fid);if(busy||autoMode||!w||w.fate||!f||f.tier!==8||f.lv!==99||voidAway(fid))return;if(!confirm("Risk permanent loss of this Fate?"))return;w.fate=fid;w.last=Date.now();w.limit=0;w.floor=0;w.gearScore=f.gear.reduce((n,id)=>{const it=find("items",id);return n+(it?Math.pow(1.65,it.tier-8)*(it.lv/99)*(it.void?10:1)*(1+it.runes.length*.15):0)},0);S.team=S.team.filter(x=>x!==fid);if(S.leaderUid===fid)S.leaderUid=null;save();closeModal();render();}
@@ -1408,7 +1418,7 @@ function potionPrice(i){const discount=[0,10,20,30,40,50][(Math.floor(Date.now()
 function merchant(){
  if(S.level<4){$("app").innerHTML=locked(4,"MERCHANT");return}
  S.purchased=S.purchased||[];
- $("app").innerHTML=`<h2>MERCHANT</h2><p>Stock and deals rotate every three minutes.</p><div id="merchantClock"></div><h3>RARE EQUIPMENT & RUNES</h3>
+ $("app").innerHTML=`<h2>MERCHANT</h2>${voidMerchant()}<p>Stock and deals rotate every three minutes.</p><div id="merchantClock"></div><h3>RARE EQUIPMENT & RUNES</h3>
  ${merchantStock().map((f,i)=>`<div class="panel row"><div style="width:85px">${card(f.type,{...f,lv:1,runes:[]},1,false)}</div><div style="flex:1"><h3>${(f.type==="items"?ITEMS:RUNES)[f.id][1]}</h3><p>${f.discount?f.discount+"% OFF · ":""}${fmt(f.base)} base</p><button class="full" ${S.purchased.includes(f.key)?"disabled":""} onclick="buyItem(${i},'${f.key}')">${fmt(f.cost)} UNITS</button><button class="full" ${S.purchased.includes(f.key)||S.gems<f.gemCost?"disabled":""} onclick="buyItem(${i},'${f.key}','gems')">◈ ${fmt(f.gemCost)} GEMS</button></div></div>`).join("")}
  <h3>STACKABLE POTIONS</h3><p>Each purchase activates immediately for 10 minutes. Bonuses stack additively with independent timers.</p><div id="activePotions"></div>
  ${POTIONS.map((p,i)=>({p,i})).sort((a,b)=>Number(a.p[1]==="bounty")-Number(b.p[1]==="bounty")).map(({p,i})=>{if(p[1]==="xp"&&S.level>1000)return '<div class="panel"><h3>Ascension Elixir · LOCKED</h3><p>Unavailable above account level 1000. Existing XP potion bonuses are disabled.</p></div>';const d=potionPrice(i);return `<div class="panel"><h3>◈ ${p[0]}</h3><p>+${p[2]}% ${p[1]==="bounty"?"Units from successful expeditions and discoveries (including Dark Galaxy)":p[1]==="xp"?"account XP from all activities":p[1]} · 10 minutes · ${d.discount}% OFF</p><button class="full" onclick="buyPotion(${i},${d.cost})">${fmt(d.cost)} UNITS · BUY & ACTIVATE</button><div class="grid">${[10,100].map(n=>`<button ${S.units<d.cost*n?"disabled":""} onclick="buyPotion(${i},${d.cost},${n})">BUY ×${n} · ${fmt(d.cost*n)} U</button>`).join("")}</div><div class="row"><input type="number" min="1" step="1" value="10" id="potionQty${i}" aria-label="Potion quantity"><button onclick="buyPotion(${i},${d.cost},Number($(\'potionQty${i}\').value))">BUY CUSTOM</button></div><button class="full" ${S.units<d.cost?"disabled":""} onclick="buyPotion(${i},${d.cost},\'max\')">BUY MAX · ${fmt(Math.floor(S.units/d.cost))} AVAILABLE</button></div>`}).join("")}`;refreshBoostUI();
