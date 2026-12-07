@@ -445,11 +445,22 @@ function bonus(type){
   return n+BUILDINGS[b.type][3]*b.lv;
  },0);
 }
+const POTIONS=[["Astral Fortune","luck",100,50000],["Void Discovery","drop",100,35000],["Golden Harvest","funds",50,40000],["Reactor Surge","income",100,30000],["War Elixir","atk",30,45000],["Iron Elixir","def",30,45000],["Vital Elixir","hp",30,45000],["Saint Elixir","heal",30,35000]];
+function potionBoost(k,at=Date.now()){return (S.potions||[]).reduce((n,p)=>n+(p.until>at&&p.start<=at&&POTIONS[p.id]?.[1]===k?POTIONS[p.id][2]:0),0)}
+function boostedFunds(n){return Math.floor(n*(1+potionBoost("funds")/100))}
+function luckFactor(){return Math.min(1000000,1+bonus("luck")*.15+potionBoost("luck")/100)}
+function packOdds(superPack=false){
+ const m=luckFactor(),u=[1e-7*m,1e-11*m,1e-18*m],rest=1-u.reduce((a,b)=>a+b,0);
+ const w=superPack?[0,0,42,30,17,11]:[54,26,12,5,2,1];
+ const adjusted=w.map((v,i)=>v*(i>=3?m:1)),sum=adjusted.reduce((a,b)=>a+b,0);
+ return adjusted.map(v=>v/sum*rest).concat(u);
+}
+function oddsPanel(){const fmtP=x=>x===0?"0%":(x*100<.0001?(x*100).toExponential(6): (x*100).toFixed(4))+"%";const a=packOdds(),b=packOdds(true);return '<div class="panel"><h3>LIVE PACK ODDS · PER CARD</h3>'+stat("Observatory luck",bonus("luck"))+stat("Potion luck","+"+potionBoost("luck")+"%")+stat("Rare-tier weight multiplier","×"+luckFactor().toFixed(2))+'<small>RARITY · STANDARD / SUPER</small>'+RARITIES.map((v,i)=>stat(v,fmtP(a[i])+" / "+fmtP(b[i]))).join("")+stat("Exploration pack discovery",Math.min(100,1+potionBoost("drop")/100)+"%")+'</div>'}
 function income(){
  const now=Date.now();
  const seconds=Math.min(86400,Math.floor((now-S.lastIncome)/1000));
  if(seconds>0){
-  S.units+=bonus("income")*seconds/60;
+  let total=seconds;for(const p of S.potions||[]){if(POTIONS[p.id]?.[1]!=="income")continue;const overlap=Math.max(0,Math.min(S.lastIncome+seconds*1000,p.until)-Math.max(S.lastIncome,p.start))/1000;total+=overlap*POTIONS[p.id][2]/100;}S.units+=bonus("income")*total/60;
   S.lastIncome+=seconds*1000;
  }
 }
@@ -615,17 +626,17 @@ function ultraRoll(){
  const buf=new Uint32Array(2);let n;
  do{crypto.getRandomValues(buf);n=(BigInt(buf[0])<<32n)|BigInt(buf[1]);}while(n>=limit);
  n%=range;
- if(n<1n)return 8;
- if(n<10000000n+1n)return 7;
- if(n<100000000000n+10000000n+1n)return 6;
+ const m=luckFactor(),e=BigInt(Math.floor(m)),i=BigInt(Math.floor(10000000*m)),c=BigInt(Math.floor(100000000000*m));
+ if(n<e)return 8;
+ if(n<e+i)return 7;
+ if(n<e+i+c)return 6;
  return -1;
 }
 function rollTier(superPack=false){
  const ultra=ultraRoll();if(ultra>=0)return ultra;
  const weights=superPack?[0,0,42,30,17,11]:[54,26,12,5,2,1];
- let r=Math.max(0,Math.random()*100-bonus("luck")*.15);
- for(let i=weights.length-1;i>=0;i--){if(r<weights[i])return i;r-=weights[i];}
- return superPack?2:0;
+ const w=weights.map((v,i)=>v*(i>=3?luckFactor():1));let r=Math.random()*w.reduce((a,b)=>a+b,0);
+ for(let i=0;i<w.length;i++){if(r<w[i])return i;r-=w[i];}return 5;
 }
 function draw(type,superPack=false){
  const tier=rollTier(superPack);
@@ -639,9 +650,9 @@ function draw(type,superPack=false){
  return newObject(id,tier,1);
 }
 function packs(){
- $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2>
+ $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2><div id="liveOdds">${oddsPanel()}</div>
  <div class="panel center"><div class="pack">PACK</div>
- <h3>STANDARD PACK</h3><p>Three Fates per pack · ${S.packs} free packs</p><small>Celestial 0.00001% · Infinite 0.000000001% · Eternal 0.0000000000000001% per draw</small>
+ <h3>STANDARD PACK</h3><p>Three Fates per pack · ${S.packs} free packs</p>
  <button class="full" onclick="openPacks('fates',1,false)">OPEN 1 · ${S.packs?"FREE":"300 UNITS"}</button>
  <button class="full" ${S.level<3?"disabled":""} onclick="openPacks('fates',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · 2,400 UNITS"}</button></div>
  <div class="panel center"><div class="pack" style="border-color:#9b91b4">✦</div>
@@ -882,6 +893,7 @@ function stats(f,enemy=false){
    }
   }
  }
+ if(!enemy)Object.keys(s).forEach(k=>s[k]*=1+potionBoost(k)/100);
  Object.keys(s).forEach(k=>s[k]=Math.round(s[k]));
  return s;
 }
@@ -1014,6 +1026,7 @@ function finishBattle(mode,won,meta){
   }
   gainXP(won?60:15);
  }else description="Friendly battle · ELO unchanged";
+ if(mode!=="explore")reward=boostedFunds(reward);
  S.units+=reward;save();header();sound(won?"win":"lose");
  busy=false;battleState=null;
  $("battleResult").innerHTML=`<div class="panel center">
@@ -1102,7 +1115,7 @@ function explore(){
  <button class="full" onclick="expedition()">BEGIN EXPEDITION</button></div>
  <div class="panel"><h3>DISCOVERIES</h3>${S.discoveries.slice(0,20).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`;
 }
-function explorationUnits(){return Math.floor(2500+S.explored*500+threat().lv*500);}
+function explorationUnits(){return boostedFunds(2500+S.explored*500+threat().lv*500);}
 function nextExpedition(){if(busy)return;closeModal();page="explore";window.scrollTo(0,0);expedition();}
 async function expedition(){
  if(busy||S.level<7)return;
@@ -1123,7 +1136,7 @@ function exploreReward(name){
  S.explored++;
  const t=threat();
  let text;
- if(Math.random()<.01){S.packs++;text="Discovered a sealed Fate pack"}
+ if(Math.random()<Math.min(1,.01*(1+potionBoost("drop")/100))){S.packs++;text="Discovered a sealed Fate pack"}
  else if(Math.random()<.45){
   const f=newObject(rand(RUNES.length),t.tier,1);
   S.runes.push(f);text="Discovered "+RUNES[f.id][0]+f.lv;
@@ -1136,30 +1149,31 @@ function exploreReward(name){
  save();return text;
 }
 function merchantStock(){
- const epoch=Math.floor(Date.now()/180000);
- return Array.from({length:5},(_,i)=>{
-  const id=(epoch+i*3)%ITEMS.length;
-  const tier=(epoch+i)%4;
-  return {id,tier,cost:250*Math.pow(2,tier),key:epoch+"-"+i};
+ const epoch=Math.floor(Date.now()/180000),tiers=[3,4,5,6,7,8],prices=[250,500,1000,2500,7500,25000,1000000,100000000,10000000000];
+ return Array.from({length:6},(_,i)=>{
+ const tier=tiers[i],type=(epoch+i)%2?"items":"runes",id=(epoch+i*3)%(type==="items"?ITEMS.length:RUNES.length),discount=[0,10,20,30,40,50][(epoch+i*5)%6],base=prices[tier];
+ return {id,tier,type,discount,base,cost:Math.ceil(base*(100-discount)/100),key:epoch+"-"+i};
  });
 }
+function potionPrice(i){const discount=[0,10,20,30,40,50][(Math.floor(Date.now()/180000)+i)%6];return {discount,cost:Math.ceil(POTIONS[i][3]*(100-discount)/100)}}
 function merchant(){
  if(S.level<4){$("app").innerHTML=locked(4,"MERCHANT");return}
  S.purchased=S.purchased||[];
- $("app").innerHTML=`<h2>MERCHANT</h2><p>Stock rotates every three minutes. Runes cannot be purchased.</p>
- ${merchantStock().map((f,i)=>`<div class="panel row">
- <div style="width:70px">${card("items",{...f,lv:1,runes:[]},1,false)}</div>
- <div style="flex:1"><h3>${ITEMS[f.id][1]}</h3><p>${ITEMS[f.id][4]}</p>
- <button class="full" ${S.purchased.includes(f.key)?"disabled":""} onclick="buyItem(${i})">${fmt(f.cost)} UNITS</button></div></div>`).join("")}`;
+ $("app").innerHTML=`<h2>MERCHANT</h2><p>Stock and deals rotate every three minutes.</p><div id="merchantClock"></div><h3>RARE EQUIPMENT & RUNES</h3>
+ ${merchantStock().map((f,i)=>`<div class="panel row"><div style="width:85px">${card(f.type,{...f,lv:1,runes:[]},1,false)}</div><div style="flex:1"><h3>${(f.type==="items"?ITEMS:RUNES)[f.id][1]}</h3><p>${f.discount?f.discount+"% OFF · ":""}${fmt(f.base)} base</p><button class="full" ${S.purchased.includes(f.key)?"disabled":""} onclick="buyItem(${i},'${f.key}')">${fmt(f.cost)} UNITS</button></div></div>`).join("")}
+ <h3>STACKABLE POTIONS</h3><p>Each purchase activates immediately for 10 minutes. Bonuses stack additively with independent timers.</p><div id="activePotions"></div>
+ ${POTIONS.map((p,i)=>{const d=potionPrice(i);return `<div class="panel"><h3>◈ ${p[0]}</h3><p>+${p[2]}% ${p[1]} · 10 minutes · ${d.discount}% OFF</p><button class="full" onclick="buyPotion(${i},${d.cost})">${fmt(d.cost)} UNITS · BUY & ACTIVATE</button></div>`}).join("")}`;refreshBoostUI();
 }
-function buyItem(i){
- const f=merchantStock()[i];
- if(!f||S.purchased.includes(f.key))return;
+function buyItem(i,key){
+ if(busy)return;const f=merchantStock()[i];if(!f||f.key!==key){merchant();return toast("Stock rotated");}
+ if(S.purchased.includes(f.key))return;
  if(S.units<f.cost)return toast("Insufficient units");
- S.units-=f.cost;S.items.push(newObject(f.id,f.tier));
- S.purchased.push(f.key);S.purchased=S.purchased.slice(-100);
- sound("upgrade");render();
+ S.units-=f.cost;S[f.type].push(newObject(f.id,f.tier));
+ S.purchased.push(f.key);S.purchased=S.purchased.slice(-100);sound("upgrade");render();
 }
+function buyPotion(i,price){if(busy||S.level<4||!POTIONS[i])return;const d=potionPrice(i);if(d.cost!==price){merchant();return toast("Deal rotated");}if(S.units<price)return toast("Insufficient units");income();S.units-=price;const now=Date.now();S.potions=(S.potions||[]).filter(p=>p.until>now);S.potions.push({id:i,start:now,until:now+600000});save();sound("upgrade");render();}
+function refreshBoostUI(){const now=Date.now(),el=$("activePotions");if(el)el.innerHTML=POTIONS.map((p,i)=>{const active=(S.potions||[]).filter(x=>x.id===i&&x.until>now);return active.length?stat(p[0],"+"+active.length*p[2]+"% · "+active.map(x=>Math.ceil((x.until-now)/1000)+"s").join(", ")):""}).join("")||"<p>No active potions.</p>";const clock=$("merchantClock");if(clock)clock.textContent="Next rotation: "+Math.ceil((180000-now%180000)/1000)+"s";const odds=$("liveOdds");if(odds)odds.innerHTML=oddsPanel();}
+setInterval(refreshBoostUI,1000);
 const NETWORK_TABS=[
  ["friends","FRIENDS",8],["public","CHAT",9],
  ["private","PRIVATE",11],["rankings","RANKINGS",12],
