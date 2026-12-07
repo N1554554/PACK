@@ -511,7 +511,7 @@ function gainXP(n){
  S.xp+=Math.floor(base+boosted*boost);
  while(S.xp>=xpNeed()){
   S.xp-=xpNeed();S.level++;queueGems(3);
-  S.notices.push("Account level "+S.level+" · +3 unclaimed gems");
+  S.notices.push("Account level "+S.level);
   if(S.level<=32)S.notices.push("Battle speed ×"+S.level);
   UNLOCKS.filter(u=>u[0]===S.level)
    .forEach(u=>S.notices.push(u[1]+" unlocked"));
@@ -692,7 +692,7 @@ function home(){
  ${stat("Victories",S.wins)}${stat("Defeats",S.losses)}
  <button class="full" onclick="go('battle')">ENTER BATTLE</button></div>
  ${S.notices.length?`<div class="panel"><h3>NEW UNLOCKS</h3>
- ${S.notices.map(n=>`<p>✦ ${esc(n)}</p>`).join("")}
+ ${S.notices.map(n=>`<p>✦ ${esc(n.replace(/ · \+\d+ unclaimed gems/gi,""))}</p>`).join("")}
  <button class="full" onclick="S.notices=[];render()">CLAIM</button></div>`:""}
  <div class="panel center"><h2>DAILY ORBIT</h2>
  <p>${S.level>=1000?"Ascended Orbit · 100 Gems per spin · Dark Packs, Gems, Soul Ash, Star Nectar and Atriums":"Spin for units, packs and gems."}</p>
