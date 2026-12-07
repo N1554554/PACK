@@ -237,7 +237,7 @@ const RANKS=[
  ["Iron",0],["Bronze",500],["Silver",800],
  ["Gold",1100],["Platinum",1400],["Diamond",1700],
  ["Ascendant",2000],["Immortal",2400],["Divine",2800],
- ["Eternal",3200],["Pandemonium",3800],["Galactic Copper",4500],["Galactic Bronze",5200],["Galactic Silver",6000],["Galactic Gold",7000],["Galactic Platinum",8200],["Galactic Diamond",9600],["Galactic Ascendant",11200],["Galactic Immortal",13200],["Galactic Divine",15600],["Galactic Eternal",18500],["Galactic Pandemonium",22000]
+ ["Eternal",3200],["Pandemonium",3800],["Galactic Copper",4500],["Galactic Bronze",5200],["Galactic Silver",6000],["Galactic Gold",7000],["Galactic Platinum",8200],["Galactic Diamond",9600],["Galactic Ascendant",11200],["Galactic Immortal",13200],["Galactic Divine",15600],["Galactic Eternal",18500],["Galactic Pandemonium",22000],["Nebulous Copper",25000],["Nebulous Bronze",28000],["Nebulous Silver",31000],["Nebulous Gold",34000],["Nebulous Platinum",37000],["Nebulous Diamond",40000],["Nebulous Ascendant",43000],["Nebulous Immortal",46000],["Nebulous Divine",49000],["Nebulous Eternal",52000],["Nebulous Pandemonium",55000]
 ];
 
 const FATES=[
@@ -306,7 +306,11 @@ const FATES=[
 ["GoofEt","Goddess of Eternity",2,8],
 ["ThLaHo","The Last Horror",3,8],
 ["ThAb","The Absolute",0,8]
-];
+,
+["NeBl","Nebulous Blade",0,0],
+["NeSe","Nebulous Sentinel",1,0],
+["NeOr","Nebulous Oracle",2,0],
+["NeLe","Nebulous Leviathan",3,0]];
 
 const ITEMS=[
  ["VoSw","Void Sword",0,"Equipment","Adds flat Attack to a Damage Fate, increasing the damage of its normal strikes before enemy Defense is applied. Best for offensive builds.", "atk",12],
@@ -468,6 +472,7 @@ function claimButton(){
 function stat(a,b){
  return `<div class="stat"><span>${a}</span><b>${b}</b></div>`;
 }
+function rankEmblem(elo){const i=Math.max(0,RANKS.findIndex(r=>r[0]===rank(elo))),g=i<11?0:i<22?1:2,k=i%11;return `<span title="${rank(elo)}" style="display:inline-block;color:${["#c5b5a0","#a6caff","#e2a4ff"][g]};font-size:20px;text-shadow:0 0 ${g*4}px currentColor">${["◇","◈","⬡"][g]}${["Ⅰ","Ⅱ","Ⅲ","Ⅳ","Ⅴ","Ⅵ","Ⅶ","Ⅷ","Ⅸ","Ⅹ","Ⅺ"][k]}</span>`;}
 function rank(elo=S.elo){
  return RANKS.filter(r=>elo>=r[1]).slice(-1)[0][0];
 }
@@ -609,6 +614,7 @@ function definition(type,f){
  return (type==="fates"?FATES:type==="items"?ITEMS:RUNES)[f.id];
 }
 function rarity(type,f){
+ if(type==="fates"&&f.id>=65)return (f.mega?"Mega ":"")+"Nebulous "+RARITIES[f.tier];
  if(type==="fates"&&f.void)return (f.mega?"Mega Void Eternal ":"Forgotten Void ")+RARITIES[f.tier];
  if(type==="fates"&&f.id>=28)return (f.mega?"Mega ":"")+"Dark "+RARITIES[f.tier];
  return (f.void?"Forgotten Void ":"")+(f.mega?"Mega ":"")+(type==="fates"&&FATES[f.id][2]===3?CREATURE_RARITIES:RARITIES)[f.tier];
@@ -635,7 +641,7 @@ function card(type,f,count=1,click=true){
  }).join(" "):type==="items"?"◇".repeat(f.runes.length):"";
  return `<div class="card ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
- ${type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
+ ${type==="fates"&&f.id>=28&&f.id<65?darkPortrait(f.id):portrait(role,type)}
  ${f.tier>=6?`<div class="ultra-sigil" aria-hidden="true">${["✧","∞","✦"][f.tier-6]||"✦"}</div>`:""}
  ${click?`<button class="heart ${f.fav?"on":""}" onclick="event.stopPropagation();favorite('${type}',${f.uid})">${f.fav?"♥":"♡"}</button>`:""}
  ${count>1?`<div class="count">×${count}</div>`:""}
@@ -653,7 +659,7 @@ function favorite(type,id){
 function home(){
  $("app").innerHTML=`
  ${updatePanel()}<div class="panel center"><small>INTERSTELLAR COMMAND</small>
- <h2>${playerRank().toUpperCase()}</h2>
+ <h2>${rankEmblem(S.elo)} ${playerRank().toUpperCase()}</h2>
  <p>${S.placements<5?S.placements+"/5 placement battles":S.elo+" ELO"}</p>
  ${stat("Victories",S.wins)}${stat("Defeats",S.losses)}
  <button class="full" onclick="go('battle')">ENTER BATTLE</button></div>
@@ -1028,9 +1034,9 @@ function unsocket(id,r){
 function itemPower(f){return Math.round((f.void?1000:1)*ITEMS[f.id][6]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
 function runePower(f){return f.void?Math.round(5000*Math.pow(2,f.tier)*(1+(f.lv-1)*.12)):Math.round(RUNES[f.id][3]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12));}
 function socketedItemPower(it){return Math.round(itemPower(it)*(1+(it.runes||[]).reduce((n,id)=>{const r=find("runes",id);return n+(r?.void?runePower(r)/100:0)},0)));}
-function stats(f,enemy=false){
+function stats(f,enemy=false,raw=false){
  const role=FATES[f.id][2];
- const mult=(f.void?1000:1)*(f.id>=28?1000:1)*(f.leader?3:1)*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(role===3?25:5):1)*(f.boss?f.boss:1);
+ const mult=(f.void?1000:1)*(f.id>=65?100000: f.id>=28?1000:1)*(f.leader?3:1)*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(role===3?25:5):1)*(f.boss?f.boss:1);
  const base=[
  {hp:120,atk:30,def:5,heal:0},
  {hp:220,atk:16,def:15,heal:0},
@@ -1040,18 +1046,18 @@ function stats(f,enemy=false){
  const s={};
  Object.keys(base).forEach(k=>s[k]=Math.round(base[k]*mult));
  if(!enemy){
-  if(f.id<28){s.atk*=1+bonus(role===3?"creature":"damage")*(role===0||role===3?1:0)/100;
+  if(!raw&&f.id<28){s.atk*=1+bonus(role===3?"creature":"damage")*(role===0||role===3?1:0)/100;
   if(role===1)s.def*=1+bonus("tank")/100;
   if(role===2)s.heal*=1+bonus("support")/100;}
   for(const id of f.gear||[]){
-   const it=find("items",id);if(!it)continue;
+   const it=find("items",id);if(!it||f.id>=28&&!it.void)continue;
    s[ITEMS[it.id][5]]+=socketedItemPower(it);
    for(const rid of it.runes){
     const r=find("runes",rid);if(r&&!r.void)s[RUNES[r.id][2]]+=runePower(r);
    }
   }
  }
- if(!enemy)Object.keys(s).forEach(k=>s[k]*=1+potionBoost(k)/100);
+ if(!enemy&&!raw)Object.keys(s).forEach(k=>s[k]*=1+potionBoost(k)/100);
  Object.keys(s).forEach(k=>s[k]=Math.round(s[k]));
  return s;
 }
@@ -1100,16 +1106,19 @@ function galacticTeam(elo){
  });
  return {team,carrier,boost,merchant,scale};
 }
+function nebulousTeam(depth){return Array.from({length:3},(_,i)=>{const neb=i===0||Math.random()<.35+depth*.045;const f={id:neb?65+i:28+Math.min(8,Math.floor(depth*.8))*4+i,tier:Math.min(8,Math.floor(depth*.8)),lv:Math.min(99,20+depth*8),mega:depth>=7&&i===0,gear:[]};const v=stats(f,true);for(const k of Object.keys(v))v[k]=Math.round(v[k]*Math.pow(2,depth));f.galacticStats=v;return f;});}
+function nebulousExpedition(){if(busy||S.level<1000)return;page="explore";const depth=Math.min(10,Math.floor((S.nebulousWins||0)/10));startBattle("nebula",nebulousTeam(depth),{name:"NEBULOUS EXPEDITION",nebulous:true});}
 function rankedBattle(){
  if(busy)return;
  const elo=S.placements<5?600+rand(850):Math.max(0,S.elo+rand(301)-150);
+ if(S.placements>=5&&S.elo>=25000){const depth=Math.min(10,Math.floor((S.elo-25000)/3000));return startBattle("ranked",nebulousTeam(depth),{elo,name:rank(S.elo),nebulous:true});}
  if(S.placements>=5&&Math.max(S.elo,elo)>=4500){const g=galacticTeam(Math.max(4500,S.elo,elo));return startBattle("ranked",g.team,{elo,name:rank(Math.max(4500,S.elo,elo))+" · GALACTIC COMMANDER",galactic:g});}
  const lv=Math.max(1,Math.floor(elo/500));
  const tier=clamp(Math.floor((elo-800)/450),0,8);
  startBattle("ranked",enemyTeam(lv,tier),{elo,name:"AI COMMANDER"});
 }
-function makeFighter(f,enemy,index){
- const s=stats(f,enemy);
+function makeFighter(f,enemy,index,raw=false){
+ const s=stats(f,enemy,raw);
  if(enemy&&f.galacticStats)Object.assign(s,f.galacticStats);
  if(enemy&&f.snapshot&&["hp","atk","def","heal"].every(k=>Number.isFinite(f.snapshot[k])&&f.snapshot[k]>=0&&f.snapshot[k]<=100000000)&&f.snapshot.hp>0)Object.assign(s,f.snapshot);
  return {...s,max:s.hp,id:f.id,tier:f.tier,lv:f.lv,
@@ -1141,8 +1150,8 @@ async function startBattle(mode,enemies,meta={}){
  const team=[...S.team,...(S.level>=500&&S.leaderUid?[S.leaderUid]:[])].map(id=>find("fates",id)).filter(f=>f&&!voidAway(f.uid));
  if(!team.length)return toast("Deploy Fates first");
  busy=true;closeModal();
- const A=team.map((f,i)=>makeFighter(f,false,i));
- const B=enemies.map((f,i)=>makeFighter(f,true,i));
+ const A=team.map((f,i)=>makeFighter(f,false,i,!!meta.nebulous));
+ const B=enemies.map((f,i)=>makeFighter(f,true,i,!!meta.nebulous));
  for(const side of [A,B])if(side.some(f=>f.id===64))for(const f of side){const m=f.id>=28?3:2;for(const k of ["hp","max","atk","def","heal"])f[k]*=m;}
  battleState={A,B,mode};
  $("app").innerHTML=`<h2>${esc(meta.name||mode.toUpperCase())}</h2>
@@ -1163,7 +1172,7 @@ async function startBattle(mode,enemies,meta={}){
     const n=Math.max(0,Math.min(target.max*(f.id>=28?1.5:1)-target.hp,f.heal));
     target.hp+=n;updateFighter(target);effect(target,n,true);sound("heal");
    }else{
-    const pool=alive(other),target=pool.find(x=>x.role===1)||pick(pool);
+    const pool=alive(other).filter(x=>x.id<65||f.id>=28);if(!pool.length)continue;const target=pool.find(x=>x.role===1)||pick(pool);
     let n=Math.max(1,Math.round(f.atk*(.85+Math.random()*.3)*100/(100+target.def*(f.id>=28&&f.role===0?.5:1))));const guard=pool.find(x=>x!==target&&x.id>=28&&x.role===1);if(guard){const share=Math.floor(n*.25);guard.hp=Math.max(0,guard.hp-share);n-=share;updateFighter(guard);effect(guard,share);if(speed<=8)sound("guard");}
     target.hp=Math.max(0,target.hp-n);
     updateFighter(target);effect(target,n);
@@ -1183,7 +1192,7 @@ function finishBattle(mode,won,meta){
  if(mode==="ranked"){
   if(won)S.wins++;else S.losses++;
   const expected=1/(1+Math.pow(10,(meta.elo-S.elo)/400));
-  const change=Math.round((S.placements<5?100:32)*((won?1:0)-expected));
+  const change=meta.nebulous?(won?5:-100):Math.round((S.placements<5?100:32)*((won?1:0)-expected));
   S.elo=Math.max(0,S.elo+change);S.placements++;
   reward=meta.galactic&&won?Math.floor(100000*meta.galactic.scale):won?220:65;
   gainXP(meta.galactic&&won?Math.floor(500*meta.galactic.scale):won?65:25);
@@ -1194,6 +1203,7 @@ function finishBattle(mode,won,meta){
   else {reward=Math.floor(boostedFunds(10000+S.explored*5000+threat().lv*2500)*.1);description="Expedition failed · salvage recovered.";}
   gainXP(won?70:15);
  }else if(mode==="dark"){if(won){S.darkWins=(S.darkWins||0)+1;const ash=Math.floor((meta.boss?500:100)*(1+potionBoost("ash")/100));S.soulAsh=(S.soulAsh||0)+ash;reward=bountyFunds((meta.boss?2500000:500000)+S.darkWins*50000);const loot=newObject(rand(10),Math.min(8,5+Math.floor(S.darkWins/10)));S.items.push(loot);description="+"+ash+" Soul Ash · "+rarity("items",loot)+" "+ITEMS[loot.id][1];if(Math.random()<.005){S.darkPacks=(S.darkPacks||0)+1;description+=" · DARK GALAXY PACK DISCOVERED";}gainXP(meta.boss?1500:400);}else{description="Dark expedition failed";gainXP(30);}
+ }else if(mode==="nebula"){if(won){S.nebulousWins=(S.nebulousWins||0)+1;const nectar=100+Math.floor(S.nebulousWins/10)*50;S.starNectar=(S.starNectar||0)+nectar;description="+"+nectar+" Star Nectar";if(Math.random()<.05){S.fates.push(newObject(65+rand(4),0));description+=" · NEBULOUS FATE DISCOVERED";}}else description="Nebulous expedition failed";gainXP(won?2000:50);
  }else if(mode==="raid"){
   const c=S.opponents.find(o=>o.id===meta.id);
   if(won&&c){
@@ -1215,9 +1225,9 @@ function finishBattle(mode,won,meta){
  <h2>${won?"VICTORY":"DEFEAT"}</h2><p>${esc(description)}</p>
  <h3>+${fmt(reward)} UNITS</h3>
  ${mode==="ranked"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextRankedMatch()">NEXT MATCH →</button>`:""}
- ${mode==="dark"?`<button class="full" onclick="darkExpedition()">NEXT DARK EXPEDITION →</button>`:""}
+ ${mode==="nebula"?`<button class="full" onclick="nebulousExpedition()">NEXT NEBULOUS EXPEDITION</button>`:""}${mode==="dark"?`<button class="full" onclick="darkExpedition()">NEXT DARK EXPEDITION →</button>`:""}
  ${mode==="explore"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextExpedition()">${won?"NEXT EXPEDITION":"RETRY EXPEDITION"} →</button>`:""}
- <button class="full" onclick="go('${(mode==="explore"||mode==="dark")?"explore":mode==="ranked"?"battle":"network"}')">CLAIM</button></div>`;
+ <button class="full" onclick="go('${(mode==="explore"||mode==="dark"||mode==="nebula")?"explore":mode==="ranked"?"battle":"network"}')">CLAIM</button></div>`;
  autoNext(mode);
 }
 function buildingEffect(d,lv=1){const n=d[3]*lv;return d[4]==="capacity"?"+"+fmt(n)+" Units capacity":d[4]==="income"?fmt(n)+" units/min":d[4]==="luck"?"+"+n+" luck points (+"+(n*15)+"% luck multiplier contribution)": "+"+n+"% "+({damage:"Damage attack",tank:"Tank defense",support:"Support healing",creature:"Creature attack",discount:"upgrade discount",xp:"XP",sale:"sale value"}[d[4]]||d[4]);}
@@ -1358,7 +1368,7 @@ setInterval(voidTick,1000);
 function explore(){
  if(S.level<7){$("app").innerHTML=locked(7,"EXPLORATION");return}
  const t=threat();
- $("app").innerHTML=`<h2>EXPLORE</h2>${voidPanel()}${S.colonyCandidate?`<div class="panel"><h3>COLONIZABLE PLANET</h3><p>${esc(S.colonyCandidate)}</p><button class="full" onclick="colonizePlanet()">COLONIZE · ${fmt(5000000*(1+empireAssets().filter(a=>a.kind==="planet").length))} UNITS</button></div>`:""}${empireAssets().filter(a=>a.kind==="planet").map(a=>`<button class="full" onclick="empireManage(${empireAssets().indexOf(a)})">MANAGE ${esc(a.name)}</button>`).join("")}<div class="panel center"><h3>DARK GALAXY</h3><p>Extreme threat · Soul Ash · Mega bosses</p>${stat("Victories",S.darkWins||0)}<button class="full" ${S.level<50?"disabled":""} onclick="darkExpedition()">${S.level<50?"UNLOCKS LV 50":"ENTER DARK GALAXY"}</button><button class="full" ${S.level<50?"disabled":""} onclick="beginAuto(\'dark\')">AUTO DARK EXPEDITION</button></div><div class="panel center">
+ $("app").innerHTML=`<h2>EXPLORE</h2><div class="panel"><h3>NEBULOUS EXPEDITIONS</h3>${stat("Star Nectar",fmt(S.starNectar||0))}${stat("Victories",S.nebulousWins||0)}<button class="full" ${S.level<1000?"disabled":""} onclick="nebulousExpedition()">${S.level<1000?"UNLOCKS LV 1000":"ENTER NEBULOUS SPACE"}</button></div>${voidPanel()}${S.colonyCandidate?`<div class="panel"><h3>COLONIZABLE PLANET</h3><p>${esc(S.colonyCandidate)}</p><button class="full" onclick="colonizePlanet()">COLONIZE · ${fmt(5000000*(1+empireAssets().filter(a=>a.kind==="planet").length))} UNITS</button></div>`:""}${empireAssets().filter(a=>a.kind==="planet").map(a=>`<button class="full" onclick="empireManage(${empireAssets().indexOf(a)})">MANAGE ${esc(a.name)}</button>`).join("")}<div class="panel center"><h3>DARK GALAXY</h3><p>Extreme threat · Soul Ash · Mega bosses</p>${stat("Victories",S.darkWins||0)}<button class="full" ${S.level<50?"disabled":""} onclick="darkExpedition()">${S.level<50?"UNLOCKS LV 50":"ENTER DARK GALAXY"}</button><button class="full" ${S.level<50?"disabled":""} onclick="beginAuto(\'dark\')">AUTO DARK EXPEDITION</button></div><div class="panel center">
  <div class="planet"></div><h2>SYSTEM ${Math.floor(S.explored/5)+1}</h2>
  ${stat("Creature formation",t.count)}${stat("Creature level",t.lv)}
  ${stat("Creature rarity",CREATURE_RARITIES[t.tier])}
@@ -1953,7 +1963,7 @@ async function showLeaderboard(){
  margin:8px 0;
  border-radius:8px;">
  <small>WORLD RANK #${i+1}</small>
- <h3><button class="full" onclick="packPlayer('${p.id}')">${esc(p.username)}</button></h3>
+ <h3><button class="full" onclick="packPlayer('${p.id}')">${rankEmblem(p.elo)} ${esc(p.username)}</button></h3>
  ${p.id!==window.packCloudOwner?.()?`<button class="full" onclick="packChallenge('${p.id}').catch(e=>toast(e.message))">BATTLE</button>`:""}
  <strong>${p.elo} ELO</strong>
  <p>LEVEL ${p.level}</p>
