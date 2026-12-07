@@ -653,8 +653,26 @@ function draw(type,superPack=false,galactic=false){
  }else id=rand(type==="items"?ITEMS.length:RUNES.length);
  const f=newObject(id,tier,1);if(type==="fates"&&Math.random()<megaChance(FATES[id][2]===3,galactic))f.mega=true;return f;
 }
+function autoPackPanel(){return S.level<40?'<div class="panel"><h3>AUTO PACK OPENER</h3><p>Unlocks at level 40</p></div>':`<div class="panel"><h3>AUTO PACK OPENER</h3><p>Opens repeatedly until stopped or funds run out. Uses normal pack prices and odds.</p><select id="autoPackType"><option value="standard">Standard · Units / free packs</option><option value="super">Super · Gems</option><option value="galactic" ${S.level<50?"disabled":""}>Galactic · Soul Ash</option><option value="items" ${S.itemUpgrades<5?"disabled":""}>Items · Units</option><option value="runes" ${S.itemUpgrades<5?"disabled":""}>Runes · Units</option></select><select id="autoPackSize"><option value="1">1 pack</option><option value="9">9 packs</option><option value="33" ${S.level<70?"disabled":""}>33 packs</option></select><button class="full" onclick="startAutoPacks()">START AUTO OPEN</button></div>`;}
+async function startAutoPacks(){
+ if(busy||autoMode||S.level<40)return;
+ const kind=$("autoPackType").value,n=Number($("autoPackSize").value),type=["items","runes"].includes(kind)?kind:"fates",superPack=kind==="super"||kind==="galactic",galactic=kind==="galactic";
+ if(![1,9,33].includes(n)||n===33&&S.level<70||galactic&&S.level<50||type!=="fates"&&S.itemUpgrades<5)return;
+ if(!confirm("Automatically spend "+(galactic?"Soul Ash":superPack?"gems":"units / free packs")+" on "+kind+" packs until stopped or funds run out?"))return;
+ autoMode="packs";const token=++autoToken;let total=0;const owner=S;
+ const e=document.createElement("button");e.id="autoStop";e.textContent="STOP AUTO";e.style.cssText="position:fixed;top:90px;right:10px;z-index:9999;background:#702a32;color:white;padding:12px";e.onclick=stopAuto;document.body.appendChild(e);
+ try{while(autoMode==="packs"&&autoToken===token&&page==="packs"&&S===owner){
+ const free=type==="fates"&&!superPack?Math.min(S.packs,n):0;
+ const cost=galactic?n*100:superPack?(n===33?280:n===9?80:10):Math.ceil((n-free)*(n===33?8400/33:n===9?2400/9:300));
+ if((galactic?(S.soulAsh||0):superPack?S.gems:S.units)<cost){toast("Auto opening complete · insufficient funds");break;}
+ const before=S[type].length;await openPacks(type,n,superPack,galactic,true);
+ if(S[type].length===before)break;total+=n;
+ if(autoMode!=="packs"||autoToken!==token)break;
+ await wait(650);
+ }}finally{if(autoToken===token){autoMode="";autoToken++;e.remove();}if(page==="packs"&&S===owner){busy=false;closeModal();render();toast("Auto opened "+total+" packs");}}
+}
 function packs(){
- $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2><div id="liveOdds">${oddsPanel()}</div><div class="panel center"><h3>GALACTIC PACK</h3><p>Legendary minimum · Mega chance · Soul Ash only</p>${stat("Soul Ash",fmt(S.soulAsh||0))}${[1,9,33].map(n=>`<button class="full" ${S.level<(n===33?70:50)?"disabled":""} onclick="openPacks('fates',${n},true,true)">OPEN ${n} · ${n*100} SOUL ASH · LV ${n===33?70:50}</button>`).join("")}</div>
+ $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2><div id="liveOdds">${oddsPanel()}</div>${autoPackPanel()}<div class="panel center"><h3>GALACTIC PACK</h3><p>Legendary minimum · Mega chance · Soul Ash only</p>${stat("Soul Ash",fmt(S.soulAsh||0))}${[1,9,33].map(n=>`<button class="full" ${S.level<(n===33?70:50)?"disabled":""} onclick="openPacks('fates',${n},true,true)">OPEN ${n} · ${n*100} SOUL ASH · LV ${n===33?70:50}</button>`).join("")}</div>
  <div class="panel center"><div class="pack">PACK</div>
  <h3>STANDARD PACK</h3><p>Three Fates per pack · ${S.packs} free packs</p>
  <button class="full" onclick="openPacks('fates',1,false)">OPEN 1 · ${S.packs?"FREE":"300 UNITS"}</button>
@@ -669,7 +687,7 @@ function packs(){
  ${["items","runes"].map(t=>`<h3>${t==="items"?"ITEM":"RUNE"} PACKS</h3><button class="full" ${S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',1,false)">OPEN 1 · 300 UNITS</button><button class="full" ${S.itemUpgrades<5||S.level<3?"disabled":""} onclick="openPacks('${t}',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · 2,400 UNITS"}</button><button class="full" ${S.level<70||S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',33,false)">${S.level<70?"33 PACKS · LV 70":"OPEN 33 · 8,400 UNITS"}</button>`).join("")}</div>
  <div class="panel">${stat("Creature drop rate",S.explored>=10?"1%":"LOCKED · "+S.explored+"/10 expeditions")}</div>`;
 }
-async function openPacks(type,n,superPack,galactic=false){
+async function openPacks(type,n,superPack,galactic=false,automatic=false){
  if(busy||![1,9,33].includes(n)||n===9&&S.level<3||n===33&&S.level<70)return;
  if(type!=="fates"&&S.itemUpgrades<5)return;
  if(galactic){if(S.level<50||type!=="fates")return;const cost=n*100;if((S.soulAsh||0)<cost)return toast("Insufficient Soul Ash");S.soulAsh-=cost;}else if(superPack){
@@ -685,6 +703,7 @@ async function openPacks(type,n,superPack,galactic=false){
  busy=true;
  const a=Array.from({length:n*3},()=>draw(type,superPack,galactic));
  S[type].push(...a);gainXP(n*18);save();header();
+ if(automatic){modal(`<h2>AUTO ACQUIRED · ${n} PACKS</h2><div class="grid">${a.slice().sort((x,y)=>Number(!!y.mega)-Number(!!x.mega)||y.tier-x.tier).slice(0,9).map(f=>card(type,f,1,false)).join("")}</div><p>${a.length} cards saved · showing top 9</p><button class="full" onclick="stopAuto()">STOP AUTO</button>`);busy=false;return;}
  modal(`<div class="center"><div class="pack">◇</div><h2>UNSEALING</h2></div>`);
  sound("open");await wait(500);
  modal(`<h2>ACQUIRED</h2><div class="grid" id="reveals"></div><div id="packClaim"></div>`);
