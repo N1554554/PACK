@@ -534,6 +534,7 @@ function protectedObject(type,f){
  S.team.includes(f.uid)||f.gear.length>0:
  type==="items"?!!itemOwner(f.uid)||f.runes.length>0:!!runeOwner(f.uid));
 }
+function itemRole(d){return d[2]===-1?"All roles":ROLES[d[2]]+" only";}
 function card(type,f,count=1,click=true){
  const d=definition(type,f);
  const role=type==="fates"?d[2]:0;
@@ -550,6 +551,7 @@ function card(type,f,count=1,click=true){
  <div class="cardName">${d[0]}${f.lv}</div>
  <div class="cardMeta" style="color:${COLORS[f.tier]}">${rarity(type,f)}</div>
  <div class="cardMeta">${type==="fates"?ROLES[role]:type==="items"?d[3]:"Rune"}</div>
+ ${type==="items"?`<div class="cardMeta" style="font-weight:bold;color:#eee">EQUIP: ${itemRole(d)}</div>`:""}
  <div class="equipment">${gear}</div></div>`;
 }
 function favorite(type,id){
@@ -724,7 +726,7 @@ function inspect(type,id){
   ${f.gear.map(i=>{const it=find("items",i);return it?`<div class="row">${definition("items",it)[0]}${it.lv}<button onclick="unequip(${id},${i})">REMOVE</button></div>`:""}).join("")}
   <button class="full" ${f.gear.length>=3?"disabled":""} onclick="equipMenu(${id})">EQUIP ITEM</button>`;
  }else if(type==="items"){
-  extra=`<p>${d[4]}</p>${stat(d[5].toUpperCase(),itemPower(f))}
+  extra=`<p>${d[4]}</p>${stat("Compatible Fates",itemRole(d))}${stat(d[5].toUpperCase(),itemPower(f))}
   ${stat("Rune sockets",f.runes.length+"/"+socketCap(f))}
   ${f.runes.map(i=>{const r=find("runes",i);return r?`<div class="row">${definition("runes",r)[0]}${r.lv}<button onclick="unsocket(${id},${i})">REMOVE</button></div>`:""}).join("")}
   <button class="full" ${f.runes.length>=socketCap(f)?"disabled":""} onclick="runeMenu(${id})">SOCKET RUNE</button>`;
@@ -841,7 +843,7 @@ function deploy(id){
 function equipMenu(id){
  const f=find("fates",id);
  const a=S.items.filter(it=>!itemOwner(it.uid)&&(ITEMS[it.id][2]===-1||ITEMS[it.id][2]===FATES[f.id][2]));
- modal(`<h2>EQUIP ITEM</h2>${a.map(it=>`<div class="stat">${ITEMS[it.id][0]}${it.lv} · ${rarity("items",it)}
+ modal(`<h2>EQUIP ITEM</h2>${a.map(it=>`<div class="stat">${ITEMS[it.id][0]}${it.lv} · ${rarity("items",it)} · ${itemRole(ITEMS[it.id])}
  <button onclick="equip(${id},${it.uid})">EQUIP</button></div>`).join("")||"<p>No compatible items.</p>"}${claimButton()}`);
 }
 function equip(id,i){
@@ -1406,7 +1408,7 @@ function publicCard(type,f){
  if(index<0)return "";
  const tier=clamp(Math.floor(Number(f.rarity)||0),0,8),lv=clamp(Math.floor(Number(f.level)||1),1,99);
  const obj={id:index,tier,lv,gear:[],runes:[]};
- return '<div class="panel"><div class="row" style="align-items:center"><div style="width:100px;flex-shrink:0">'+card(type,obj,1,false)+'</div><div style="flex:1"><h3>'+h(defs[index][1])+'</h3>'+stat("Rarity",rarity(type,obj))+stat("Level",lv)+(type==="fates"?stat("Role",ROLES[defs[index][2]]):type==="items"?stat("Type",defs[index][3])+stat("Bonus",h(defs[index][5])+" +"+itemPower(obj)):stat("Bonus",h(defs[index][2])+" +"+runePower(obj)))+'</div></div>'+
+ return '<div class="panel"><div class="row" style="align-items:center"><div style="width:100px;flex-shrink:0">'+card(type,obj,1,false)+'</div><div style="flex:1"><h3>'+h(defs[index][1])+'</h3>'+stat("Rarity",rarity(type,obj))+stat("Level",lv)+(type==="fates"?stat("Role",ROLES[defs[index][2]]):type==="items"?stat("Type",defs[index][3])+stat("Compatible Fates",itemRole(defs[index]))+stat("Bonus",h(defs[index][5])+" +"+itemPower(obj)):stat("Bonus",h(defs[index][2])+" +"+runePower(obj)))+'</div></div>'+
  (type==="fates"?'<h3>COMBAT STATS</h3>'+["hp","atk","def","heal"].map(k=>stat(k.toUpperCase(),Number(f.stats?.[k]??stats(obj,true)[k]))).join("")+'<h3>EQUIPPED ITEMS</h3>'+(Array.isArray(f.items)?f.items.slice(0,3).map(x=>publicCard("items",x)).join("")||"<p>No equipped items.</p>":"<p>Equipment details not synced yet.</p>"):type==="items"?'<h3>SOCKETED RUNES</h3>'+(Array.isArray(f.runes)?f.runes.slice(0,4).map(x=>publicCard("runes",x)).join("")||"<p>No socketed runes.</p>":"<p>Rune details not synced yet.</p>"):"")+'</div>';
 }
 window.packPlayer=async id=>{
