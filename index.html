@@ -721,9 +721,6 @@ function home(){
  <p>${S.placements<5?S.placements+"/5 placement battles":S.elo+" ELO"}</p>
  ${stat("Daily ranked match",S.lastRankedDay===Math.floor(Date.now()/86400000)?"COMPLETE":"PLAY 1 TODAY · UTC")}${stat("Ranked win streak",(S.rankedStreak||0)+" · Next win ×"+((S.rankedStreak||0)+1)+" ELO")}${stat("Victories",S.wins)}${stat("Defeats",S.losses)}
  <button class="full" onclick="go('battle')">ENTER BATTLE</button></div>
- ${S.notices.length?`<div class="panel"><h3>NEW UNLOCKS</h3>
- ${S.notices.map(n=>`<p>✦ ${esc(n.replace(/ · \+\d+ unclaimed gems/gi,""))}</p>`).join("")}
- <button class="full" onclick="S.notices=[];render()">CLAIM</button></div>`:""}
  <div class="panel center"><h2>DAILY ORBIT</h2>
  <p>${S.level>=1000?"Ascended Orbit · 100 Gems per spin · Dark Packs, Gems, Soul Ash, Star Nectar and Atriums":"Spin for units, packs and gems."}</p>
  <button class="full" onclick="dailyWheel()">OPEN REWARD WHEEL</button></div>
@@ -2322,29 +2319,16 @@ async function showLeaderboard(){
  `);
 }
 
+let homeRankCache=null,homeRankLoading=false,homeRankFetched=0;
+function paintHomeRankings(){const el=document.getElementById("homeRankRows");if(!el)return;const html=homeRankCache===null?'<p>Loading world rankings…</p>':homeRankCache.length?homeRankCache.map((p,i)=>`<button class="full" style="display:flex;align-items:center;gap:10px;text-align:left" onclick="packPlayer('${p.id}')"><strong style="min-width:28px;color:${i===0?'#e5c56b':'#b8bac4'}">#${i+1}</strong>${window.packAvatar(p.dossier?.avatar)}<span style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block">${esc(rank(p.elo))} · LV ${p.level}</small></span><strong>${fmt(p.elo)} ELO</strong></button>`).join(""):'<p>No ranked players yet.</p>';if(el.innerHTML!==html)el.innerHTML=html;}
+async function refreshHomeRankings(){if(page!=="home"||homeRankLoading||Date.now()-homeRankFetched<15000)return;homeRankLoading=true;homeRankFetched=Date.now();try{const {data,error}=await db.from("pack_profiles").select("id,username,elo,level,dossier").order("elo",{ascending:false}).order("id",{ascending:true}).limit(5);if(error)throw error;homeRankCache=data||[];paintHomeRankings();}catch(e){const el=document.getElementById("homeRankRows");if(el&&homeRankCache===null)el.textContent="Rankings unavailable · retrying automatically";}finally{homeRankLoading=false;}}
 function addRankings(){
  const root=document.getElementById("app");
- if(!root||!["network","home"].includes(page))return;
- if(document.getElementById("worldRankButton"))return;
-
- const btn=document.createElement("button");
- btn.id="worldRankButton";
- btn.textContent="WORLD RANKINGS";
- btn.style.cssText=`
- width:100%;
- padding:16px;
- margin:10px 0;
- border:1px solid #777;
- background:#18191d;
- color:white;
- letter-spacing:2px;
- `;
- btn.onclick=async()=>{
- await syncRank();
- await showLeaderboard();
- };
- root.prepend(btn);
+ if(!root||!["network","home"].includes(page)||document.getElementById("worldRankButton"))return;
+ const btn=document.createElement("button");btn.id="worldRankButton";btn.className="full";btn.textContent=page==="home"?"VIEW ALL WORLD RANKINGS":"WORLD RANKINGS";btn.onclick=async()=>{await syncRank();await showLeaderboard();};
+ if(page==="home"){const panel=document.createElement("div");panel.className="panel";panel.innerHTML='<h3>WORLD RANKINGS · TOP 5</h3><div id="homeRankRows"></div>';panel.append(btn);root.prepend(panel);paintHomeRankings();refreshHomeRankings();}else root.prepend(btn);
 }
+setInterval(refreshHomeRankings,15000);
 
 new MutationObserver(addRankings).observe(
  document.getElementById("app"),
