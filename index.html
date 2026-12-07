@@ -192,7 +192,7 @@ nav .active{color:white;background:#23242a}
 @keyframes packEternal{50%{opacity:.55;transform:scale(.85)}}
 @media(prefers-reduced-motion:reduce){.card.ultra-card::before,.card.ultra-8 .ultra-sigil{animation:none}}
 </style>
-<style>.mega-card{position:relative;isolation:isolate;border:2px solid #f5b9ff!important;box-shadow:0 0 15px #ae50ff,inset 0 0 15px #ad64ff!important;animation:megaPulse 2s infinite alternate}.mega-card::after{content:"MEGA";position:absolute;top:2px;right:2px;z-index:2;font-size:10px;font-weight:bold;background:#170b25;color:#fff;padding:3px;pointer-events:none}.mega-card .portrait{filter:contrast(1.2);background:radial-gradient(#9e4bb7,#110b22)}@keyframes megaPulse{to{box-shadow:0 0 24px #ffb56a,inset 0 0 10px #f8c9ff!important}}@media(prefers-reduced-motion:reduce){.mega-card{animation:none}}</style><style>.building-art{width:76px;height:68px;flex-shrink:0;filter:drop-shadow(0 0 5px #a1b9cf55)}.carrier-plot{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:125px;padding:8px 3px;gap:3px;text-align:center}.carrier-plot strong{font-size:11px}.carrier-plot .building-yield{font-size:10px;color:#b9e2ef;white-space:normal;overflow-wrap:anywhere}.carrier-plot .building-art{max-width:100%}</style><style>.building-image{object-fit:contain;width:100%;height:100px;max-width:140px;border-radius:5px}.carrier-plot .building-image{height:95px}</style><style>.power-level-btn{font-size:10px;padding:5px 8px;margin:4px 0 0;letter-spacing:1px;border-color:#8d819e}</style></head>
+<style>.mega-card{position:relative;isolation:isolate;border:2px solid #f5b9ff!important;box-shadow:0 0 15px #ae50ff,inset 0 0 15px #ad64ff!important;animation:megaPulse 2s infinite alternate}.mega-card::after{content:"MEGA";position:absolute;top:2px;right:2px;z-index:2;font-size:10px;font-weight:bold;background:#170b25;color:#fff;padding:3px;pointer-events:none}.mega-card .portrait{filter:contrast(1.2);background:radial-gradient(#9e4bb7,#110b22)}@keyframes megaPulse{to{box-shadow:0 0 24px #ffb56a,inset 0 0 10px #f8c9ff!important}}@media(prefers-reduced-motion:reduce){.mega-card{animation:none}}</style><style>.building-art{width:76px;height:68px;flex-shrink:0;filter:drop-shadow(0 0 5px #a1b9cf55)}.carrier-plot{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:125px;padding:8px 3px;gap:3px;text-align:center}.carrier-plot strong{font-size:11px}.carrier-plot .building-yield{font-size:10px;color:#b9e2ef;white-space:normal;overflow-wrap:anywhere}.carrier-plot .building-art{max-width:100%}</style><style>.building-image{object-fit:contain;width:100%;height:100px;max-width:140px;border-radius:5px}.carrier-plot .building-image{height:95px}</style><style>.power-level-btn{font-size:10px;padding:5px 8px;margin:4px 0 0;letter-spacing:1px;border-color:#8d819e}</style><style>.card-bonuses{font-size:10px;line-height:1.4;color:#b9e2ef;padding:4px 2px;overflow-wrap:anywhere;white-space:normal}.bonus-detail{font-size:11px;color:#c4c4c4}.card:has(.card-bonuses){height:auto;min-height:0}</style></head>
 <body>
 <header>
  <div class="top">
@@ -559,6 +559,10 @@ function protectedObject(type,f){
  type==="items"?!!itemOwner(f.uid)||f.runes.length>0:!!runeOwner(f.uid));
 }
 function itemRole(d){return d[2]===-1?"All roles":ROLES[d[2]]+" only";}
+function bonusLabel(k,n){return "+"+fmt(n)+" "+({hp:"HP",atk:"ATK",def:"DEF",heal:"HEAL"}[k]||k);}
+function runeBonus(r){return bonusLabel(RUNES[r.id][2],runePower(r));}
+function itemBonusLines(it){return [ITEMS[it.id][0]+it.lv+" · "+bonusLabel(ITEMS[it.id][5],itemPower(it)),...(it.runes||[]).map(id=>find("runes",id)).filter(Boolean).map(r=>"↳ "+RUNES[r.id][0]+r.lv+" · "+runeBonus(r))];}
+function cardBonus(type,f){const lines=type==="runes"?[runeBonus(f)]:type==="items"?itemBonusLines(f):(f.gear||[]).map(id=>find("items",id)).filter(Boolean).flatMap(itemBonusLines);return lines.length?'<div class="card-bonuses">'+lines.map(l=>'<div>'+esc(l)+'</div>').join("")+'</div>':"";}
 function card(type,f,count=1,click=true){
  const d=definition(type,f);
  const role=type==="fates"?d[2]:0;
@@ -576,7 +580,7 @@ function card(type,f,count=1,click=true){
  <div class="cardMeta" style="color:${COLORS[f.tier]}">${rarity(type,f)}</div>
  <div class="cardMeta">${type==="fates"?ROLES[role]:type==="items"?d[3]:"Rune"}</div>
  ${type==="items"?`<div class="cardMeta" style="font-weight:bold;color:#eee">EQUIP: ${itemRole(d)}</div>`:""}
- <div class="equipment">${gear}</div></div>`;
+ <div class="equipment">${gear}</div>${cardBonus(type,f)}</div>`;
 }
 function favorite(type,id){
  const f=find(type,id);if(!f)return;
@@ -767,7 +771,7 @@ function inspect(type,id){
   extra=stat("Health",s.hp)+stat("Attack",s.atk)+stat("Defense",s.def)+stat("Healing",s.heal)+
   `<button class="full" onclick="deploy(${id})">${S.team.includes(id)?"REMOVE FROM TEAM":S.team.length>=3?"SWAP INTO TEAM":"DEPLOY"}</button>
   <h3>EQUIPMENT · ${f.gear.length}/3</h3>
-  ${f.gear.map(i=>{const it=find("items",i);return it?`<div class="row">${definition("items",it)[0]}${it.lv}<button onclick="unequip(${id},${i})">REMOVE</button></div>`:""}).join("")}
+  ${f.gear.map(i=>{const it=find("items",i);return it?`<div class="row"><div>${ITEMS[it.id][1]}${cardBonus("items",it)}<button onclick="inspect('items',${i})">VIEW ITEM</button></div><button onclick="unequip(${id},${i})">REMOVE</button></div>`:""}).join("")}
   <button class="full" ${f.gear.length>=3?"disabled":""} onclick="equipMenu(${id})">EQUIP ITEM</button>`;
  }else if(type==="items"){
   extra=`<p>${d[4]}</p>${stat("Compatible Fates",itemRole(d))}${stat(d[5].toUpperCase(),itemPower(f))}
@@ -887,7 +891,7 @@ function deploy(id){
 function equipMenu(id){
  const f=find("fates",id);if(!f)return;
  const a=[...S.items].sort((a,b)=>itemPower(b)-itemPower(a));
- modal(`<h2>EQUIP ITEM</h2><p>All owned items · incompatible or equipped items are marked.</p><div class="grid">${a.map(it=>{const d=ITEMS[it.id],owner=itemOwner(it.uid),ok=d[2]===-1||d[2]===FATES[f.id][2];return `<div>${card("items",it,1,false)}${stat(d[5],itemPower(it))}<button class="full" ${!ok||owner||f.gear.length>=3?"disabled":""} onclick="equip(${id},${it.uid})">${owner?"EQUIPPED":!ok?"INCOMPATIBLE":f.gear.length>=3?"SLOTS FULL":"EQUIP"}</button></div>`}).join("")||"<p>No items.</p>"}</div>${claimButton()}`);
+ modal(`<h2>EQUIP ITEM</h2><p>All owned items · incompatible or equipped items are marked.</p><div class="grid">${a.map(it=>{const d=ITEMS[it.id],owner=itemOwner(it.uid),ok=d[2]===-1||d[2]===FATES[f.id][2];return `<div>${card("items",it,1,false)}<p class="bonus-detail">${esc(d[4])}</p><button class="full" ${!ok||owner||f.gear.length>=3?"disabled":""} onclick="equip(${id},${it.uid})">${owner?"EQUIPPED":!ok?"INCOMPATIBLE":f.gear.length>=3?"SLOTS FULL":"EQUIP"}</button></div>`}).join("")||"<p>No items.</p>"}</div>${claimButton()}`);
 }
 function autoLoadout(mode){
  if(busy||S.level<40)return;
@@ -915,8 +919,8 @@ function unequip(id,i){
 }
 function socketCap(f){return Math.min(4,Math.floor((f.lv-1)/5))}
 function runeMenu(id){
- modal(`<h2>SOCKET RUNE</h2>${S.runes.filter(r=>!runeOwner(r.uid)).map(r=>
- `<div class="stat">${RUNES[r.id][0]}${r.lv}<button onclick="socket(${id},${r.uid})">EQUIP</button></div>`).join("")||"<p>No available runes.</p>"}${claimButton()}`);
+ const it=find("items",id);if(!it)return;
+ modal(`<h2>SOCKET RUNE</h2><p>${ITEMS[it.id][1]} · ${it.runes.length}/${socketCap(it)} sockets · Bonuses apply to the equipped Fate.</p><div class="grid">${S.runes.filter(r=>!runeOwner(r.uid)).sort((a,b)=>runePower(b)-runePower(a)).map(r=>`<div>${card("runes",r,1,false)}<p>${RUNES[r.id][1]} · ${runeBonus(r)}</p><button class="full" ${it.runes.length>=socketCap(it)?"disabled":""} onclick="socket(${id},${r.uid})">SOCKET</button></div>`).join("")||"<p>No available runes.</p>"}</div>${claimButton()}`);
 }
 function socket(id,r){
  const it=find("items",id);
