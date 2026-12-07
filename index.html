@@ -751,7 +751,7 @@ function collection(){
  <div class="row">${["fates","items","runes"].map(t=>
  `<button onclick="tab='${t}';render()">${t.toUpperCase()}</button>`).join("")}</div>
  ${tab==="fates"?teamPanel():""}
- <div class="panel">${stat("Owned",S[tab].length)}
+ <div class="panel">${stat("Owned",S[tab].length)}<button class="full" onclick="resetEquipmentMenu()">RESET EQUIPMENT</button>
  <button class="full" ${S.level<5?"disabled":""} onclick="bulkFuse()">${S.level<5?"BULK FUSION · LV 5":"BULK FUSION"}</button>
  <button class="full" ${S.level<6?"disabled":""} onclick="bulkSellMenu()">${S.level<6?"BULK SELL · LV 6":"BULK SELL"}</button></div>
  <div class="grid">${Object.values(groups).sort((a,b)=>b[0].tier-a[0].tier).map(a=>card(tab,a[0],a.length)).join("")}</div>`;
@@ -859,8 +859,21 @@ function executeSale(){
  }
  pendingSale=[];claim();sound("upgrade");
 }
+function resetEquipmentMenu(){
+ if(busy||autoMode)return toast("Stop automation or finish combat first");
+ const items=S.fates.reduce((n,f)=>n+(f.gear||[]).length,0),runes=S.items.reduce((n,it)=>n+(it.runes||[]).length,0);
+ modal(`<h2>RESET EQUIPMENT</h2><p>Remove equipment across your entire collection, including undeployed Fates. All cards, levels, rarities and favorites are preserved. No cost.</p>${stat("Equipped items",items)}${stat("Socketed runes",runes)}<button class="full" ${!items?"disabled":""} onclick="resetEquipment('items')">UNEQUIP ALL ITEMS</button><button class="full" ${!runes?"disabled":""} onclick="resetEquipment('runes')">UNSOCKET ALL RUNES</button><button class="full" ${!items&&!runes?"disabled":""} onclick="resetEquipment('all')">RESET ALL ITEMS & RUNES</button><button class="full" onclick="claim()">CANCEL</button>`);
+}
+function resetEquipment(mode){
+ if(busy||autoMode||!["items","runes","all"].includes(mode))return;
+ if(!confirm(mode==="all"?"Unequip every item and unsocket every rune?":mode==="items"?"Unequip every item? Runes remain socketed.":"Unsocket every rune? Items remain equipped."))return;
+ let items=0,runes=0;
+ if(mode!=="runes")for(const f of S.fates){items+=(f.gear||[]).length;f.gear=[];}
+ if(mode!=="items")for(const it of S.items){runes+=(it.runes||[]).length;it.runes=[];}
+ save();claim();toast(items+" items unequipped · "+runes+" runes unsocketed");
+}
 function teamPanel(){
- return `<div class="panel"><h3>DEPLOYED TEAM · ${S.team.length}/3</h3>${S.level>=40?`<div class="grid">${["fill","equip","rune","all"].map(m=>`<button onclick="autoLoadout('${m}')">AUTO ${m.toUpperCase()}</button>`).join("")}</div>`:"<small>Auto loadout · LV 40</small>"}
+ return `<div class="panel"><h3>DEPLOYED TEAM · ${S.team.length}/3</h3><button class="full" onclick="resetEquipmentMenu()">RESET EQUIPMENT</button>${S.level>=40?`<div class="grid">${["fill","equip","rune","all"].map(m=>`<button onclick="autoLoadout('${m}')">AUTO ${m.toUpperCase()}</button>`).join("")}</div>`:"<small>Auto loadout · LV 40</small>"}
  <div class="grid">${Array.from({length:3},(_,i)=>{const f=find("fates",S.team[i]);return `<div style="min-width:0"><small>SLOT ${i+1}</small>${f?card("fates",f):'<div class="panel center">EMPTY</div>'}<button class="full" onclick="teamPicker(${i})">${f?"SWAP":"ADD"}</button>${f?`<button class="full" onclick="teamRemove(${i})">REMOVE</button>`:""}</div>`}).join("")}</div></div>`;
 }
 function teamRemove(i){if(busy)return;S.team.splice(i,1);save();render();}
