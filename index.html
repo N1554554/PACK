@@ -531,7 +531,9 @@ function playerRank(){
  return S.placements<5?"Unranked":rank();
 }
 function xpNeed(){return Math.ceil((80+S.level*35)*(S.level<2500?1:10*Math.pow(1+(S.level-2500)/500,2)))}
+let levelRankTimer;
 function gainXP(n){
+ const previousLevel=S.level;
  const base=Math.floor(n*(1+bonus("xp")/100)),boost=potionBoost("xp")/100;
  let limit=0;if(boost>0)for(let l=S.level;l<=1000;l++)limit+=80+35*l;
  const boosted=Math.min(base,Math.max(0,(limit-S.xp)/(1+boost)));
@@ -545,6 +547,7 @@ function gainXP(n){
   sound("upgrade");
  }
  save();
+ if(S.level!==previousLevel){clearTimeout(levelRankTimer);levelRankTimer=setTimeout(()=>window.packSyncRank?.(),500);}
 }
 function locked(level,title){
  return `<div class="panel locked center">
@@ -2316,8 +2319,9 @@ const db=window.packDB;
 
 let syncing=false;
 
+let rankPending=false;
 async function syncRank(){
- if(syncing)return;
+ if(syncing){rankPending=true;return;}
  syncing=true;
  try{
  const {data}=await db.auth.getSession();
@@ -2325,22 +2329,27 @@ async function syncRank(){
  if(!user||!window.packCloudReady?.()||window.packCloudOwner?.()!==user.id)return;
 
  rankedDailyDecay();
- const {error}=await db.from("pack_profiles")
+ const level=Math.max(1,S.level||1);
+ const {data:updated,error}=await db.from("pack_profiles")
  .update({
- level:Math.max(1,S.level||1),
+ level,
  elo:Math.max(0,S.elo||0),
  wins:S.wins||0,
  losses:S.losses||0,
  fate_count:S.fates.length,
  dossier:window.packDossier(),
  loadout:window.packLiveLoadout()
- }).eq("id",user.id);
+ }).eq("id",user.id).select("id,level");
 
  if(error)throw error;
+ if(!updated?.length)throw Error("Profile update affected no rows");
+ if(S.level!==level)rankPending=true;
+ if(homeRankCache){const own=homeRankCache.find(p=>p.id===user.id);if(own)own.level=S.level;paintHomeRankings();}
  }catch(e){
  console.warn("PACK sync:",e.message);
  }finally{
  syncing=false;
+ if(rankPending){rankPending=false;setTimeout(syncRank,100);}
  }
 }
 
@@ -2375,7 +2384,7 @@ async function showLeaderboard(){
  <h3><button class="full" style="display:flex;align-items:center;gap:12px;text-align:left;white-space:normal" onclick="packPlayer('${p.id}')">${window.packRankingAvatar(p)}<span style="min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block;margin-top:4px;color:#c8c3d9;font-size:11px;letter-spacing:1px">${rankEmblem(p.elo)} ${esc(rank(p.elo)).toUpperCase()}</small></span></button></h3>
  ${p.id!==window.packCloudOwner?.()?`<button class="full" onclick="packChallenge('${p.id}').catch(e=>toast(e.message))">BATTLE</button>`:""}
  <strong>${p.elo} ELO</strong>
- <p>LEVEL ${p.level}</p>
+ <p>LEVEL ${p.id===window.packCloudOwner?.()?S.level:p.level}</p>
  <p>W ${p.wins} / L ${p.losses}</p>
  <p>WIN RATE ${rate}%</p>
  <p>FATES ${p.fate_count}</p>
@@ -2391,7 +2400,7 @@ async function showLeaderboard(){
 }
 
 let homeRankCache=null,homeRankLoading=false,homeRankFetched=0;
-function paintHomeRankings(){const el=document.getElementById("homeRankRows");if(!el)return;const html=homeRankCache===null?'<p>Loading world rankings…</p>':homeRankCache.length?homeRankCache.map((p,i)=>`<button class="full" style="display:flex;align-items:center;gap:10px;text-align:left" onclick="packPlayer('${p.id}')"><strong style="min-width:28px;color:${i===0?'#e5c56b':'#b8bac4'}">#${i+1}</strong>${window.packRankingAvatar(p)}<span style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block">${esc(rank(p.elo))} · LV ${p.level}</small></span><strong>${fmt(p.elo)} ELO</strong></button>`).join(""):'<p>No ranked players yet.</p>';if(el.innerHTML!==html)el.innerHTML=html;}
+function paintHomeRankings(){const el=document.getElementById("homeRankRows");if(!el)return;const html=homeRankCache===null?'<p>Loading world rankings…</p>':homeRankCache.length?homeRankCache.map((p,i)=>`<button class="full" style="display:flex;align-items:center;gap:10px;text-align:left" onclick="packPlayer('${p.id}')"><strong style="min-width:28px;color:${i===0?'#e5c56b':'#b8bac4'}">#${i+1}</strong>${window.packRankingAvatar(p)}<span style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block">${esc(rank(p.elo))} · LV ${p.id===window.packCloudOwner?.()?S.level:p.level}</small></span><strong>${fmt(p.elo)} ELO</strong></button>`).join(""):'<p>No ranked players yet.</p>';if(el.innerHTML!==html)el.innerHTML=html;}
 async function refreshHomeRankings(){if(page!=="home"||homeRankLoading||Date.now()-homeRankFetched<15000)return;homeRankLoading=true;homeRankFetched=Date.now();try{const {data,error}=await db.from("pack_profiles").select("id,username,elo,level,dossier,loadout").order("elo",{ascending:false}).order("id",{ascending:true}).limit(5);if(error)throw error;homeRankCache=data||[];paintHomeRankings();}catch(e){const el=document.getElementById("homeRankRows");if(el&&homeRankCache===null)el.textContent="Rankings unavailable · retrying automatically";}finally{homeRankLoading=false;}}
 function addRankings(){
  const root=document.getElementById("app");
