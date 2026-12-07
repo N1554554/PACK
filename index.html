@@ -1001,8 +1001,8 @@ function autoLoadout(mode){
 var autoMode="",autoToken=0;
 function stopAuto(){autoMode="";autoToken++;const e=document.getElementById("autoStop");if(e)e.remove();toast("Automation stopped");}
 function autoControl(mode){return S.level<40?'<p>Automation unlocks at LV 40</p>':`<button class="full" onclick="beginAuto('${mode}')">AUTO ${mode==="ranked"?"BATTLE":"EXPEDITION"}</button>`;}
-function beginAuto(mode){if(busy||S.level<40||!S.team.some(id=>find("fates",id)))return;autoMode=mode;autoToken++;document.getElementById("autoStop")?.remove();const e=document.createElement("button");e.id="autoStop";e.textContent="STOP AUTO";e.style.cssText="position:fixed;top:90px;right:10px;z-index:300;background:#702a32;color:white;padding:12px";e.onclick=stopAuto;document.body.appendChild(e);autoNext(mode);}
-function autoNext(mode){if(autoMode!==mode)return;const token=autoToken;setTimeout(()=>{if(autoMode!==mode||token!==autoToken||busy)return;if(mode==="ranked"){closeModal();page="battle";rankedBattle();}else nextExpedition();},900);}
+function beginAuto(mode){if(busy||autoMode||S.level<(mode==="dark"?50:40)||!S.team.some(id=>find("fates",id)&&!voidAway(id)))return;autoMode=mode;autoToken++;document.getElementById("autoStop")?.remove();const e=document.createElement("button");e.id="autoStop";e.textContent="STOP AUTO";e.style.cssText="position:fixed;top:90px;right:10px;z-index:300;background:#702a32;color:white;padding:12px";e.onclick=stopAuto;document.body.appendChild(e);autoNext(mode);}
+function autoNext(mode){if(autoMode!==mode)return;const token=autoToken;setTimeout(()=>{if(autoMode!==mode||token!==autoToken||busy)return;if(mode==="ranked"){closeModal();page="battle";rankedBattle();}else if(mode==="dark"){darkExpedition();}else nextExpedition();},900);}
 function equip(id,i){
  const f=find("fates",id),it=find("items",i);
  if(!f||!it||itemOwner(i)||f.gear.length>=3)return;
@@ -1360,7 +1360,7 @@ setInterval(voidTick,1000);
 function explore(){
  if(S.level<7){$("app").innerHTML=locked(7,"EXPLORATION");return}
  const t=threat();
- $("app").innerHTML=`<h2>EXPLORE</h2>${voidPanel()}${S.colonyCandidate?`<div class="panel"><h3>COLONIZABLE PLANET</h3><p>${esc(S.colonyCandidate)}</p><button class="full" onclick="colonizePlanet()">COLONIZE · ${fmt(5000000*(1+empireAssets().filter(a=>a.kind==="planet").length))} UNITS</button></div>`:""}${empireAssets().filter(a=>a.kind==="planet").map(a=>`<button class="full" onclick="empireManage(${empireAssets().indexOf(a)})">MANAGE ${esc(a.name)}</button>`).join("")}<div class="panel center"><h3>DARK GALAXY</h3><p>Extreme threat · Soul Ash · Mega bosses</p>${stat("Victories",S.darkWins||0)}<button class="full" ${S.level<50?"disabled":""} onclick="darkExpedition()">${S.level<50?"UNLOCKS LV 50":"ENTER DARK GALAXY"}</button></div><div class="panel center">
+ $("app").innerHTML=`<h2>EXPLORE</h2>${voidPanel()}${S.colonyCandidate?`<div class="panel"><h3>COLONIZABLE PLANET</h3><p>${esc(S.colonyCandidate)}</p><button class="full" onclick="colonizePlanet()">COLONIZE · ${fmt(5000000*(1+empireAssets().filter(a=>a.kind==="planet").length))} UNITS</button></div>`:""}${empireAssets().filter(a=>a.kind==="planet").map(a=>`<button class="full" onclick="empireManage(${empireAssets().indexOf(a)})">MANAGE ${esc(a.name)}</button>`).join("")}<div class="panel center"><h3>DARK GALAXY</h3><p>Extreme threat · Soul Ash · Mega bosses</p>${stat("Victories",S.darkWins||0)}<button class="full" ${S.level<50?"disabled":""} onclick="darkExpedition()">${S.level<50?"UNLOCKS LV 50":"ENTER DARK GALAXY"}</button><button class="full" ${S.level<50?"disabled":""} onclick="beginAuto(\'dark\')">AUTO DARK EXPEDITION</button></div><div class="panel center">
  <div class="planet"></div><h2>SYSTEM ${Math.floor(S.explored/5)+1}</h2>
  ${stat("Creature formation",t.count)}${stat("Creature level",t.lv)}
  ${stat("Creature rarity",CREATURE_RARITIES[t.tier])}
@@ -1370,7 +1370,7 @@ function explore(){
  <button class="full" onclick="expedition()">BEGIN EXPEDITION</button>${autoControl("explore")}</div>
  <div class="panel"><h3>DISCOVERIES</h3>${S.discoveries.slice(0,20).map(x=>`<p>${esc(x)}</p>`).join("")}</div>`;
 }
-function darkExpedition(){if(busy||S.level<50)return;closeModal();page="explore";const n=S.darkWins||0,boss=(n+1)%5===0;const enemies=enemyTeam(Math.min(99,35+n*2),Math.min(8,5+Math.floor(n/8)),boss?1:Math.min(6,3+Math.floor(n/5)),true);if(n>=20){const t=Math.min(8,Math.floor((n-20)/15));enemies.forEach((f,i)=>{f.id=28+t*4+(boss?3:i%4);f.tier=t;});}if(boss){enemies[0].mega=true;enemies[0].boss=3;}startBattle("dark",enemies,{name:boss?"MEGA GALACTIC BOSS":"DARK GALAXY · "+(n+1),boss});}
+function darkExpedition(){if(busy||S.level<50)return;if(!S.team.some(id=>find("fates",id)&&!voidAway(id))){if(autoMode==="dark")stopAuto();return toast("Deploy available Fates first");}closeModal();page="explore";const n=S.darkWins||0,boss=(n+1)%5===0;const enemies=enemyTeam(Math.min(99,35+n*2),Math.min(8,5+Math.floor(n/8)),boss?1:Math.min(6,3+Math.floor(n/5)),true);if(n>=20){const t=Math.min(8,Math.floor((n-20)/15));enemies.forEach((f,i)=>{f.id=28+t*4+(boss?3:i%4);f.tier=t;});}if(boss){enemies[0].mega=true;enemies[0].boss=3;}startBattle("dark",enemies,{name:boss?"MEGA GALACTIC BOSS":"DARK GALAXY · "+(n+1),boss});}
 function bountyFunds(n){return Math.floor(n*(1+potionBoost("bounty")/100));}
 function explorationUnits(){return boostedFunds(bountyFunds(10000+S.explored*5000+threat().lv*2500));}
 function nextExpedition(){if(busy)return;closeModal();page="explore";window.scrollTo(0,0);expedition();}
