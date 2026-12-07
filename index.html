@@ -782,19 +782,26 @@ function inspect(type,id){
  modal(`<div style="width:130px;margin:auto">${card(type,f,1,false)}</div>
  <h2 class="center">${d[0]}${f.lv}</h2><p class="center">${d[1]}</p>
  ${extra}
- <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="upgrade('${type}',${id})">UPGRADE · ${fmt(upgradeCost(f))} UNITS</button>
+ <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="upgrade('${type}',${id})">UPGRADE +1 · ${fmt(upgradeCost(f))} UNITS</button>
+ <button class="full" ${f.lv>=99||S.level<2||S.units<upgradeBatch(f).cost?"disabled":""} onclick="upgrade('${type}',${id},10)">UPGRADE +${upgradeBatch(f).n} · ${fmt(upgradeBatch(f).cost)} UNITS</button>
  <button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f)?" · "+fmt(fusionCost(f))+" UNITS":""}</button>
  <button class="full" onclick="favorite('${type}',${id})">${f.fav?"♥ FAVORITED":"♡ FAVORITE"}</button>
  <button class="full" ${protectedObject(type,f)?"disabled":""} onclick="sell('${type}',${id})">SELL · ${fmt(objectValue(type,f))} UNITS</button>
  ${claimButton()}`);
 }
-function upgrade(type,id){
- const f=find(type,id);if(!f||f.lv>=99||S.level<2)return;
- const cost=upgradeCost(f);
+function upgradeBatch(f,count=10){
+ const n=Math.max(0,Math.min(count,99-f.lv));let cost=0;
+ for(let i=0;i<n;i++)cost+=upgradeCost({...f,lv:f.lv+i});
+ return {n,cost};
+}
+function upgrade(type,id,count=1){
+ const f=find(type,id);if(busy||autoMode||!f||f.lv>=99||S.level<2)return;
+ const {n,cost}=upgradeBatch(f,count===10?10:1);
  if(S.units<cost)return toast("Insufficient units");
- S.units-=cost;f.lv++;
+ S.units-=cost;f.lv+=n;
  if(type==="items")S.itemUpgrades=Math.max(S.itemUpgrades,f.lv-1);
- gainXP(10);sound("upgrade");header();inspect(type,id);
+ gainXP(n*10);sound("upgrade");header();inspect(type,id);
+ if(n>1)toast("+"+n+" levels");
 }
 function fusionPartner(type,f){
  if(f.tier>=8||protectedObject(type,f))return null;
