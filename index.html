@@ -2426,43 +2426,7 @@ addRankings();
 if(window.packCompactArt)return;
 window.packCompactArt=true;
 
-document.addEventListener("click",e=>{
- const img=e.target.closest(
- "img[data-pack-art]"
- );
- if(!img)return;
 
- e.preventDefault();
- e.stopPropagation();
-
- const previous=document.getElementById(
- "packArtViewer"
- );
- if(previous)previous.remove();
-
- const viewer=document.createElement("div");
- viewer.id="packArtViewer";
-
- const title=document.createElement("h3");
- title.textContent=img.alt||"FATE";
- title.style.cssText=
- "color:#ddd;letter-spacing:3px;text-align:center";
-
- const full=document.createElement("img");
- full.src=img.src;
- full.alt=img.alt;
-
- const close=document.createElement("button");
- close.textContent="CLAIM";
- close.onclick=()=>viewer.remove();
-
- viewer.append(title,full,close);
- viewer.addEventListener("click",event=>{
- if(event.target===viewer)viewer.remove();
- });
-
- document.body.appendChild(viewer);
-},true);
 })();
 </script>
 <style>
@@ -2575,5 +2539,5 @@ window.packDossierFate=i=>{const f=current?.loadout?.[i];if(!f)return;modal('<bu
 window.packDossierShip=i=>{const a=current?.dossier?.ships?.[i];if(!a)return;modal('<button class="full" onclick="packDossierView()">← PROFILE</button><h2>'+safe(a.name)+'</h2>'+stat("Wins / losses",a.wins+" / "+a.losses)+stat("Win rate",rate(a.wins,a.losses))+'<h3>SHIP & CREW EQUIPMENT</h3>'+(crew(a.crew)||"<p>No assigned ship card.</p>"))};
 let dossierSyncTimer;const previousSave=save;save=function(){previousSave();clearTimeout(dossierSyncTimer);dossierSyncTimer=setTimeout(()=>window.packSyncRank?.(),800);};header();
 })();
-</script><style>.commander-name{display:flex;align-items:center;gap:8px;text-align:left}.commander-name .dossier-avatar{width:32px;height:32px}.dossier-minor{margin-top:12px;opacity:.8}.dossier-avatar{display:inline-flex;width:48px;height:48px;flex-shrink:0;align-items:center;justify-content:center;border:1px solid #a9b6ca;border-radius:8px;overflow:hidden;background:#10131a}.dossier-avatar img{width:100%;height:100%;object-fit:cover;object-position:center 20%}.avatar-button{float:left;margin:0 8px 4px 0;padding:0;border:0;background:none}.dossier-grid>div{min-width:0;cursor:pointer}.dossier-grid .card{width:100%}.dossier-detail{max-width:240px;margin:auto}.ranking-fate-portrait{display:inline-flex;flex:0 0 52px;width:52px;height:52px;align-items:center;justify-content:center}.ranking-fate-portrait .dossier-avatar{width:52px!important;height:52px!important;display:inline-flex!important}.ranking-fate-portrait img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}.ultra-dark-notice{color:#e0caff;text-align:center;font-weight:bold;letter-spacing:1px;text-shadow:0 0 9px #a875ff;padding:6px;border:1px solid #a875ff;background:#10091c}#packDiscoveryReveal{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at center,#28213e,#030308 75%);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;color:white}.pack-discovery-content{text-align:center;width:min(100%,420px);padding:20px;border:1px solid var(--discovery-color);box-shadow:0 0 40px var(--discovery-color);background:#080810;animation:discoveryEnter .45s ease-out}.pack-discovery-content h1{color:var(--discovery-color);text-shadow:0 0 20px var(--discovery-color);font-size:clamp(22px,6vw,36px)}.pack-discovery-art{filter:drop-shadow(0 0 18px var(--discovery-color));animation:discoveryGlow 1.5s infinite alternate}.pack-discovery-art .pack-appearance{max-width:130px;margin:12px auto}.discovery-star{font-size:100px;color:var(--discovery-color)}@keyframes discoveryEnter{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}@keyframes discoveryGlow{to{filter:drop-shadow(0 0 32px var(--discovery-color))}}@media(prefers-reduced-motion:reduce){.pack-discovery-content,.pack-discovery-art{animation:none}}</style><style id="foil-containment-fix">.card.fate-layout,.card.charter-card{position:relative!important;isolation:isolate!important;overflow:hidden!important;contain:paint;min-width:0}.card .rarity-shimmer{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;mix-blend-mode:normal!important;background:linear-gradient(115deg,transparent 38%,#ffffff0a 45%,#ffffff30 50%,#ffffff0a 55%,transparent 62%)!important;background-size:300% 100%!important;animation:packContainedFoil 6s linear infinite!important;pointer-events:none!important}.card.dark-rarity-card::before,.card.ultra-card:has(.rarity-shimmer)::before{display:none!important}.card .rarity-aura{inset:0!important;transform:none!important}.card.nebula-menu-aura .rarity-shimmer{background-image:linear-gradient(115deg,transparent 38%,#55ff880a 45%,#baffd440 50%,transparent 62%)!important}@keyframes packContainedFoil{0%,15%{background-position:100% 0;opacity:0}35%,65%{opacity:.65}85%,100%{background-position:0 0;opacity:0}}@media(prefers-reduced-motion:reduce){.card .rarity-shimmer{animation:none!important;opacity:0!important}}</style></body>
+</script><style>.commander-name{display:flex;align-items:center;gap:8px;text-align:left}.commander-name .dossier-avatar{width:32px;height:32px}.dossier-minor{margin-top:12px;opacity:.8}.dossier-avatar{display:inline-flex;width:48px;height:48px;flex-shrink:0;align-items:center;justify-content:center;border:1px solid #a9b6ca;border-radius:8px;overflow:hidden;background:#10131a}.dossier-avatar img{width:100%;height:100%;object-fit:cover;object-position:center 20%}.avatar-button{float:left;margin:0 8px 4px 0;padding:0;border:0;background:none}.dossier-grid>div{min-width:0;cursor:pointer}.dossier-grid .card{width:100%}.dossier-detail{max-width:240px;margin:auto}.ranking-fate-portrait{display:inline-flex;flex:0 0 52px;width:52px;height:52px;align-items:center;justify-content:center}.ranking-fate-portrait .dossier-avatar{width:52px!important;height:52px!important;display:inline-flex!important}.ranking-fate-portrait img{display:block!important;width:100%!important;height:100%!important;object-fit:cover!important}.ultra-dark-notice{color:#e0caff;text-align:center;font-weight:bold;letter-spacing:1px;text-shadow:0 0 9px #a875ff;padding:6px;border:1px solid #a875ff;background:#10091c}#packDiscoveryReveal{position:fixed;inset:0;z-index:2147483000;background:radial-gradient(ellipse at center,#28213e,#030308 75%);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;color:white}.pack-discovery-content{text-align:center;width:min(100%,420px);padding:20px;border:1px solid var(--discovery-color);box-shadow:0 0 40px var(--discovery-color);background:#080810;animation:discoveryEnter .45s ease-out}.pack-discovery-content h1{color:var(--discovery-color);text-shadow:0 0 20px var(--discovery-color);font-size:clamp(22px,6vw,36px)}.pack-discovery-art{filter:drop-shadow(0 0 18px var(--discovery-color));animation:discoveryGlow 1.5s infinite alternate}.pack-discovery-art .pack-appearance{max-width:130px;margin:12px auto}.discovery-star{font-size:100px;color:var(--discovery-color)}@keyframes discoveryEnter{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}@keyframes discoveryGlow{to{filter:drop-shadow(0 0 32px var(--discovery-color))}}@media(prefers-reduced-motion:reduce){.pack-discovery-content,.pack-discovery-art{animation:none}}</style><style id="foil-containment-fix">.card.fate-layout,.card.charter-card{position:relative!important;isolation:isolate!important;overflow:hidden!important;contain:paint;min-width:0}.card .rarity-shimmer{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:none!important;mix-blend-mode:normal!important;background:linear-gradient(115deg,transparent 38%,#ffffff0a 45%,#ffffff30 50%,#ffffff0a 55%,transparent 62%)!important;background-size:300% 100%!important;animation:packContainedFoil 6s linear infinite!important;pointer-events:none!important}.card.dark-rarity-card::before,.card.ultra-card:has(.rarity-shimmer)::before{display:none!important}.card .rarity-aura{inset:0!important;transform:none!important}.card.nebula-menu-aura .rarity-shimmer{background-image:linear-gradient(115deg,transparent 38%,#55ff880a 45%,#baffd440 50%,transparent 62%)!important}@keyframes packContainedFoil{0%,15%{background-position:100% 0;opacity:0}35%,65%{opacity:.65}85%,100%{background-position:0 0;opacity:0}}@media(prefers-reduced-motion:reduce){.card .rarity-shimmer{animation:none!important;opacity:0!important}}</style><style>img[data-pack-art]{cursor:inherit!important;-webkit-user-drag:none}.card[onclick] img[data-pack-art]{cursor:pointer!important}</style></body>
 </html>
