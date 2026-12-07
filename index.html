@@ -312,7 +312,7 @@ const UNLOCKS=[
  [8,"Friends"],[9,"Public chat"],[10,"Friend battles"],
  [11,"Private chat"],[12,"Leaderboards"],
  [15,"Carrier raids"],[18,"Guild membership"],
- [20,"Guild creation"],[32,"Maximum battle speed"],[40,"Automation"],[50,"Dark Galaxy and Galactic Packs"],[70,"33 packs"]
+ [20,"Guild creation"],[40,"Automation"],[50,"Dark Galaxy and Galactic Packs"],[70,"33 packs"]
 ];
 
 let page="home",tab="fates",netTab="friends";
@@ -960,6 +960,8 @@ function stats(f,enemy=false){
  Object.keys(s).forEach(k=>s[k]=Math.round(s[k]));
  return s;
 }
+function speedControl(){return `<div class="row"><input aria-label="Battle speed" type="number" min="1" max="${S.level}" step="1" value="${Math.min(speed,S.level)}" onchange="setBattleSpeed(this)" style="width:85px"><button onclick="speed=S.level;document.querySelectorAll('.battle-speed input').forEach(e=>e.value=speed)">MAX ×${S.level}</button></div>`;}
+function setBattleSpeed(e){speed=Math.max(1,Math.min(S.level,Math.floor(Number(e.value)||1)));e.value=speed;}
 function battlePage(){
  $("app").innerHTML=`<h2>BATTLE</h2>
  ${teamPanel()}
@@ -970,9 +972,8 @@ function battlePage(){
  <p>Win battles to climb the ranks. Defeats reduce your rating.</p>
  <button class="full" onclick="rankedBattle()">FIND MATCH</button>${autoControl("ranked")}</div>
  <div class="panel"><h3>BATTLE SPEED</h3>
- <select onchange="speed=Number(this.value)">
- ${Array.from({length:Math.min(32,S.level)},(_,i)=>`<option ${speed===i+1?"selected":""} value="${i+1}">×${i+1}</option>`).join("")}</select>
- <small>Another speed unlocks each account level.</small></div>
+ <div class="battle-speed">${speedControl()}</div>
+ <small>Maximum speed equals your account level. No speed cap.</small></div>
  <div class="panel"><h3>RANKS</h3>${RANKS.filter(r=>!r[0].startsWith("Galactic ")).map(r=>stat(r[0],r[1]+" ELO")).join("")}</div><div class="panel"><h3>✦ GALACTIC RANKS</h3><p>Infinite and Eternal opponents · Mega Fates · fully socketed gear · carrier and merchant bonuses</p>${RANKS.filter(r=>r[0].startsWith("Galactic ")).map(r=>stat(r[0],fmt(r[1])+" ELO")).join("")}</div>`;
 }
 function enemyTeam(level,tier,count=3,creature=false){
@@ -1049,8 +1050,7 @@ async function startBattle(mode,enemies,meta={}){
  const B=enemies.map((f,i)=>makeFighter(f,true,i));
  battleState={A,B,mode};
  $("app").innerHTML=`<h2>${esc(meta.name||mode.toUpperCase())}</h2>
- <div class="row"><small>AUTO COMBAT</small><select style="width:85px" onchange="speed=Number(this.value)">
- ${Array.from({length:Math.min(32,S.level)},(_,i)=>`<option value="${i+1}" ${speed===i+1?"selected":""}>×${i+1}</option>`).join("")}</select></div>
+ <div class="row"><small>AUTO COMBAT</small><div class="battle-speed">${speedControl()}</div></div>
  ${meta.galactic?`<div class="panel"><h3>GALACTIC THREAT</h3>${stat("Enemy carrier level",meta.galactic.carrier)}${stat("Role-specific carrier bonus","+"+meta.galactic.boost+"%")}${stat("Merchant combat elixirs","+"+meta.galactic.merchant+"%")}${stat("Galactic scaling","×"+meta.galactic.scale.toFixed(2))}</div>`:""}<div class="arena"><div class="fighters enemy">${B.map(fighterHTML).join("")}</div>
  <div class="vs">VERSUS</div>
  <div class="fighters">${A.map(fighterHTML).join("")}</div></div>
@@ -1075,7 +1075,7 @@ async function startBattle(mode,enemies,meta={}){
     if(speed<=8)sound("hit");
     $("combatLog").textContent=`ROUND ${round} · ${FATES[f.id][0]} dealt ${n} damage\n`+$("combatLog").textContent.slice(0,500);
    }
-   await wait(Math.max(16,350/speed));
+   if(speed<=32)await wait(350/speed);else if((round*6+[...A,...B].indexOf(f))%Math.max(1,Math.floor(speed/32))===0)await wait(10);
   }
  }
  const ratio=a=>a.reduce((n,f)=>n+f.hp,0)/a.reduce((n,f)=>n+f.max,0);
