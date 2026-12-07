@@ -446,7 +446,7 @@ function bonus(type){
  },0);
 }
 const POTIONS=[["Astral Fortune","luck",100,50000],["Void Discovery","drop",100,35000],["Golden Harvest","funds",50,40000],["Reactor Surge","income",100,30000],["War Elixir","atk",30,45000],["Iron Elixir","def",30,45000],["Vital Elixir","hp",30,45000],["Saint Elixir","heal",30,35000],["Mega Elixir","mega",100,250000],["Soul Ash Elixir","ash",100,1000000],["Bounty Band","bounty",100,10000],["Ascension Elixir","xp",100,20000]];
-function potionBoost(k,at=Date.now()){return (S.potions||[]).reduce((n,p)=>n+(p.until>at&&p.start<=at&&POTIONS[p.id]?.[1]===k?POTIONS[p.id][2]:0),0)}
+function potionBoost(k,at=Date.now()){return (S.potions||[]).reduce((n,p)=>n+(p.until>at&&p.start<=at&&POTIONS[p.id]?.[1]===k?POTIONS[p.id][2]*(p.count||1):0),0)}
 function boostedFunds(n){return Math.floor(n*(1+potionBoost("funds")/100))}
 function luckFactor(){return Math.min(1000000,1+bonus("luck")*.15+potionBoost("luck")/100)}
 function packOdds(superPack=false){
@@ -460,7 +460,7 @@ function income(){
  const now=Date.now();
  const seconds=Math.min(86400,Math.floor((now-S.lastIncome)/1000));
  if(seconds>0){
-  let total=seconds;for(const p of S.potions||[]){if(POTIONS[p.id]?.[1]!=="income")continue;const overlap=Math.max(0,Math.min(S.lastIncome+seconds*1000,p.until)-Math.max(S.lastIncome,p.start))/1000;total+=overlap*POTIONS[p.id][2]/100;}S.units+=bonus("income")*total/60;
+  let total=seconds;for(const p of S.potions||[]){if(POTIONS[p.id]?.[1]!=="income")continue;const overlap=Math.max(0,Math.min(S.lastIncome+seconds*1000,p.until)-Math.max(S.lastIncome,p.start))/1000;total+=overlap*POTIONS[p.id][2]*(p.count||1)/100;}S.units+=bonus("income")*total/60;
   S.lastIncome+=seconds*1000;
  }
 }
@@ -1326,7 +1326,7 @@ function merchant(){
  $("app").innerHTML=`<h2>MERCHANT</h2><p>Stock and deals rotate every three minutes.</p><div id="merchantClock"></div><h3>RARE EQUIPMENT & RUNES</h3>
  ${merchantStock().map((f,i)=>`<div class="panel row"><div style="width:85px">${card(f.type,{...f,lv:1,runes:[]},1,false)}</div><div style="flex:1"><h3>${(f.type==="items"?ITEMS:RUNES)[f.id][1]}</h3><p>${f.discount?f.discount+"% OFF · ":""}${fmt(f.base)} base</p><button class="full" ${S.purchased.includes(f.key)?"disabled":""} onclick="buyItem(${i},'${f.key}')">${fmt(f.cost)} UNITS</button><button class="full" ${S.purchased.includes(f.key)||S.gems<f.gemCost?"disabled":""} onclick="buyItem(${i},'${f.key}','gems')">◈ ${fmt(f.gemCost)} GEMS</button></div></div>`).join("")}
  <h3>STACKABLE POTIONS</h3><p>Each purchase activates immediately for 10 minutes. Bonuses stack additively with independent timers.</p><div id="activePotions"></div>
- ${POTIONS.map((p,i)=>({p,i})).sort((a,b)=>Number(a.p[1]==="bounty")-Number(b.p[1]==="bounty")).map(({p,i})=>{const d=potionPrice(i);return `<div class="panel"><h3>◈ ${p[0]}</h3><p>+${p[2]}% ${p[1]==="bounty"?"Units from successful expeditions and discoveries (including Dark Galaxy)":p[1]==="xp"?"account XP from all activities":p[1]} · 10 minutes · ${d.discount}% OFF</p><button class="full" onclick="buyPotion(${i},${d.cost})">${fmt(d.cost)} UNITS · BUY & ACTIVATE</button><div class="grid">${[10,100].map(n=>`<button ${S.units<d.cost*n?"disabled":""} onclick="buyPotion(${i},${d.cost},${n})">BUY ×${n} · ${fmt(d.cost*n)} U</button>`).join("")}</div><div class="row"><input type="number" min="1" max="1000" step="1" value="10" id="potionQty${i}" aria-label="Potion quantity"><button onclick="buyPotion(${i},${d.cost},Number($(\'potionQty${i}\').value))">BUY CUSTOM</button></div></div>`}).join("")}`;refreshBoostUI();
+ ${POTIONS.map((p,i)=>({p,i})).sort((a,b)=>Number(a.p[1]==="bounty")-Number(b.p[1]==="bounty")).map(({p,i})=>{const d=potionPrice(i);return `<div class="panel"><h3>◈ ${p[0]}</h3><p>+${p[2]}% ${p[1]==="bounty"?"Units from successful expeditions and discoveries (including Dark Galaxy)":p[1]==="xp"?"account XP from all activities":p[1]} · 10 minutes · ${d.discount}% OFF</p><button class="full" onclick="buyPotion(${i},${d.cost})">${fmt(d.cost)} UNITS · BUY & ACTIVATE</button><div class="grid">${[10,100].map(n=>`<button ${S.units<d.cost*n?"disabled":""} onclick="buyPotion(${i},${d.cost},${n})">BUY ×${n} · ${fmt(d.cost*n)} U</button>`).join("")}</div><div class="row"><input type="number" min="1" step="1" value="10" id="potionQty${i}" aria-label="Potion quantity"><button onclick="buyPotion(${i},${d.cost},Number($(\'potionQty${i}\').value))">BUY CUSTOM</button></div><button class="full" ${S.units<d.cost?"disabled":""} onclick="buyPotion(${i},${d.cost},\'max\')">BUY MAX · ${fmt(Math.floor(S.units/d.cost))} AVAILABLE</button></div>`}).join("")}`;refreshBoostUI();
 }
 function buyItem(i,key,currency="units"){
  if(busy||S.level<4||!["units","gems"].includes(currency))return;const f=merchantStock()[i];if(!f||f.key!==key){merchant();return toast("Stock rotated");}
@@ -1339,13 +1339,13 @@ function buyItem(i,key,currency="units"){
 }
 function buyPotion(i,price,n=1){
  if(busy||autoMode||S.level<4||!POTIONS[i])return;
- if(!Number.isInteger(n)||n<1||n>1000)return toast("Choose 1–1000 potions");
+ if(n==="max")n=Math.floor(S.units/price);if(!Number.isSafeInteger(n)||n<1)return toast("No affordable potions or invalid quantity");
  const d=potionPrice(i);if(d.cost!==price){merchant();return toast("Deal rotated");}
  const total=price*n;if(S.units<total)return toast("Insufficient units");
  if(n>1&&!confirm("Activate "+n+" "+POTIONS[i][0]+" potions for "+fmt(total)+" units? Total bonus +"+(POTIONS[i][2]*n)+"% for 10 minutes."))return;
- income();S.units-=total;const now=Date.now();S.potions=(S.potions||[]).filter(p=>p.until>now);for(let j=0;j<n;j++)S.potions.push({id:i,start:now,until:now+600000});save();sound("upgrade");render();
+ income();S.units-=total;const now=Date.now();S.potions=(S.potions||[]).filter(p=>p.until>now);S.potions.push({id:i,count:n,start:now,until:now+600000});save();sound("upgrade");render();
 }
-function refreshBoostUI(){const now=Date.now(),el=$("activePotions");if(el)el.innerHTML=POTIONS.map((p,i)=>{const active=(S.potions||[]).filter(x=>x.id===i&&x.until>now);return active.length?stat(p[0],"+"+active.length*p[2]+"% · "+active.length+" active · next expiry "+Math.ceil(active.reduce((m,x)=>Math.min(m,x.until),Infinity)/1000-now/1000)+"s"):""}).join("")||"<p>No active potions.</p>";const clock=$("merchantClock");if(clock)clock.textContent="Next rotation: "+Math.ceil((180000-now%180000)/1000)+"s";const odds=$("liveOdds");if(odds)odds.innerHTML=oddsPanel();}
+function refreshBoostUI(){const now=Date.now(),el=$("activePotions");if(el)el.innerHTML=POTIONS.map((p,i)=>{const active=(S.potions||[]).filter(x=>x.id===i&&x.until>now);return active.length?stat(p[0],"+"+active.reduce((n,x)=>n+(x.count||1),0)*p[2]+"% · "+active.reduce((n,x)=>n+(x.count||1),0)+" active · next expiry "+Math.ceil(active.reduce((m,x)=>Math.min(m,x.until),Infinity)/1000-now/1000)+"s"):""}).join("")||"<p>No active potions.</p>";const clock=$("merchantClock");if(clock)clock.textContent="Next rotation: "+Math.ceil((180000-now%180000)/1000)+"s";const odds=$("liveOdds");if(odds)odds.innerHTML=oddsPanel();}
 setInterval(refreshBoostUI,1000);
 const NETWORK_TABS=[
  ["friends","FRIENDS",8],["public","CHAT",9],
