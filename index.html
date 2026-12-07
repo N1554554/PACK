@@ -237,7 +237,7 @@ const RANKS=[
  ["Iron",0],["Bronze",500],["Silver",800],
  ["Gold",1100],["Platinum",1400],["Diamond",1700],
  ["Ascendant",2000],["Immortal",2400],["Divine",2800],
- ["Eternal",3200],["Pandemonium",3800]
+ ["Eternal",3200],["Pandemonium",3800],["Galactic Copper",4500],["Galactic Bronze",5200],["Galactic Silver",6000],["Galactic Gold",7000],["Galactic Platinum",8200],["Galactic Diamond",9600],["Galactic Ascendant",11200],["Galactic Immortal",13200],["Galactic Divine",15600],["Galactic Eternal",18500],["Galactic Pandemonium",22000]
 ];
 
 const FATES=[
@@ -973,7 +973,7 @@ function battlePage(){
  <select onchange="speed=Number(this.value)">
  ${Array.from({length:Math.min(32,S.level)},(_,i)=>`<option ${speed===i+1?"selected":""} value="${i+1}">×${i+1}</option>`).join("")}</select>
  <small>Another speed unlocks each account level.</small></div>
- <div class="panel"><h3>RANKS</h3>${RANKS.map(r=>stat(r[0],r[1]+" ELO")).join("")}</div>`;
+ <div class="panel"><h3>RANKS</h3>${RANKS.filter(r=>!r[0].startsWith("Galactic ")).map(r=>stat(r[0],r[1]+" ELO")).join("")}</div><div class="panel"><h3>✦ GALACTIC RANKS</h3><p>Infinite and Eternal opponents · Mega Fates · fully socketed gear · carrier and merchant bonuses</p>${RANKS.filter(r=>r[0].startsWith("Galactic ")).map(r=>stat(r[0],fmt(r[1])+" ELO")).join("")}</div>`;
 }
 function enemyTeam(level,tier,count=3,creature=false){
  return Array.from({length:count},(_,i)=>{
@@ -986,22 +986,43 @@ function nextRankedMatch(){
  if(busy)return;
  page="battle";rankedBattle();window.scrollTo(0,0);
 }
+function galacticTeam(elo){
+ const stage=RANKS.filter(r=>r[0].startsWith("Galactic ")&&elo>=r[1]).length-1;
+ const depth=Math.max(0,stage),scale=1+depth*.35+Math.max(0,elo-22000)/10000;
+ const carrier=10+depth*8,boost=30+depth*12,merchant=30+depth*10;
+ const team=Array.from({length:3},(_,i)=>{
+ const role=i===0&&depth>=3&&Math.random()<.35?3:i;
+ const pool=FATES.map((d,id)=>({d,id})).filter(x=>x.d[2]===role&&x.d[3]>=5);
+ const f={id:pick(pool).id,tier:depth>=3||Math.random()<.25+depth*.08?8:7,lv:Math.min(99,75+depth*6+rand(8)),mega:i===0||Math.random()<depth*.09,gear:[]};
+ const compatible=ITEMS.map((d,id)=>({d,id})).filter(x=>x.d[2]===-1||x.d[2]===role);
+ f.galacticGear=Array.from({length:3},()=>{const it={id:pick(compatible).id,tier:depth>=2?8:7,lv:Math.min(99,80+depth*5),runes:[]};it.runes=Array.from({length:4},()=>({id:rand(RUNES.length),tier:depth>=2?8:7,lv:it.lv}));return it;});
+ const v=stats(f,true);
+ if(role===0||role===3)v.atk*=1+boost/100;if(role===1)v.def*=1+boost/100;if(role===2)v.heal*=1+boost/100;
+ for(const it of f.galacticGear){v[ITEMS[it.id][5]]+=itemPower(it);for(const ru of it.runes)v[RUNES[ru.id][2]]+=runePower(ru);}
+ for(const k of Object.keys(v))v[k]=Math.round(v[k]*(1+merchant/100)*scale);
+ f.galacticStats=v;return f;
+ });
+ return {team,carrier,boost,merchant,scale};
+}
 function rankedBattle(){
  if(busy)return;
  const elo=S.placements<5?600+rand(850):Math.max(0,S.elo+rand(301)-150);
+ if(S.placements>=5&&Math.max(S.elo,elo)>=4500){const g=galacticTeam(Math.max(4500,S.elo,elo));return startBattle("ranked",g.team,{elo,name:rank(Math.max(4500,S.elo,elo))+" · GALACTIC COMMANDER",galactic:g});}
  const lv=Math.max(1,Math.floor(elo/500));
  const tier=clamp(Math.floor((elo-800)/450),0,8);
  startBattle("ranked",enemyTeam(lv,tier),{elo,name:"AI COMMANDER"});
 }
 function makeFighter(f,enemy,index){
  const s=stats(f,enemy);
+ if(enemy&&f.galacticStats)Object.assign(s,f.galacticStats);
  if(enemy&&f.snapshot&&["hp","atk","def","heal"].every(k=>Number.isFinite(f.snapshot[k])&&f.snapshot[k]>=0&&f.snapshot[k]<=100000000)&&f.snapshot.hp>0)Object.assign(s,f.snapshot);
  return {...s,max:s.hp,id:f.id,tier:f.tier,lv:f.lv,
- mega:!!f.mega,boss:!!f.boss,key:(enemy?"e":"a")+index,role:FATES[f.id][2]};
+ galacticGear:f.galacticGear,mega:!!f.mega,boss:!!f.boss,key:(enemy?"e":"a")+index,role:FATES[f.id][2]};
 }
 function fighterHTML(f){
  return `<div id="${f.key}" class="fighter ${f.mega||f.boss?"mega-card":""}">${portrait(f.role)}
  <small>${f.boss?"GALACTIC BOSS · ":f.mega?"MEGA ":""}${FATES[f.id][0]}${f.lv}</small>
+ ${f.galacticGear?`<small>${rarity("fates",f)} · 3 ITEMS / 12 RUNES</small><details><summary>LOADOUT</summary>${f.galacticGear.map(it=>`<small>${ITEMS[it.id][0]}${it.lv} ${bonusLabel(ITEMS[it.id][5],itemPower(it))}<br>${it.runes.map(ru=>RUNES[ru.id][0]+" "+runeBonus(ru)).join(" · ")}</small>`).join("<br>")}</details>`:""}
  <div class="hp"><i id="${f.key}hp" style="width:100%"></i></div>
  <small id="${f.key}text">${f.hp}/${f.max}</small></div>`;
 }
@@ -1030,7 +1051,7 @@ async function startBattle(mode,enemies,meta={}){
  $("app").innerHTML=`<h2>${esc(meta.name||mode.toUpperCase())}</h2>
  <div class="row"><small>AUTO COMBAT</small><select style="width:85px" onchange="speed=Number(this.value)">
  ${Array.from({length:Math.min(32,S.level)},(_,i)=>`<option value="${i+1}" ${speed===i+1?"selected":""}>×${i+1}</option>`).join("")}</select></div>
- <div class="arena"><div class="fighters enemy">${B.map(fighterHTML).join("")}</div>
+ ${meta.galactic?`<div class="panel"><h3>GALACTIC THREAT</h3>${stat("Enemy carrier level",meta.galactic.carrier)}${stat("Role-specific carrier bonus","+"+meta.galactic.boost+"%")}${stat("Merchant combat elixirs","+"+meta.galactic.merchant+"%")}${stat("Galactic scaling","×"+meta.galactic.scale.toFixed(2))}</div>`:""}<div class="arena"><div class="fighters enemy">${B.map(fighterHTML).join("")}</div>
  <div class="vs">VERSUS</div>
  <div class="fighters">${A.map(fighterHTML).join("")}</div></div>
  <div class="log" id="combatLog"></div><div id="battleResult"></div>`;
@@ -1068,8 +1089,8 @@ function finishBattle(mode,won,meta){
   const expected=1/(1+Math.pow(10,(meta.elo-S.elo)/400));
   const change=Math.round((S.placements<5?100:32)*((won?1:0)-expected));
   S.elo=Math.max(0,S.elo+change);S.placements++;
-  reward=won?220:65;
-  gainXP(won?65:25);
+  reward=meta.galactic&&won?Math.floor(100000*meta.galactic.scale):won?220:65;
+  gainXP(meta.galactic&&won?Math.floor(500*meta.galactic.scale):won?65:25);
   description=`${change>=0?"+":""}${change} ELO · ${playerRank()}`;
  }else if(mode==="explore"){
   if(won){reward=explorationUnits();description=exploreReward(meta.name);}
