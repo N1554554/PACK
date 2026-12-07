@@ -213,7 +213,7 @@ const $=id=>document.getElementById(id);
 const rand=n=>Math.floor(Math.random()*n);
 const pick=a=>a[rand(a.length)];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const fmt=n=>Math.floor(n).toLocaleString();
+const fmt=n=>{n=Number(n);if(!Number.isFinite(n))return String(n);const a=Math.abs(n);if(a<1000)return Math.floor(n).toLocaleString();const k=Math.floor(Math.log10(a)/3),suffix=["","K","M","B","T","Qa","Qi","Sx","Sp","Oc","No","Dc"][k];return suffix?(n/Math.pow(1000,k)).toFixed(2).replace(/\.?0+$/,"")+suffix:n.toExponential(2);};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({
  "&":"&amp;","<":"&lt;",">":"&gt;",
@@ -303,7 +303,7 @@ const BUILDINGS=[
  ["Hatchery","Creature attack bonus",1200,5,"creature"],
  ["Reactor","Produces more units",1500,35,"income"],
  ["Archive","Increases battle XP",1800,5,"xp"],
- ["Vault","Increases sale value",2000,5,"sale"]
+ ["Vault","Increases sale value",2000,5,"sale"],["Bank","Increases Units storage capacity",1000000,100000000,"capacity"]
 ];
 
 const UNLOCKS=[
@@ -365,7 +365,10 @@ for(const t of ["fates","items","runes"]){
  for(const f of S[t])uid=Math.max(uid,f.uid);
 }
 
+function moneyCap(){return 10000000+(S.empireGuild?100000000*S.empireGuild.lv:0)+[...(S.plots||[]).map(b=>[b,1]),...(S.empireAssets||[]).flatMap(a=>a.plots.map(b=>[b,a.kind==="planet"?100:1]))].reduce((n,[b,m])=>n+(b&&BUILDINGS[b.type]?.[4]==="capacity"?BUILDINGS[b.type][3]*Math.max(0,b.lv-(b.until>Date.now()?1:0))*m:0),0);}
+function enforceMoneyCap(){const cap=moneyCap();if(!S.bankMigration){S.bankMigration=1;if(S.units>cap){S.soulAsh=(S.soulAsh||0)+100000;(S.notices||(S.notices=[])).push("Banking update compensation: 100K Soul Ash · "+fmt(S.units-cap)+" excess Units removed.");}}S.units=Math.min(S.units,cap);}
 function save(){
+ enforceMoneyCap();
  try{localStorage.setItem("PACK_STANDALONE_1",JSON.stringify(S))}
  catch(e){}
 }
@@ -461,12 +464,12 @@ function oddsText(kind){return oddsFor(kind).map((v,i)=>v>0?stat(RARITIES[i],(v*
 function packOddsBlock(kind){return '<div class="live-pack-odds" data-kind="'+kind+'">'+oddsText(kind)+'</div>';}
 function oddsPanel(){return '<div class="panel"><h3>LIVE PACK ODDS · PER CARD</h3>'+stat("Observatory luck",bonus("luck"))+stat("Potion luck","+"+potionBoost("luck")+"%")+stat("Rare-tier weight multiplier","×"+luckFactor().toFixed(2))+'<p>Each pack displays its current odds below. Updated every second.</p></div>';}
 function income(){
- const now=Date.now();
+ enforceMoneyCap();const now=Date.now();
  const seconds=Math.min(86400,Math.floor((now-S.lastIncome)/1000));
  if(seconds>0){
   let total=seconds;for(const p of S.potions||[]){if(POTIONS[p.id]?.[1]!=="income")continue;const overlap=Math.max(0,Math.min(S.lastIncome+seconds*1000,p.until)-Math.max(S.lastIncome,p.start))/1000;total+=overlap*POTIONS[p.id][2]*(p.count||1)/100;}S.units+=bonus("income")*total/60;
   S.lastIncome+=seconds*1000;
- }
+ }enforceMoneyCap();
 }
 function powerPlan(){
  const targets=[];
@@ -492,9 +495,9 @@ function executePowerLevel(){
  gainXP(p.levels*10);sound("upgrade");claim();toast(fmt(p.levels)+" LEVELS GAINED");
 }
 function header(){
- $("currency").innerHTML=`◇ ${fmt(S.units)} UNITS<br>✦ ${S.gems} GEMS${S.level>=50?"<br>◈ "+fmt(S.soulAsh||0)+" ASH":""}`;
+ enforceMoneyCap();$("currency").innerHTML=`◇ ${fmt(S.units)} / ${fmt(moneyCap())} UNITS<br>✦ ${fmt(S.gems)} GEMS${S.level>=50?"<br>◈ "+fmt(S.soulAsh||0)+" ASH":""}`;
  $("account").innerHTML=`<div class="row"><small>${esc(S.name)} · LV ${S.level}</small>
- <small>${S.xp}/${xpNeed()} XP</small></div>
+ <small>${fmt(S.xp)}/${fmt(xpNeed())} XP</small></div>
  <div class="bar"><i style="width:${S.xp/xpNeed()*100}%"></i></div><button class="full power-level-btn" ${S.level<2?"disabled":""} onclick="powerLevel()">✦ POWER LEVEL</button>`;
 }
 function go(p){
@@ -1157,9 +1160,9 @@ function finishBattle(mode,won,meta){
  <button class="full" onclick="go('${(mode==="explore"||mode==="dark")?"explore":mode==="ranked"?"battle":"network"}')">CLAIM</button></div>`;
  autoNext(mode);
 }
-function buildingEffect(d,lv=1){const n=d[3]*lv;return d[4]==="income"?fmt(n)+" units/min":d[4]==="luck"?"+"+n+" luck points (+"+(n*15)+"% luck multiplier contribution)": "+"+n+"% "+({damage:"Damage attack",tank:"Tank defense",support:"Support healing",creature:"Creature attack",discount:"upgrade discount",xp:"XP",sale:"sale value"}[d[4]]||d[4]);}
+function buildingEffect(d,lv=1){const n=d[3]*lv;return d[4]==="capacity"?"+"+fmt(n)+" Units capacity":d[4]==="income"?fmt(n)+" units/min":d[4]==="luck"?"+"+n+" luck points (+"+(n*15)+"% luck multiplier contribution)": "+"+n+"% "+({damage:"Damage attack",tank:"Tank defense",support:"Support healing",creature:"Creature attack",discount:"upgrade discount",xp:"XP",sale:"sale value"}[d[4]]||d[4]);}
 function buildingArt(i){const file=[9725,9726,9727,9729,9730,9731,9732,9733,9734,9735][i];if(file)return '<img class="building-art building-image" alt="'+BUILDINGS[i][0]+'" src="https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/Untitled%20folder/IMG_'+file+'.jpeg" onerror="this.onerror=null;this.outerHTML=buildingFallback('+i+')">';return buildingFallback(i);}
-function buildingFallback(i){const shapes=['<path d="M24 66V30H40V66M48 66V18H64V66M20 30H44M44 18H68"/>','<path d="M18 66V38L44 22 70 38V66M30 38L58 38M44 22V8M44 8L72 8"/>','<path d="M14 66V25H28V36H38V25H50V36H60V25H74V66M36 66V48H52V66"/>','<path d="M20 66V40L44 18 68 40V66M44 18V4M36 10H52M38 66V45H50V66"/>','<path d="M18 66H70M28 66V45H60V66M18 36Q44 65 70 36L44 12Z M44 36L65 15"/>','<path d="M12 66V38L34 24V38L56 24V38H76V66M62 38V10H72V38"/>','<ellipse cx="44" cy="40" rx="26" ry="30"/><path d="M30 20L58 58M58 20L30 58M18 66H70"/>','<rect x="22" y="12" width="44" height="54" rx="14"/><path d="M44 18L34 40H48L39 60 57 34H44Z"/>','<path d="M14 66V24L44 10 74 24V66M26 30V58M38 30V58M50 30V58M62 30V58"/>','<rect x="16" y="18" width="56" height="48" rx="4"/><circle cx="44" cy="42" r="13"/><path d="M44 29V55M31 42H57"/>'];return '<svg class="building-art" viewBox="0 0 88 78" aria-hidden="true"><path d="M8 67H80L72 75H16Z" fill="#30343c" stroke="#818894"/><g fill="#30343c" stroke="#d7dce4" stroke-width="2" stroke-linejoin="round">'+shapes[i]+'</g><path d="M12 70H76" stroke="#91d6f5" stroke-width="2"/></svg>';}
+function buildingFallback(i){const shapes=['<path d="M24 66V30H40V66M48 66V18H64V66M20 30H44M44 18H68"/>','<path d="M18 66V38L44 22 70 38V66M30 38L58 38M44 22V8M44 8L72 8"/>','<path d="M14 66V25H28V36H38V25H50V36H60V25H74V66M36 66V48H52V66"/>','<path d="M20 66V40L44 18 68 40V66M44 18V4M36 10H52M38 66V45H50V66"/>','<path d="M18 66H70M28 66V45H60V66M18 36Q44 65 70 36L44 12Z M44 36L65 15"/>','<path d="M12 66V38L34 24V38L56 24V38H76V66M62 38V10H72V38"/>','<ellipse cx="44" cy="40" rx="26" ry="30"/><path d="M30 20L58 58M58 20L30 58M18 66H70"/>','<rect x="22" y="12" width="44" height="54" rx="14"/><path d="M44 18L34 40H48L39 60 57 34H44Z"/>','<path d="M14 66V24L44 10 74 24V66M26 30V58M38 30V58M50 30V58M62 30V58"/>','<rect x="16" y="18" width="56" height="48" rx="4"/><circle cx="44" cy="42" r="13"/><path d="M44 29V55M31 42H57"/>'];return '<svg class="building-art" viewBox="0 0 88 78" aria-hidden="true"><path d="M8 67H80L72 75H16Z" fill="#30343c" stroke="#818894"/><g fill="#30343c" stroke="#d7dce4" stroke-width="2" stroke-linejoin="round">'+(shapes[i]||'<path d="M12 30L44 10 76 30H12M18 34V64M34 34V64M54 34V64M70 34V64M12 66H76"/>')+'</g><path d="M12 70H76" stroke="#91d6f5" stroke-width="2"/></svg>';}
 function buildingBatchPlan(single=-1,count=10){
  const rows=[];let remaining=S.units;const now=Date.now();
  for(let i=0;i<S.plots.length;i++){const b=S.plots[i];if(!b||b.until>now||b.lv>=S.carrier+1||(single>=0&&single!==i))continue;rows.push({i,lv:b.lv,n:0,cost:0,time:0});}
@@ -1201,7 +1204,7 @@ setInterval(refreshConstruction,500);
 function carrier(){
  const cap=S.carrier+1;
  $("app").innerHTML=`<h2>CARRIER</h2>${empirePanel()}<div class="panel">
- ${stat("Carrier level",S.carrier)}${stat("Building level cap",cap)}
+ ${stat("Units storage",fmt(S.units)+" / "+fmt(moneyCap()))}${stat("Carrier level",S.carrier)}${stat("Building level cap",cap)}
  ${stat("Base production",fmt(bonus("income"))+" units/min")}${stat("With active potions",fmt(bonus("income")*(1+potionBoost("income")/100))+" units/min")}
  <div class="ship"><div class="plots">${S.plots.map((b,i)=>
  `<div class="plot carrier-plot" onclick="plotMenu(${i})">${b?buildingArt(b.type):'<b>+</b>'}
@@ -1221,21 +1224,21 @@ function upgradeCarrier(){
 function plotMenu(i){
  const b=S.plots[i];
  if(!b){
-  modal(`<h2>CONSTRUCT</h2>${BUILDINGS.slice(0,Math.min(BUILDINGS.length,5+S.carrier)).map((d,j)=>
+  modal(`<h2>CONSTRUCT</h2>${BUILDINGS.map((d,j)=>({d,j})).filter(({d,j})=>j<5+S.carrier||d[4]==="capacity").map(({d,j})=>
   `<div class="panel"><div class="row">${buildingArt(j)}<div><h3>${d[0]}</h3><p>${d[1]}</p></div></div>${stat("Level 1 output",buildingEffect(d))}${stat("Each additional level",buildingEffect(d))}${stat("Build time","15 seconds")}
-  <button class="full" onclick="build(${i},${j})">${d[2]} UNITS</button></div>`).join("")}${claimButton()}`);
+  <button class="full" onclick="build(${i},${j})">${fmt(d[2])} UNITS</button></div>`).join("")}${claimButton()}`);
  }else{
   const remaining=Math.max(0,Math.ceil((b.until-Date.now())/1000));
   modal(`<h2>${BUILDINGS[b.type][0]}</h2>${buildingArt(b.type)}${stat("Level",b.lv)}${stat(remaining?"Output when complete":"Current output",buildingEffect(BUILDINGS[b.type],b.lv))}${b.lv<S.carrier+1?stat("Next level output",buildingEffect(BUILDINGS[b.type],b.lv+1))+stat("Upgrade adds",buildingEffect(BUILDINGS[b.type]))+stat("Upgrade time",(b.lv+1)*30+" seconds"):""}
   ${stat("Construction",remaining?remaining+" seconds":"COMPLETE")}${constructionMeter(b)}
-  <button class="full" ${remaining||b.lv>=S.carrier+1?"disabled":""} onclick="upgradeBuilding(${i})">UPGRADE · ${BUILDINGS[b.type][2]*b.lv} UNITS</button>
+  <button class="full" ${remaining||b.lv>=S.carrier+1?"disabled":""} onclick="upgradeBuilding(${i})">UPGRADE · ${fmt(BUILDINGS[b.type][2]*b.lv)} UNITS</button>
   <button class="full" ${remaining||b.lv>=S.carrier+1?"disabled":""} onclick="bulkBuildingMenu(${i})">BULK UPGRADE +10</button>
   ${remaining?`<button class="full" onclick="skipBuilding(${i})">FINISH · ${Math.max(1,Math.ceil(remaining/60))} GEMS</button>`:""}
   <button class="full" onclick="demolish(${i})">DEMOLISH · REFUND UNITS</button>${claimButton()}`);
  }
 }
 function build(i,type){
- if(S.plots[i]||type>=5+S.carrier)return;
+ if(S.plots[i]||!BUILDINGS[type]||type>=5+S.carrier&&BUILDINGS[type][4]!=="capacity")return;
  const cost=BUILDINGS[type][2];
  if(S.units<cost)return toast("Insufficient units");
  S.units-=cost;S.plots[i]={type,lv:1,start:Date.now(),until:Date.now()+15000};
@@ -1277,8 +1280,8 @@ function voidSettings(id){const w=voidWorlds().find(w=>w.id===id);if(!w?.fate)re
 function voidSet(id){const w=voidWorlds().find(w=>w.id===id);if(!w)return;w.limit=Math.max(0,Math.floor(Number($("voidLimit").value)||0));w.floor=clamp(Number($("voidFloor").value)||0,0,100);save();closeModal();render();}
 function voidReturn(id,dead=false){const w=voidWorlds().find(w=>w.id===id);if(!w?.fate)return;if(dead){S.fates=S.fates.filter(f=>f.uid!==w.fate);S.notices.push("Forgotten Void explorer lost forever.");}else{S[w.superWorld?"items":"runes"].push(...w.loot);S.soulAsh=(S.soulAsh||0)+w.ash;S.notices.push("Forgotten Void return: "+w.loot.length+" relics and "+w.ash+" Soul Ash.");}S.voidWorlds=voidWorlds().filter(x=>x!==w);save();}
 function voidTick(){if(typeof S==="undefined"||!S.voidWorlds?.length)return;let changed=false;for(const w of [...voidWorlds()]){if(!w.fate)continue;let ticks=Math.min(1440,Math.floor((Date.now()-w.last)/60000));while(ticks-->0){changed=true;w.last+=60000;const risk=Math.max(.08,1/(1+w.gearScore));if(Math.random()<risk)w.hp=Math.max(0,w.hp-(w.superWorld?12:8)*risk*(.5+Math.random()));w.ash+=10+rand(41);if(Math.random()<.35){const type=w.superWorld?"items":"runes",f=newObject(rand(type==="items"?ITEMS.length:RUNES.length),Math.min(8,Math.floor(-Math.log(Math.max(1e-12,Math.random()))/.9)));f.void=true;w.loot.push(f);}if(w.hp<=0){voidReturn(w.id,true);break;}if(w.limit>0&&w.loot.length>=w.limit||w.floor>0&&w.hp<=w.floor){voidReturn(w.id);break;}}}if(changed){save();header();const el=$("voidWorldPanel");if(el)el.outerHTML=voidPanel();}}
-function updatePanel(){return '<button class="full '+(S.updateRead==="void1"?"":"update-flash")+'" onclick="readUpdate()">UPDATES · FORGOTTEN VOID '+(S.updateRead==="void1"?"":" · NEW")+'</button>';}
-function readUpdate(){S.updateRead="void1";save();modal('<h2>FORGOTTEN VOID UPDATE</h2><p>Premium item and rune packs. Rare one-use Void planets. Risk Eternal LV99 Fates to recover powerful Void equipment and Soul Ash. Auto return by HP or loot count.</p><p>TRANSMISSION FRAGMENT: Something beyond the Void is listening...</p>'+claimButton());}
+function updatePanel(){return '<button class="full '+(S.updateRead==="bank1"?"":"update-flash")+'" onclick="readUpdate()">UPDATES · GALACTIC BANKING '+(S.updateRead==="void1"?"":" · NEW")+'</button>';}
+function readUpdate(){S.updateRead="bank1";save();modal('<h2>GALACTIC BANKING UPDATE</h2><p>Units now have a storage cap. Build Banks on ships and planets and upgrade your empire guild to expand capacity. Existing excess balances receive a one-time 100K Soul Ash compensation. Large numbers are abbreviated.</p><p>TRANSMISSION FRAGMENT: Something beyond the Void is listening...</p>'+claimButton());}
 setInterval(voidTick,1000);
 function explore(){
  if(S.level<7){$("app").innerHTML=locked(7,"EXPLORATION");return}
@@ -1523,13 +1526,14 @@ function cloudLabel(t){cloudStatus=t;const e=document.getElementById("packCloudS
 const oldHeader=header;
 header=function(){oldHeader();$("account").insertAdjacentHTML("beforeend",'<small id="packCloudStatus">'+esc(cloudStatus)+'</small>');};
 save=function(){
+ enforceMoneyCap();
  if(cloudOwner&&cloudReady)localPut("PACK_SAVE_"+cloudOwner,S);
  else if(!cloudOwner&&!legacyOwner)localPut("PACK_STANDALONE_1",S);
 };
 async function cloudFlush(force=false){
  if(!cloudReady||!cloudOwner)return false;
  if(cloudWrite){await cloudWrite;if(!force)return true;}
- const owner=cloudOwner,snapshot=JSON.stringify(S);
+ enforceMoneyCap();const owner=cloudOwner,snapshot=JSON.stringify(S);
  if(snapshot===cloudLast)return true;
  cloudLabel("CLOUD SAVING…");
  const task=(async()=>{try{
