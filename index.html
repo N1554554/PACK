@@ -272,16 +272,16 @@ const FATES=[
 ];
 
 const ITEMS=[
- ["VoSw","Void Sword",0,"Equipment","Increases attack.", "atk",12],
- ["IrSh","Iron Shield",1,"Equipment","Increases defense.","def",9],
- ["StCh","Star Chalice",2,"Relic","Increases healing.","heal",12],
- ["AsWo","Astral Wolf",-1,"Pet","Increases attack.","atk",8],
- ["BlCr","Black Crown",-1,"Relic","Increases maximum health.","hp",65],
- ["NeAr","Nebula Armor",1,"Equipment","Increases maximum health.","hp",90],
- ["LuHa","Lunar Halo",2,"Relic","Increases healing.","heal",16],
- ["DeFa","Death Fang",3,"Equipment","Increases attack.","atk",18],
- ["EcRi","Eclipse Ring",0,"Relic","Increases attack.","atk",15],
- ["VoEg","Void Egg",-1,"Pet","Increases defense.","def",6]
+ ["VoSw","Void Sword",0,"Equipment","Adds flat Attack to a Damage Fate, increasing the damage of its normal strikes before enemy Defense is applied. Best for offensive builds.", "atk",12],
+ ["IrSh","Iron Shield",1,"Equipment","Adds flat Defense to a Tank, reducing incoming attack damage. Useful for keeping the frontline alive while allies attack and heal.","def",9],
+ ["StCh","Star Chalice",2,"Relic","Adds flat Healing to a Support Fate, increasing the amount restored during its healing turns. Does not heal automatically on its own.","heal",12],
+ ["AsWo","Astral Wolf",-1,"Pet","A universal pet that adds flat Attack to its equipped Fate. Useful for any role, including Creatures; it does not fight as a separate unit.","atk",8],
+ ["BlCr","Black Crown",-1,"Relic","A universal relic that increases maximum Health, allowing its wearer to absorb more damage before defeat. Useful for fragile allies or frontline Tanks.","hp",65],
+ ["NeAr","Nebula Armor",1,"Equipment","Adds a large flat maximum Health bonus to a Tank. Combines well with Defense equipment and healing to prolong frontline survival.","hp",90],
+ ["LuHa","Lunar Halo",2,"Relic","Adds flat Healing to a Support Fate, with a higher base healing bonus than Star Chalice. Improves healing turns rather than attack damage.","heal",16],
+ ["DeFa","Death Fang",3,"Equipment","Creature-only equipment that adds flat Attack, increasing the damage of the equipped Creature. It has the highest base Attack bonus among these items.","atk",18],
+ ["EcRi","Eclipse Ring",0,"Relic","Damage-only relic that adds flat Attack, with a higher base Attack bonus than Void Sword. Useful for maximizing offensive output.","atk",15],
+ ["VoEg","Void Egg",-1,"Pet","A universal pet that adds flat Defense, reducing incoming damage to its wearer. It does not hatch or summon a separate combatant.","def",6]
 ];
 
 const RUNES=[
@@ -766,6 +766,7 @@ function objectValue(type,f){
 function upgradeCost(f){
  return Math.max(10,Math.floor((70+f.lv*30)*Math.pow(1.5,f.tier)*(1-Math.min(.65,bonus("discount")/100))));
 }
+function equipmentDetails(type,f){const d=definition(type,f),key=type==="items"?d[5]:d[2],power=type==="items"?itemPower:runePower,labels={hp:"Maximum Health",atk:"Attack",def:"Defense",heal:"Healing"},effects={hp:"Raises the amount of damage a Fate can survive. Does not restore lost health during battle.",atk:"Raises normal attack damage before enemy defense is applied.",def:"Incoming attack damage is multiplied by 100 / (100 + total Defense), before rounding and minimum damage.",heal:"Increases healing performed by Support Fates on their healing turns. Other roles do not gain a healing action."};const next={...f,lv:Math.min(99,f.lv+1)},ten={...f,lv:Math.min(99,f.lv+10)};return '<div class="panel"><h3>HOW IT WORKS</h3><p>'+effects[key]+'</p>'+stat("Current flat "+labels[key],fmt(power(f)))+stat("At LV "+next.lv,fmt(power(next)))+stat("At LV "+ten.lv,fmt(power(ten)))+stat("At LV 99",fmt(power({...f,lv:99})))+'<p>Each level adds 12% of the rarity-scaled base bonus. Each rarity multiplies the base by 1.65. Values are rounded. Active stat potions can amplify the final equipped stat.</p>'+(type==="items"?'<p>Socketed runes add their own separate bonuses to the wearer. Unlock sockets at item levels 6, 11, 16 and 21 (maximum four).</p>':'<p>Socket this rune into an equipped item to apply its bonus to the wearer. An unsocketed rune provides no combat bonus.</p>')+'</div>';}
 function inspect(type,id){
  const f=find(type,id);if(!f)return;
  const d=definition(type,f);
@@ -779,10 +780,10 @@ function inspect(type,id){
   <button class="full" ${f.gear.length>=3?"disabled":""} onclick="equipMenu(${id})">EQUIP ITEM</button>`;
  }else if(type==="items"){
   extra=`<p>${d[4]}</p>${stat("Compatible Fates",itemRole(d))}${stat(d[5].toUpperCase(),itemPower(f))}
-  ${stat("Rune sockets",f.runes.length+"/"+socketCap(f))}
-  ${f.runes.map(i=>{const r=find("runes",i);return r?`<div class="row">${definition("runes",r)[0]}${r.lv}<button onclick="unsocket(${id},${i})">REMOVE</button></div>`:""}).join("")}
+  ${equipmentDetails(type,f)}${stat("Rune sockets",f.runes.length+"/"+socketCap(f))}
+  ${f.runes.map(i=>{const r=find("runes",i);return r?`<div class="row">${definition("runes",r)[0]}${r.lv} · ${runeBonus(r)}<button onclick="unsocket(${id},${i})">REMOVE</button></div>`:""}).join("")}
   <button class="full" ${f.runes.length>=socketCap(f)?"disabled":""} onclick="runeMenu(${id})">SOCKET RUNE</button>`;
- }else extra=`<p>Increases ${d[2]} by ${runePower(f)}.</p>`;
+ }else extra=equipmentDetails(type,f);
  modal(`<div style="width:130px;margin:auto">${card(type,f,1,false)}</div>
  <h2 class="center">${d[0]}${f.lv}</h2><p class="center">${d[1]}</p>
  ${extra}
