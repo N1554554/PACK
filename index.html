@@ -975,6 +975,7 @@ function upgradeCost(f,type){if(type&&upgradeCurrency(type,f)==="atriums")return
 }
 function equipmentDetails(type,f){if(type==="runes"&&f.void)return '<div class="panel"><h3>FORGOTTEN VOID AMPLIFICATION</h3><p>Amplifies the attached item’s primary stat, regardless of rune identity. Multiple Void runes stack additively.</p>'+stat("Current bonus","+"+fmt(runePower(f))+"%")+stat("Item multiplier","×"+fmt(1+runePower(f)/100))+stat("At LV 99","+"+fmt(runePower({...f,lv:99}))+"%")+'</div>';const d=definition(type,f),key=type==="items"?d[5]:d[2],power=type==="items"?itemPower:runePower,labels={hp:"Maximum Health",atk:"Attack",def:"Defense",heal:"Healing"},effects={hp:"Raises the amount of damage a Fate can survive. Does not restore lost health during battle.",atk:"Raises normal attack damage before enemy defense is applied.",def:"Incoming attack damage is multiplied by 100 / (100 + total Defense), before rounding and minimum damage.",heal:"Increases healing performed by Support Fates on their healing turns. Other roles do not gain a healing action."};const next={...f,lv:Math.min(99,f.lv+1)},ten={...f,lv:Math.min(99,f.lv+10)};return '<div class="panel"><h3>HOW IT WORKS</h3><p>'+effects[key]+'</p>'+stat("Current flat "+labels[key],fmt(power(f)))+stat("At LV "+next.lv,fmt(power(next)))+stat("At LV "+ten.lv,fmt(power(ten)))+stat("At LV 99",fmt(power({...f,lv:99})))+'<p>Each level adds 12% of the rarity-scaled base bonus. Each rarity multiplies the base by 1.65. Values are rounded. Active stat potions can amplify the final equipped stat.</p>'+(type==="items"?'<p>Socketed runes add their own separate bonuses to the wearer. Unlock sockets at item levels 6, 11, 16 and 21 (maximum four).</p>':'<p>Socket this rune into an equipped item to apply its bonus to the wearer. An unsocketed rune provides no combat bonus.</p>')+'</div>';}
 function inspect(type,id){
+ repairNebulousLevels(S);save();
  const f=find(type,id);if(!f)return;if(type==="fates"&&voidAway(id))return toast("Explorer is in the Forgotten Void");
  const d=definition(type,f);
  let extra="";
@@ -2009,6 +2010,7 @@ function cloudLabel(t){cloudStatus=t;const e=document.getElementById("packCloudS
 const oldHeader=header;
 header=function(){oldHeader();$("account").insertAdjacentHTML("beforeend",'<small id="packCloudStatus">'+esc(cloudStatus)+'</small>');};
 save=function(){
+ repairNebulousLevels(S);
  enforceMoneyCap();
  if(cloudOwner&&cloudReady)localPut("PACK_SAVE_"+cloudOwner,S);
  else if(!cloudOwner&&!legacyOwner)localPut("PACK_STANDALONE_1",S);
@@ -2016,7 +2018,7 @@ save=function(){
 async function cloudFlush(force=false){
  if(!cloudReady||!cloudOwner)return false;
  if(cloudWrite){await cloudWrite;if(!force)return true;}
- enforceMoneyCap();const owner=cloudOwner,snapshot=JSON.stringify(S);
+ repairNebulousLevels(S);enforceMoneyCap();const owner=cloudOwner,snapshot=JSON.stringify(S);
  if(snapshot===cloudLast)return true;
  cloudLabel("CLOUD SAVING…");
  const task=(async()=>{try{
@@ -2040,10 +2042,11 @@ async function cloudLoad(user,profile){
  if(!validSave(next)){
  next=validSave(backup)?backup:(!legacyOwner&&validSave(legacy)&&confirm("Import this browser's existing PACK progress into "+profile.username+"?"))?legacy:fresh();
  }
+ const originalCloudSnapshot=data?.state?JSON.stringify(data.state):"";
  S=migrateRarities(next);S.name=profile.username;
  for(const t of ["fates","items","runes"])for(const f of S[t])uid=Math.max(uid,f.uid);
  legacyOwner=user.id;localPut("PACK_SAVE_OWNER",user.id);
- cloudLast=data?.state?JSON.stringify(data.state):"";
+ cloudLast=originalCloudSnapshot;
  cloudReady=true;save();header();
  await cloudFlush(true);
  })();
