@@ -1266,7 +1266,7 @@ function merchantStock(){
  const epoch=Math.floor(Date.now()/180000),tiers=[3,4,5,6,7,8],prices=[250,500,1000,2500,7500,25000,1000000,100000000,10000000000];
  return Array.from({length:6},(_,i)=>{
  const tier=tiers[i],type=(epoch+i)%2?"items":"runes",id=(epoch+i*3)%(type==="items"?ITEMS.length:RUNES.length),discount=[0,10,20,30,40,50][(epoch+i*5)%6],base=prices[tier];
- return {id,tier,type,discount,base,cost:Math.ceil(base*(100-discount)/100),key:epoch+"-"+i};
+ return {id,tier,type,discount,base,cost:Math.ceil(base*(100-discount)/100),gemCost:Math.ceil([0,0,0,100,300,1000,5000,25000,100000][tier]*(100-discount)/100),key:epoch+"-"+i};
  });
 }
 function potionPrice(i){const discount=[0,10,20,30,40,50][(Math.floor(Date.now()/180000)+i)%6];return {discount,cost:Math.ceil(POTIONS[i][3]*(100-discount)/100)}}
@@ -1274,15 +1274,17 @@ function merchant(){
  if(S.level<4){$("app").innerHTML=locked(4,"MERCHANT");return}
  S.purchased=S.purchased||[];
  $("app").innerHTML=`<h2>MERCHANT</h2><p>Stock and deals rotate every three minutes.</p><div id="merchantClock"></div><h3>RARE EQUIPMENT & RUNES</h3>
- ${merchantStock().map((f,i)=>`<div class="panel row"><div style="width:85px">${card(f.type,{...f,lv:1,runes:[]},1,false)}</div><div style="flex:1"><h3>${(f.type==="items"?ITEMS:RUNES)[f.id][1]}</h3><p>${f.discount?f.discount+"% OFF · ":""}${fmt(f.base)} base</p><button class="full" ${S.purchased.includes(f.key)?"disabled":""} onclick="buyItem(${i},'${f.key}')">${fmt(f.cost)} UNITS</button></div></div>`).join("")}
+ ${merchantStock().map((f,i)=>`<div class="panel row"><div style="width:85px">${card(f.type,{...f,lv:1,runes:[]},1,false)}</div><div style="flex:1"><h3>${(f.type==="items"?ITEMS:RUNES)[f.id][1]}</h3><p>${f.discount?f.discount+"% OFF · ":""}${fmt(f.base)} base</p><button class="full" ${S.purchased.includes(f.key)?"disabled":""} onclick="buyItem(${i},'${f.key}')">${fmt(f.cost)} UNITS</button><button class="full" ${S.purchased.includes(f.key)||S.gems<f.gemCost?"disabled":""} onclick="buyItem(${i},'${f.key}','gems')">◈ ${fmt(f.gemCost)} GEMS</button></div></div>`).join("")}
  <h3>STACKABLE POTIONS</h3><p>Each purchase activates immediately for 10 minutes. Bonuses stack additively with independent timers.</p><div id="activePotions"></div>
  ${POTIONS.map((p,i)=>{const d=potionPrice(i);return `<div class="panel"><h3>◈ ${p[0]}</h3><p>+${p[2]}% ${p[1]} · 10 minutes · ${d.discount}% OFF</p><button class="full" onclick="buyPotion(${i},${d.cost})">${fmt(d.cost)} UNITS · BUY & ACTIVATE</button></div>`}).join("")}`;refreshBoostUI();
 }
-function buyItem(i,key){
- if(busy)return;const f=merchantStock()[i];if(!f||f.key!==key){merchant();return toast("Stock rotated");}
+function buyItem(i,key,currency="units"){
+ if(busy||S.level<4||!["units","gems"].includes(currency))return;const f=merchantStock()[i];if(!f||f.key!==key){merchant();return toast("Stock rotated");}
  if(S.purchased.includes(f.key))return;
- if(S.units<f.cost)return toast("Insufficient units");
- S.units-=f.cost;S[f.type].push(newObject(f.id,f.tier));
+ const cost=currency==="gems"?f.gemCost:f.cost;
+ if(S[currency]<cost)return toast("Insufficient "+currency);
+ if(currency==="gems"&&!confirm("Spend "+fmt(cost)+" gems on this item?"))return;
+ S[currency]-=cost;S[f.type].push(newObject(f.id,f.tier));
  S.purchased.push(f.key);S.purchased=S.purchased.slice(-100);sound("upgrade");render();
 }
 function buyPotion(i,price){if(busy||S.level<4||!POTIONS[i])return;const d=potionPrice(i);if(d.cost!==price){merchant();return toast("Deal rotated");}if(S.units<price)return toast("Insufficient units");income();S.units-=price;const now=Date.now();S.potions=(S.potions||[]).filter(p=>p.until>now);S.potions.push({id:i,start:now,until:now+600000});save();sound("upgrade");render();}
