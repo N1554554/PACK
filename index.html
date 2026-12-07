@@ -1112,6 +1112,7 @@ function finishBattle(mode,won,meta){
   reward=meta.galactic&&won?Math.floor(100000*meta.galactic.scale):won?220:65;
   gainXP(meta.galactic&&won?Math.floor(500*meta.galactic.scale):won?65:25);
   description=`${change>=0?"+":""}${change} ELO · ${playerRank()}`;
+  if(won&&meta.galactic){const ash=1+Math.min(4,Math.floor((meta.galactic.carrier-10)/20)),gems=1+Math.min(2,Math.floor((meta.galactic.carrier-10)/32));S.soulAsh=(S.soulAsh||0)+ash;S.gems+=gems;description+=" · +"+ash+" Soul Ash · +"+gems+" Gems";}
  }else if(mode==="explore"){
   if(won){reward=explorationUnits();description=exploreReward(meta.name);}
   else {reward=Math.floor(explorationUnits()*.1);description="Expedition failed · salvage recovered.";}
