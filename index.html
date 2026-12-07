@@ -1365,10 +1365,19 @@ window.packChallenge=async id=>{
  if(!S.team.length)throw Error('Deploy your Fates first');
  closeModal();startBattle('friendly',enemies,{name:p.username+' · FRIENDLY',friendId:id});return;
 };
+function publicCard(type,f){
+ const defs=type==="fates"?FATES:type==="items"?ITEMS:RUNES;
+ const index=defs.findIndex(d=>d[0]===f.name);
+ if(index<0)return "";
+ const tier=clamp(Math.floor(Number(f.rarity)||0),0,8),lv=clamp(Math.floor(Number(f.level)||1),1,99);
+ const obj={id:index,tier,lv,gear:[],runes:[]};
+ return '<div class="panel"><div class="row" style="align-items:center"><div style="width:100px;flex-shrink:0">'+card(type,obj,1,false)+'</div><div style="flex:1"><h3>'+h(defs[index][1])+'</h3>'+stat("Rarity",rarity(type,obj))+stat("Level",lv)+(type==="fates"?stat("Role",ROLES[defs[index][2]]):type==="items"?stat("Type",defs[index][3])+stat("Bonus",h(defs[index][5])+" +"+itemPower(obj)):stat("Bonus",h(defs[index][2])+" +"+runePower(obj)))+'</div></div>'+
+ (type==="fates"?'<h3>COMBAT STATS</h3>'+["hp","atk","def","heal"].map(k=>stat(k.toUpperCase(),Number(f.stats?.[k]??stats(obj,true)[k]))).join("")+'<h3>EQUIPPED ITEMS</h3>'+(Array.isArray(f.items)?f.items.slice(0,3).map(x=>publicCard("items",x)).join("")||"<p>No equipped items.</p>":"<p>Equipment details not synced yet.</p>"):type==="items"?'<h3>SOCKETED RUNES</h3>'+(Array.isArray(f.runes)?f.runes.slice(0,4).map(x=>publicCard("runes",x)).join("")||"<p>No socketed runes.</p>":"<p>Rune details not synced yet.</p>"):"")+'</div>';
+}
 window.packPlayer=async id=>{
  try{
  const p=await result(db.from('pack_profiles').select('*').eq('id',id).single());
- modal(`<h2>${h(p.username)}</h2>${stat("Level",p.level)}${stat("ELO",p.elo)}${stat("Wins / Losses",p.wins+" / "+p.losses)}<h3>DEPLOYED TEAM</h3>${(p.loadout||[]).map(f=>stat(h(f.name)+Number(f.level),h(f.role))).join("")||"<p>No synced team yet.</p>"}${id!==window.packCloudOwner?.()?`<button class="full" onclick="packChallenge('${id}').catch(e=>toast(e.message))">BATTLE COMMANDER</button>`:""}${claimButton()}`);
+ modal(`<h2>${h(p.username)}</h2>${stat("Level",p.level)}${stat("ELO",p.elo)}${stat("Wins / Losses",p.wins+" / "+p.losses)}${stat("Fates owned",p.fate_count)}${id!==window.packCloudOwner?.()?`<button class="full" onclick="packChallenge('${id}').catch(e=>toast(e.message))">BATTLE COMMANDER</button>`:""}<h3>DEPLOYED TEAM</h3>${(p.loadout||[]).map(f=>publicCard("fates",f)).join("")||"<p>No synced team yet.</p>"}${claimButton()}`);
  }catch(e){toast(e.message);}
 };
 const originalNetwork=network;
@@ -1485,7 +1494,7 @@ function paint(){
  ).forEach(el=>{
  const text=el.querySelector(".cardName")?.textContent || el.querySelector("small")?.textContent || el.textContent.trim();
 
- const fate=[...FATES,...ITEMS].find(f=>
+ const fate=[...FATES,...ITEMS,...RUNES].find(f=>
  new RegExp("(?:^|\\s)"+f[0]+"(?=\\d|\\s|$)").test(text)
  );
 
@@ -1559,7 +1568,11 @@ async function syncRank(){
  level:f.lv,
  rarity:f.tier,
  role:ROLES[FATES[f.id][2]],
- stats:stats(f)
+ stats:stats(f),
+ items:(f.gear||[]).map(id=>find("items",id)).filter(Boolean).map(it=>({
+ name:ITEMS[it.id][0],level:it.lv,rarity:it.tier,
+ runes:(it.runes||[]).map(id=>find("runes",id)).filter(Boolean).map(r=>({name:RUNES[r.id][0],level:r.lv,rarity:r.tier}))
+ }))
  }))
  }).eq("id",user.id);
 
