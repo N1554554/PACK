@@ -741,9 +741,7 @@ function home(){
  <p>${S.placements<5?S.placements+"/5 placement battles":S.elo+" ELO"}</p>
  ${stat("Daily ranked match",S.lastRankedDay===Math.floor(Date.now()/86400000)?"COMPLETE":"PLAY 1 TODAY · UTC")}${stat("Ranked win streak",(S.rankedStreak||0)+" · Next win ×"+((S.rankedStreak||0)+1)+" ELO")}${stat("Victories",S.wins)}${stat("Defeats",S.losses)}
  <button class="full" onclick="go('battle')">ENTER BATTLE</button></div>
- <div class="panel center"><h2>DAILY ORBIT</h2>
- <p>${S.level>=1000?"Ascended Orbit · 100 Gems per spin · Dark Packs, Gems, Soul Ash, Star Nectar and Atriums":"Spin for units, packs and gems."}</p>
- <button class="full" onclick="dailyWheel()">OPEN REWARD WHEEL</button></div>
+ ${S.level>=5?`<button id="orbitFloat" aria-label="Open reward wheel" onclick="dailyWheel()" style="position:fixed;left:max(8px,env(safe-area-inset-left));bottom:calc(100px + env(safe-area-inset-bottom));z-index:30;width:58px;height:58px;border-radius:50%;padding:3px;background:#15131d;border:2px solid #b6a5df;box-shadow:0 0 14px #7962a988;display:grid;place-content:center"><span style="font-size:24px">◉</span><small style="font-size:9px">ORBIT</small></button>`:""}
  ${teamPanel()}
  <div class="panel"><h3>ACCOUNT ROADMAP</h3>
  ${UNLOCKS.map(u=>stat("LV "+u[0]+" · "+u[1],S.level>=u[0]?"✓":"⌑")).join("")}${stat("Battle speed","×"+Math.min(32,S.level)+" / ×32")}${stat("Equipment packs · 5 item upgrades",Math.min(5,S.itemUpgrades||0)+"/5")}${stat("Creature drops · 10 expeditions",Math.min(10,S.explored||0)+"/10")}${stat("Dark Galaxy II, Aether, Jungle, Water · 500 Dark I wins",Math.min(500,S.darkWins||0)+"/500")}${Object.keys(DARK_BRANCHES).map(k=>stat("Dark "+DARK_BRANCHES[k]+" II · 500 wins",Math.min(500,branchWins(k,1))+"/500")).join("")}${stat("Nebulous theme · acquire Nebulous Fate",S.fates.some(f=>(f.id>=65&&f.id<89))?"✓":"⌑")}</div>
@@ -771,10 +769,24 @@ const PRIZES=[
 const ASCENDED_PRIZES=[["100 GEMS",100,"gems",20],["500 GEMS",500,"gems",10],["2,500 GEMS",2500,"gems",2],["1 DARK PACK",1,"darkPacks",18],["3 DARK PACKS",3,"darkPacks",5],["10K ASH",10000,"soulAsh",20],["100K ASH",100000,"soulAsh",5],["500 NECTAR",500,"starNectar",12],["5K NECTAR",5000,"starNectar",3],["1 ATRIUM",1,"atriums",4],["10 ATRIUMS",10,"atriums",1]];
 let wheelRotation=0;
 function wheelPrice(){return S.level>=1000?100:S.daily===day()?20:0;}
-function wheelPrizes(){return (S.level>=1000?ASCENDED_PRIZES:PRIZES).map(p=>[p[0],p[1],p[2],1]);}
+let orbitDisplayed=[];
+function wheelPrizes(){
+ const fates=S.fates||[],best=fates.reduce((n,f)=>Math.max(n,archiveOrder("fates",f)),0);
+ const dark=best>=3000||S.darkPacks>0||S.level>=1000,voidTier=best>=4000,neb=best>=6000;
+ const pirate=!!(S.orbitPirateUnlocked||S.piratePacks>0||fates.some(f=>f.outlaw)||charterCards().some(c=>c.pirate));
+ if(pirate)S.orbitPirateUnlocked=true;
+ const epoch=Math.floor(Date.now()/300000)+(S.orbitSpins||0),scale=1+(epoch%3);
+ let pool=(S.level>=1000?ASCENDED_PRIZES:PRIZES).map(p=>[p[0],p[1],p[2],1]);
+ if(S.level<1000&&best>=1008)pool=pool.map(p=>p[2]==="units"||p[2]==="packs"?[fmt(p[1]*scale*3)+(p[2]==="units"?" U":" PACKS"),p[1]*scale*3,p[2],1]:p);
+ if(dark&&S.level<1000)pool.push([scale+" DARK PACK"+(scale>1?"S":""),scale,"darkPacks",1]);
+ if(voidTier||neb){const keys=["aether","jungle","water"],k=keys[epoch%3];pool.push([scale+" "+k.toUpperCase()+" PACK"+(scale>1?"S":""),scale,"branch:"+k,1]);}
+ if(pirate)pool.push([(neb?scale:1)+" PIRATE PACK"+(neb&&scale>1?"S":""),neb?scale:1,"piratePacks",1]);
+ if(S.level>=1000){const i=epoch%3;pool[i]=[fmt(pool[i][1]*scale)+" GEMS",pool[i][1]*scale,"gems",1];}
+ return pool;
+}
 function wheelButton(){return wheelPrice()?"SPIN · "+wheelPrice()+" GEMS":"FREE DAILY SPIN";}
 function dailyWheel(){if(S.level<5)return toast("Daily Orbit unlocks at LV 5");
- if(busy)return;wheelRotation=0;const prizes=wheelPrizes(),total=prizes.reduce((n,p)=>n+p[3],0),step=360/prizes.length;
+ if(busy||page!=="home")return;wheelRotation=0;const prizes=orbitDisplayed=wheelPrizes(),total=prizes.reduce((n,p)=>n+p[3],0),step=360/prizes.length;
  const colors=["#343342","#534663","#303f51","#493450","#263d44","#51403b"];
  modal(`<h2 class="center">${S.level>=1000?"ASCENDED":"DAILY"} ORBIT</h2>
  <div class="wheelWrap"><div class="pointer">▼</div>
@@ -783,21 +795,22 @@ function dailyWheel(){if(S.level<5)return toast("Daily Orbit unlocks at LV 5");
  return `<div class="wheelLabel" style="font-size:${prizes.length>6?9:12}px;max-width:65px;line-height:1.05;left:${50+36*Math.sin(a)}%;top:${50-36*Math.cos(a)}%">${p[0]}</div>`;
  }).join("")}</div></div>
  <button id="spin" class="full" onclick="spinWheel()">${wheelButton()}</button>
- <div id="wheelResult"></div><details><summary>REWARD ODDS</summary>${prizes.map(p=>stat(p[0],(p[3]/total*100).toFixed(1)+"%")).join("")}</details>${claimButton()}`);
+ <div id="wheelResult"></div><p class="center">Rewards evolve with your collection and rotate every 5 minutes or after each spin.</p><details><summary>REWARD ODDS</summary>${prizes.map(p=>stat(p[0],(p[3]/total*100).toFixed(1)+"%")).join("")}</details>${claimButton()}`);
 }
 async function spinWheel(){
- if(busy||!$("wheel"))return;const price=wheelPrice(),prizes=wheelPrizes(),step=360/prizes.length;
+ if(busy||!$("wheel"))return;const price=wheelPrice(),prizes=orbitDisplayed,step=360/prizes.length;
  if(S.gems<price)return toast("Need "+price+" claimed Gems");
  let roll=Math.random()*prizes.reduce((n,p)=>n+p[3],0),i=0;for(;i<prizes.length-1;i++){roll-=prizes[i][3];if(roll<0)break;}
  const p=prizes[i];if(!price)S.daily=day();else S.gems-=price;
- if(p[2]==="gems")queueGems(p[1]);else if(p[2]==="soulAsh"){S.ashReserve=(S.ashReserve||0)+p[1];enforceAshCap();}else S[p[2]]=(S[p[2]]||0)+p[1];
+ if(p[2]==="gems")queueGems(p[1]);else if(p[2]==="soulAsh"){S.ashReserve=(S.ashReserve||0)+p[1];enforceAshCap();}else if(p[2].startsWith("branch:")){const k=p[2].slice(7);S.branchPacks||(S.branchPacks={});S.branchPacks[k]=(S.branchPacks[k]||0)+p[1];}else S[p[2]]=(S[p[2]]||0)+p[1];
+ S.orbitSpins=(S.orbitSpins||0)+1;
  busy=true;save();header();$("spin").disabled=true;
  const target=(360-(i*step+step/2))%360;wheelRotation+=1800+(target-wheelRotation%360+360)%360;
  $("wheel").style.transform="rotate("+wheelRotation+"deg)";
  for(let j=0;j<15;j++){sound();await wait(100+j*12)}
  await wait(250);busy=false;sound("win");
  if($("wheelResult"))$("wheelResult").innerHTML='<h2 class="center">+'+p[0]+'</h2>'+(p[2]==="gems"?'<p class="center">Collect your Gems on Home.</p>':"");
- if($("spin")){$("spin").disabled=false;$("spin").textContent=wheelButton();}header();
+ if($("spin")){$("spin").disabled=false;$("spin").textContent="REFRESH & SPIN AGAIN";$("spin").onclick=()=>{dailyWheel();};}header();
 }
 function ultraRoll(){
  // Uniform integer in [0, 10^18), rejection sampling avoids modulo bias.
@@ -1741,12 +1754,12 @@ function piratePackRate(c){return .05+.45*(Math.max(1,Math.min(99,c.lv||1))-1)/9
 function piratePackGear(a){const seen=new Set(),out=[];function visit(c){if(!c||seen.has(c.uid))return;seen.add(c.uid);if(c.pirate)out.push(c);for(const id of c.slots||[])visit(charterFind(id));}if(a)visit(charterFind(a.charter));return out;}
 function piratePackEffect(c){if(!c.pirate)return "";const pct=+(piratePackRate(c)*100).toFixed(2);return c.kind==="ship"?"Cannot be lost while hunting pirates":c.kind==="gear"||c.kind==="engineer"?"Increases odds of finding Pirate Packs by "+pct+"% (50% at LV 99)":c.kind==="part"||c.kind==="rune"?pct+"% chance of finding 1 extra Pirate Pack when one drops (50% at LV 99; stacks independently)":"";}
 function piratePackDropChance(a){return Math.min(1,.1*(1+dominionBonus("piratePack")/100)*(1+piratePackGear(a).filter(c=>c.kind==="gear"||c.kind==="engineer").reduce((n,c)=>n+piratePackRate(c),0)));}
-function awardPiratePacks(a){let n=1;for(const c of piratePackGear(a))if((c.kind==="part"||c.kind==="rune")&&Math.random()<piratePackRate(c))n++;S.piratePacks=(S.piratePacks||0)+n;queuePackDiscovery("pirate",n);return n;}
+function awardPiratePacks(a){S.orbitPirateUnlocked=true;let n=1;for(const c of piratePackGear(a))if((c.kind==="part"||c.kind==="rune")&&Math.random()<piratePackRate(c))n++;S.piratePacks=(S.piratePacks||0)+n;queuePackDiscovery("pirate",n);return n;}
 function buyBlackFlag(){if(busy||S.units<1000000)return toast("Requires 1M Units");S.units-=1000000;consumables().flag=(consumables().flag||0)+1;save();render();}
 function applyBlackFlags(i,max=false){const a=fleetShips()[i],n=max?(consumables().flag||0):1;if(!a||n<1||(consumables().flag||0)<n)return toast("No Black Flags");consumables().flag-=n;a.blackFlags=(a.blackFlags||0)+n;save();fleetAssign(i);}
 function piratePackPanel(){return '<div class="panel center">'+packAppearance("pirate")+'<h3>PIRATE PACK</h3>'+stat("Owned",S.piratePacks||0)+'<p>3 cards · Dark Outlaw 1% · Black Void Outlaw 0.01% · Nebulous Outlaw 0.001% · Outlaw Corsair 2%</p>'+[1,9,33,"max"].map(n=>'<button class="full" '+((S.piratePacks||0)<(n==="max"?1:n)?'disabled':'')+' onclick="openPiratePacks(\''+n+'\')">OPEN '+String(n).toUpperCase()+'</button>').join("")+'<button class="full" onclick="autoPackShortcut(\'pirate\')">AUTO OPEN</button></div>';}
 function autoMixedTop(n,rows){modal('<div id="autoBatchTop"><h2>TOP 3 · '+n+' PACKS</h2><div class="grid">'+rows.sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.html).join("")+'</div><button class="full" onclick="stopAuto()">STOP AUTO</button></div>');}
-function openPiratePacks(q,automatic=false){const n=q==="max"?S.piratePacks:Number(q);if(busy||(!automatic&&autoMode)||!Number.isSafeInteger(n)||n<1||n>(S.piratePacks||0))return;S.piratePacks-=n;const rows=[];for(let i=0;i<n*3;i++){const x=Math.random();if(x<.01011){const family=x<.00001?3:x<.00011?2:1;pirateOutlaw(family);const f=S.fates[S.fates.length-1];rows.push({score:10000+archiveOrder("fates",f),html:card("fates",f)});}else if(x>=.03011&&Math.random()<.2){const k=pick(["flag","bounty","blood"]);consumables()[k]=(consumables()[k]||0)+1;rows.push({score:10,html:consumableCard(k,1,false)});}else{const kind=x<.03011?"ship":pick(["pilot","warfighter","engineer","part","gear","rune"]),f={uid:++uid,kind,id:rand(CHARTER[kind].length),tier:8,lv:1,pirate:true,slots:[]};charterCards().push(f);rows.push({score:kind==="ship"?9000:100,html:charterCard(f)});}}save();header();if(automatic){autoMixedTop(n,rows);return true;}modal('<h2>PIRATE PACK · '+n+'</h2><div class="grid">'+rows.slice(0,99).map(x=>x.html).join("")+'</div><p>'+rows.length+' rewards added</p>'+claimButton());}
+function openPiratePacks(q,automatic=false){const n=q==="max"?S.piratePacks:Number(q);if(busy||(!automatic&&autoMode)||!Number.isSafeInteger(n)||n<1||n>(S.piratePacks||0))return;S.orbitPirateUnlocked=true;S.piratePacks-=n;const rows=[];for(let i=0;i<n*3;i++){const x=Math.random();if(x<.01011){const family=x<.00001?3:x<.00011?2:1;pirateOutlaw(family);const f=S.fates[S.fates.length-1];rows.push({score:10000+archiveOrder("fates",f),html:card("fates",f)});}else if(x>=.03011&&Math.random()<.2){const k=pick(["flag","bounty","blood"]);consumables()[k]=(consumables()[k]||0)+1;rows.push({score:10,html:consumableCard(k,1,false)});}else{const kind=x<.03011?"ship":pick(["pilot","warfighter","engineer","part","gear","rune"]),f={uid:++uid,kind,id:rand(CHARTER[kind].length),tier:8,lv:1,pirate:true,slots:[]};charterCards().push(f);rows.push({score:kind==="ship"?9000:100,html:charterCard(f)});}}save();header();if(automatic){autoMixedTop(n,rows);return true;}modal('<h2>PIRATE PACK · '+n+'</h2><div class="grid">'+rows.slice(0,99).map(x=>x.html).join("")+'</div><p>'+rows.length+' rewards added</p>'+claimButton());}
 function pirateChance(){return Math.min(1,.12*(1+4*activeConsumableCount("blood")));}
 function pirateBonus(n){return Math.floor(n*(1+10*activeConsumableCount("bounty")));}
 
