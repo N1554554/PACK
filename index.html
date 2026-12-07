@@ -171,7 +171,7 @@ nav .active{color:white;background:#23242a}
 @keyframes hit{50%{filter:brightness(3);transform:translateX(5px)}}
 @keyframes attack{50%{transform:translateY(-9px)}}
 @keyframes damage{to{transform:translateY(-35px);opacity:0}}
-.pack-appearance{width:132px;margin:12px auto;filter:drop-shadow(0 0 7px var(--pack-color));}.pack-appearance svg{display:block;width:100%;height:auto}.pack-animated{animation:packAura 2.4s ease-in-out infinite}@keyframes packAura{50%{filter:drop-shadow(0 0 16px var(--pack-color));transform:translateY(-3px)}}@media(prefers-reduced-motion:reduce){.pack-animated{animation:none}}</style>
+.pack-appearance{width:132px;margin:12px auto;filter:drop-shadow(0 0 7px var(--pack-color));}.pack-appearance svg{display:block;width:100%;height:auto}.pack-animated{animation:packAura 2.4s ease-in-out infinite}@keyframes packAura{50%{filter:drop-shadow(0 0 16px var(--pack-color));transform:translateY(-3px)}}@media(prefers-reduced-motion:reduce){.pack-animated{animation:none}}.update-flash{animation:updateFlash 1s infinite}@keyframes updateFlash{50%{box-shadow:0 0 18px #b58aff;color:#d9baff}}@media(prefers-reduced-motion:reduce){.update-flash{animation:none}}</style>
 <style>
 .card.ultra-card{isolation:isolate;overflow:hidden;border:2px solid var(--ultra);border-radius:8px;padding:6px;background:var(--ultra-bg);box-shadow:0 0 12px var(--ultra-glow),inset 0 0 14px var(--ultra-glow)}
 .card.ultra-6{--ultra:#a7e8ff;--ultra-glow:#6ab9ef55;--ultra-bg:linear-gradient(155deg,#1c3549,#101421 55%,#253f51)}
@@ -552,19 +552,19 @@ function definition(type,f){
  return (type==="fates"?FATES:type==="items"?ITEMS:RUNES)[f.id];
 }
 function rarity(type,f){
- return (f.mega?"Mega ":"")+(type==="fates"&&FATES[f.id][2]===3?CREATURE_RARITIES:RARITIES)[f.tier];
+ return (f.void?"Forgotten Void ":"")+(f.mega?"Mega ":"")+(type==="fates"&&FATES[f.id][2]===3?CREATURE_RARITIES:RARITIES)[f.tier];
 }
 function find(type,id){return S[type].find(f=>f.uid===id)}
 function itemOwner(id){return S.fates.find(f=>f.gear.includes(id))}
 function runeOwner(id){return S.items.find(f=>f.runes.includes(id))}
 function protectedObject(type,f){
- return f.fav||(type==="fates"?
+ return f.fav||(type==="fates"?voidAway(f.uid)||
  S.team.includes(f.uid)||S.leaderUid===f.uid||f.gear.length>0:
  type==="items"?!!itemOwner(f.uid)||f.runes.length>0:!!runeOwner(f.uid));
 }
 function itemRole(d){return d[2]===-1?"All roles":ROLES[d[2]]+" only";}
 function bonusLabel(k,n){return "+"+fmt(n)+" "+({hp:"HP",atk:"ATK",def:"DEF",heal:"HEAL"}[k]||k);}
-function runeBonus(r){return bonusLabel(RUNES[r.id][2],runePower(r));}
+function runeBonus(r){if(r.void)return "+"+fmt(runePower(r))+"% socketed item power";return bonusLabel(RUNES[r.id][2],runePower(r));}
 function itemBonusLines(it){return [ITEMS[it.id][0]+it.lv+" · "+bonusLabel(ITEMS[it.id][5],itemPower(it)),...(it.runes||[]).map(id=>find("runes",id)).filter(Boolean).map(r=>"↳ "+RUNES[r.id][0]+r.lv+" · "+runeBonus(r))];}
 function cardBonus(type,f){const lines=type==="runes"?[runeBonus(f)]:type==="items"?itemBonusLines(f):(f.gear||[]).map(id=>find("items",id)).filter(Boolean).flatMap(itemBonusLines);return lines.length?'<div class="card-bonuses">'+lines.map(l=>'<div>'+esc(l)+'</div>').join("")+'</div>':"";}
 function card(type,f,count=1,click=true){
@@ -593,7 +593,7 @@ function favorite(type,id){
 }
 function home(){
  $("app").innerHTML=`
- <div class="panel center"><small>INTERSTELLAR COMMAND</small>
+ ${updatePanel()}<div class="panel center"><small>INTERSTELLAR COMMAND</small>
  <h2>${playerRank().toUpperCase()}</h2>
  <p>${S.placements<5?S.placements+"/5 placement battles":S.elo+" ELO"}</p>
  ${stat("Victories",S.wins)}${stat("Defeats",S.losses)}
@@ -705,8 +705,8 @@ async function startAutoPacks(){
 }
 const PREMIUM_PACKS=[["Epic",100000,3,[70,22,7,0.9,0.099,0.001]],["Mythic",10000000,5,[85,13,1.9,.1]],["Celestial",1000000000,6,[90,9.5,.5]],["Infinite",100000000000,7,[98,2]]];
 function packAppearance(kind){const styles={standard:["STANDARD","#bfc5cc","◇"],super:["SUPER","#e1c079","✦"],galactic:["GALACTIC","#a981ff","✧"],items:["EQUIPMENT","#8ebac8","⚔"],runes:["RUNES","#75e0b1","ᛟ"],Epic:["EPIC","#b783ff","✷"],Mythic:["MYTHIC","#ff6868","✹"],Celestial:["CELESTIAL","#8eeaff","✧"],Infinite:["INFINITE","#e9baff","∞"]};const [name,c,sigil]=styles[kind]||styles.standard;return `<div class="pack-appearance ${["Epic","Mythic","Celestial","Infinite","galactic"].includes(kind)?"pack-animated":""}" style="--pack-color:${c}"><svg viewBox="0 0 160 210" role="img" aria-label="${name} pack"><defs><linearGradient id="foil-${kind}" x2="1" y2="1"><stop stop-color="#08090d"/><stop offset=".24" stop-color="${c}"/><stop offset=".32" stop-color="#22252c"/><stop offset=".65" stop-color="#08090d"/><stop offset=".87" stop-color="${c}"/><stop offset="1" stop-color="#15171c"/></linearGradient></defs><path d="M12 5H148L144 22V188L148 205H12L16 188V22Z" fill="url(#foil-${kind})" stroke="${c}" stroke-width="2"/><path d="M16 17H144M16 193H144" stroke="${c}" stroke-width="5" stroke-dasharray="2 3"/><path d="M25 30H135V180H25Z" fill="#08090d" stroke="${c}"/><path d="M80 45L127 105L80 165L33 105Z M80 57L115 105L80 153L45 105Z" fill="none" stroke="${c}" opacity=".65"/><circle cx="80" cy="105" r="30" fill="#11131a" stroke="${c}"/><text x="80" y="119" text-anchor="middle" font-size="40" fill="${c}">${sigil}</text><text x="80" y="43" text-anchor="middle" font-size="10" letter-spacing="3" fill="#fff">PACK</text><text x="80" y="176" text-anchor="middle" font-size="10" letter-spacing="1" fill="${c}">${name}</text></svg></div>`;}
-function premiumPackPanel(){return PREMIUM_PACKS.map((p,i)=>`<div class="panel center">${packAppearance(p[0])}<h3>${p[0].toUpperCase()} PACK</h3><p>Minimum ${RARITIES[p[2]]} · 3 Fates · LV ${30+i*20}</p>${packOddsBlock(p[0])}<button class="full" ${S.level<30+i*20?"disabled":""} onclick="openPremiumPack(${i})">OPEN · ${fmt(p[1])} UNITS</button></div>`).join("");}
-async function openPremiumPack(i,n=1,automatic=false){const p=PREMIUM_PACKS[i];if(!p||busy||(!automatic&&autoMode)||automatic&&autoMode!=="packs"||![1,9,33].includes(n)||n===33&&S.level<70||S.level<30+i*20||S.units<p[1]*n)return toast("Requirements not met");if(!automatic&&!confirm("Spend "+fmt(p[1]*n)+" units?"))return;S.units-=p[1]*n;busy=true;const a=Array.from({length:3*n},()=>{const odds=premiumOdds(p);let roll=Math.random(),t=8;for(let j=p[2];j<odds.length;j++){roll-=odds[j];if(roll<0){t=j;break;}}const pool=FATES.map((d,id)=>({d,id})).filter(x=>x.d[2]!==3&&x.d[3]===Math.min(6,t));const f=newObject(pick(pool).id,t);if(Math.random()<megaChance(false,false))f.mega=true;return f;});S.fates.push(...a);gainXP(18*n);save();header();if(automatic){modal(`<h2>AUTO ACQUIRED · ${n} ${p[0].toUpperCase()} PACKS</h2><div class="grid">${a.slice().sort((x,y)=>Number(!!y.mega)-Number(!!x.mega)||y.tier-x.tier).slice(0,9).map(f=>card("fates",f,1,false)).join("")}</div><p>${a.length} cards saved · showing top 9</p><button class="full" onclick="stopAuto()">STOP AUTO</button>`);busy=false;return;}modal('<div class="center">'+packAppearance(p[0])+'<h2>UNSEALING</h2></div>');sound("open");await wait(700);busy=false;modal('<h2>ACQUIRED</h2><div class="grid">'+a.map(f=>card("fates",f,1,false)).join("")+'</div>'+claimButton());}
+function premiumPackPanel(){return ["fates","items","runes"].flatMap(type=>PREMIUM_PACKS.map((p,i)=>`<div class="panel center">${packAppearance(p[0])}<h3>${p[0].toUpperCase()} ${type.toUpperCase()} PACK</h3><p>Minimum ${RARITIES[p[2]]} · 3 ${type} · LV ${30+i*20}</p>${packOddsBlock(p[0])}<button class="full" ${S.level<30+i*20||type!=="fates"&&S.itemUpgrades<5?"disabled":""} onclick="openPremiumPack(${i},1,false,'${type}')">OPEN · ${fmt(p[1])} UNITS</button></div>`)).join("");}
+async function openPremiumPack(i,n=1,automatic=false,type="fates"){const p=PREMIUM_PACKS[i];if(!["fates","items","runes"].includes(type)||type!=="fates"&&S.itemUpgrades<5||!p||busy||(!automatic&&autoMode)||automatic&&autoMode!=="packs"||![1,9,33].includes(n)||n===33&&S.level<70||S.level<30+i*20||S.units<p[1]*n)return toast("Requirements not met");if(!automatic&&!confirm("Spend "+fmt(p[1]*n)+" units?"))return;S.units-=p[1]*n;busy=true;const a=Array.from({length:3*n},()=>{const odds=premiumOdds(p);let roll=Math.random(),t=8;for(let j=p[2];j<odds.length;j++){roll-=odds[j];if(roll<0){t=j;break;}}if(type!=="fates")return newObject(rand(type==="items"?ITEMS.length:RUNES.length),t);const pool=FATES.map((d,id)=>({d,id})).filter(x=>x.d[2]!==3&&x.d[3]===Math.min(6,t));const f=newObject(pick(pool).id,t);if(Math.random()<megaChance(false,false))f.mega=true;return f;});S[type].push(...a);gainXP(18*n);save();header();if(automatic){modal(`<h2>AUTO ACQUIRED · ${n} ${p[0].toUpperCase()} PACKS</h2><div class="grid">${a.slice().sort((x,y)=>Number(!!y.mega)-Number(!!x.mega)||y.tier-x.tier).slice(0,9).map(f=>card(type,f,1,false)).join("")}</div><p>${a.length} cards saved · showing top 9</p><button class="full" onclick="stopAuto()">STOP AUTO</button>`);busy=false;return;}modal('<div class="center">'+packAppearance(p[0])+'<h2>UNSEALING</h2></div>');sound("open");await wait(700);busy=false;modal('<h2>ACQUIRED</h2><div class="grid">'+a.map(f=>card(type,f,1,false)).join("")+'</div>'+claimButton());}
 function packs(){
  $("app").innerHTML=`<small>RECRUITMENT TERMINAL</small><h2>PACKS</h2><div id="liveOdds">${oddsPanel()}</div>${autoPackPanel()}${premiumPackPanel()}<div class="panel center">${packAppearance("galactic")}<h3>GALACTIC PACK</h3>${packOddsBlock("galactic")}<p>Legendary minimum · Mega chance · Soul Ash only · Leader chance 0.01% per non-Creature card</p>${stat("Soul Ash",fmt(S.soulAsh||0))}${[1,9,33].map(n=>`<button class="full" ${S.level<(n===33?70:50)?"disabled":""} onclick="openPacks('fates',${n},true,true)">OPEN ${n} · ${n*100} SOUL ASH · LV ${n===33?70:50}</button>`).join("")}</div>
  <div class="panel center">${packAppearance("standard")}
@@ -753,7 +753,7 @@ async function openPacks(type,n,superPack,galactic=false,automatic=false){
 function collection(){
  const groups={};
  S[tab].forEach(f=>{
-  const k=[f.id,f.tier,f.lv,!!f.mega,!!f.leader,f.fav,protectedObject(tab,f)].join("-");
+  const k=[f.id,f.tier,f.lv,!!f.mega,!!f.leader,!!f.void,f.fav,protectedObject(tab,f)].join("-");
   (groups[k]||(groups[k]=[])).push(f);
  });
  $("app").innerHTML=`<h2>ARCHIVE</h2>
@@ -773,7 +773,7 @@ function upgradeCost(f){
 }
 function equipmentDetails(type,f){const d=definition(type,f),key=type==="items"?d[5]:d[2],power=type==="items"?itemPower:runePower,labels={hp:"Maximum Health",atk:"Attack",def:"Defense",heal:"Healing"},effects={hp:"Raises the amount of damage a Fate can survive. Does not restore lost health during battle.",atk:"Raises normal attack damage before enemy defense is applied.",def:"Incoming attack damage is multiplied by 100 / (100 + total Defense), before rounding and minimum damage.",heal:"Increases healing performed by Support Fates on their healing turns. Other roles do not gain a healing action."};const next={...f,lv:Math.min(99,f.lv+1)},ten={...f,lv:Math.min(99,f.lv+10)};return '<div class="panel"><h3>HOW IT WORKS</h3><p>'+effects[key]+'</p>'+stat("Current flat "+labels[key],fmt(power(f)))+stat("At LV "+next.lv,fmt(power(next)))+stat("At LV "+ten.lv,fmt(power(ten)))+stat("At LV 99",fmt(power({...f,lv:99})))+'<p>Each level adds 12% of the rarity-scaled base bonus. Each rarity multiplies the base by 1.65. Values are rounded. Active stat potions can amplify the final equipped stat.</p>'+(type==="items"?'<p>Socketed runes add their own separate bonuses to the wearer. Unlock sockets at item levels 6, 11, 16 and 21 (maximum four).</p>':'<p>Socket this rune into an equipped item to apply its bonus to the wearer. An unsocketed rune provides no combat bonus.</p>')+'</div>';}
 function inspect(type,id){
- const f=find(type,id);if(!f)return;
+ const f=find(type,id);if(!f)return;if(type==="fates"&&voidAway(id))return toast("Explorer is in the Forgotten Void");
  const d=definition(type,f);
  let extra="";
  if(type==="fates"){
@@ -814,8 +814,8 @@ function upgrade(type,id,count=1){
  if(n>1)toast("+"+n+" levels");
 }
 function fusionPartner(type,f){
- if(f.tier>=8)return null;
- return S[type].find(x=>x.uid!==f.uid&&x.id===f.id&&x.tier===f.tier&&!!x.mega===!!f.mega&&!!x.leader===!!f.leader&&!protectedObject(type,x));
+ if(f.tier>=8||type==="fates"&&voidAway(f.uid))return null;
+ return S[type].find(x=>x.uid!==f.uid&&x.id===f.id&&x.tier===f.tier&&!!x.mega===!!f.mega&&!!x.leader===!!f.leader&&!!x.void===!!f.void&&!protectedObject(type,x));
 }
 function fusionCost(f){return [0,0,0,0,0,1000000,100000000,10000000000][f.tier]||0;}
 function fuseCore(type,f){
@@ -890,8 +890,8 @@ function resetEquipment(mode){
  save();claim();toast(items+" items unequipped · "+runes+" runes unsocketed");
 }
 function leaderPanel(){const f=find("fates",S.leaderUid);return `<div class="panel"><h3>LEADER POSITION · ${S.level<500?"LOCKED LV 500":"UNLOCKED"}</h3>${f?card("fates",f):"<p>Empty · Galactic pack exclusive Leaders</p>"}<button class="full" ${S.level<500?"disabled":""} onclick="leaderPicker()">SELECT LEADER</button>${f?`<button class="full" onclick="setLeader(null)">REMOVE LEADER</button>`:""}</div>`;}
-function leaderPicker(){if(busy||autoMode||S.level<500)return;modal(`<h2>SELECT LEADER</h2><div class="grid">${S.fates.filter(f=>f.leader).map(f=>`<div>${card("fates",f,1,false)}<button class="full" onclick="setLeader(${f.uid})">DEPLOY LEADER</button></div>`).join("")||"<p>No Leaders owned. Open Galactic Soul Ash packs.</p>"}</div>${claimButton()}`);}
-function setLeader(id){if(busy||autoMode||S.level<500||id!==null&&!find("fates",id)?.leader)return;S.leaderUid=id;save();closeModal();render();}
+function leaderPicker(){if(busy||autoMode||S.level<500)return;modal(`<h2>SELECT LEADER</h2><div class="grid">${S.fates.filter(f=>f.leader&&!voidAway(f.uid)).map(f=>`<div>${card("fates",f,1,false)}<button class="full" onclick="setLeader(${f.uid})">DEPLOY LEADER</button></div>`).join("")||"<p>No Leaders owned. Open Galactic Soul Ash packs.</p>"}</div>${claimButton()}`);}
+function setLeader(id){if(busy||autoMode||S.level<500||id!==null&&(!find("fates",id)?.leader||voidAway(id)))return;S.leaderUid=id;save();closeModal();render();}
 function teamPanel(){
  return `${leaderPanel()}<div class="panel"><h3>DEPLOYED TEAM · ${S.team.length}/3</h3><button class="full" onclick="resetEquipmentMenu()">RESET EQUIPMENT</button>${S.level>=40?`<div class="grid">${["fill","equip","rune","all"].map(m=>`<button onclick="autoLoadout('${m}')">AUTO ${m.toUpperCase()}</button>`).join("")}</div>`:"<small>Auto loadout · LV 40</small>"}
  <div class="grid">${Array.from({length:3},(_,i)=>{const f=find("fates",S.team[i]);return `<div style="min-width:0"><small>SLOT ${i+1}</small>${f?card("fates",f):'<div class="panel center">EMPTY</div>'}<button class="full" onclick="teamPicker(${i})">${f?"SWAP":"ADD"}</button>${f?`<button class="full" onclick="teamRemove(${i})">REMOVE</button>`:""}</div>`}).join("")}</div></div>`;
@@ -901,7 +901,7 @@ function teamPicker(i,role="all",sort="power",incoming=null){
  if(busy)return;
  const power=f=>{const x=stats(f);return x.hp/5+x.atk+x.def+x.heal;};
  const current=find("fates",S.team[i]);
- const list=S.fates.filter(f=>!f.leader&&!S.team.includes(f.uid)&&(role==="all"||ROLES[FATES[f.id][2]]===role)).sort((a,b)=>sort==="level"?b.lv-a.lv||b.tier-a.tier:sort==="rarity"?b.tier-a.tier||b.lv-a.lv:power(b)-power(a));
+ const list=S.fates.filter(f=>!voidAway(f.uid)&&!f.leader&&!S.team.includes(f.uid)&&(role==="all"||ROLES[FATES[f.id][2]]===role)).sort((a,b)=>sort==="level"?b.lv-a.lv||b.tier-a.tier:sort==="rarity"?b.tier-a.tier||b.lv-a.lv:power(b)-power(a));
  if(incoming!==null){
  const f=find("fates",incoming);if(!f)return;
  modal(`<h2>REPLACE A FATE</h2><p>Deploy ${esc(FATES[f.id][1])} into:</p>${S.team.map((id,j)=>{const x=find("fates",id);return `<button class="full" onclick="teamAssign(${j},${incoming})">SLOT ${j+1} · ${esc(FATES[x.id][1])} LV ${x.lv}</button>`}).join("")}${claimButton()}`);return;
@@ -911,12 +911,12 @@ function teamPicker(i,role="all",sort="power",incoming=null){
  <div class="grid">${list.map(f=>`<div>${card("fates",f,1,false)}<small>HP ${stats(f).hp} · ATK ${stats(f).atk}</small><button class="full" onclick="teamAssign(${i},${f.uid})">SELECT</button></div>`).join("")||"<p>No available Fates.</p>"}</div>${claimButton()}`);
 }
 function teamAssign(i,id){
- if(busy||!find("fates",id)||find("fates",id).leader||S.team.includes(id)||i<0||i>2)return;
+ if(busy||voidAway(id)||!find("fates",id)||find("fates",id).leader||S.team.includes(id)||i<0||i>2)return;
  if(i<S.team.length)S.team[i]=id;else if(S.team.length<3)S.team.push(id);
  save();closeModal();render();toast("Team updated");
 }
 function deploy(id){
- if(busy)return;if(find("fates",id)?.leader){if(S.level<500)return toast("Leader position unlocks at LV 500");return setLeader(S.leaderUid===id?null:id);}
+ if(busy||voidAway(id))return;if(find("fates",id)?.leader){if(S.level<500)return toast("Leader position unlocks at LV 500");return setLeader(S.leaderUid===id?null:id);}
  if(S.team.includes(id))S.team=S.team.filter(x=>x!==id);
  else{if(S.team.length>=3)return teamPicker(0,"all","power",id);S.team.push(id);}
  save();inspect("fates",id);
@@ -964,8 +964,8 @@ function unsocket(id,r){
  const it=find("items",id);it.runes=it.runes.filter(x=>x!==r);
  save();inspect("items",id);
 }
-function itemPower(f){return Math.round(ITEMS[f.id][6]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
-function runePower(f){return Math.round(RUNES[f.id][3]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
+function itemPower(f){return Math.round((f.void?1000:1)*ITEMS[f.id][6]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
+function runePower(f){return Math.round((f.void?100:1)*RUNES[f.id][3]*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.12))}
 function stats(f,enemy=false){
  const role=FATES[f.id][2];
  const mult=(f.leader?3:1)*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(role===3?25:5):1)*(f.boss?f.boss:1);
@@ -983,9 +983,9 @@ function stats(f,enemy=false){
   if(role===2)s.heal*=1+bonus("support")/100;
   for(const id of f.gear||[]){
    const it=find("items",id);if(!it)continue;
-   s[ITEMS[it.id][5]]+=itemPower(it);
+   s[ITEMS[it.id][5]]+=itemPower(it)*(1+it.runes.reduce((n,id)=>{const r=find("runes",id);return n+(r?.void?runePower(r)/100:0)},0));
    for(const rid of it.runes){
-    const r=find("runes",rid);if(r)s[RUNES[r.id][2]]+=runePower(r);
+    const r=find("runes",rid);if(r&&!r.void)s[RUNES[r.id][2]]+=runePower(r);
    }
   }
  }
@@ -1267,10 +1267,23 @@ function threat(){
   tier:Math.min(8,Math.floor(S.explored/15))
  };
 }
+function voidWorlds(){return S.voidWorlds||(S.voidWorlds=[]);}
+function voidAway(id){return (S.voidWorlds||[]).some(w=>w.fate===id);}
+function voidDiscover(){if(Math.random()>=.001)return "";const superWorld=Math.random()<.1;voidWorlds().push({id:++uid,superWorld,hp:100,loot:[],ash:0});return superWorld?"FORGOTTEN VOID SUPER PLANET DISCOVERED":"FORGOTTEN VOID PLANET DISCOVERED";}
+function voidPanel(){return '<div id="voidWorldPanel">'+voidWorlds().map(w=>`<div class="panel"><h3>FORGOTTEN VOID ${w.superWorld?"SUPER ":""}PLANET</h3>${w.fate?'<p>'+esc(FATES[find("fates",w.fate)?.id||0][1])+' · HP '+w.hp.toFixed(1)+'% · '+w.loot.length+' discoveries · '+fmt(w.ash)+' Soul Ash</p><progress max="100" value="'+w.hp+'"></progress><button class="full" onclick="voidReturn('+w.id+')">RETURN NOW</button><button class="full" onclick="voidSettings('+w.id+')">AUTO RETURN SETTINGS</button>':'<button class="full" onclick="voidPick('+w.id+')">EXPLORE · ETERNAL LV 99 REQUIRED</button>'}</div>`).join("")+'</div>';}
+function voidPick(id){if(busy||autoMode)return;modal('<h2>CHOOSE EXPLORER</h2><p>Permanent death possible. Equipment quality determines survival. Explorer and equipment are locked until return.</p><div class="grid">'+S.fates.filter(f=>f.tier===8&&f.lv===99&&!voidAway(f.uid)).map(f=>card("fates",f,1,false)+'<button onclick="voidSend('+id+','+f.uid+')">SEND</button>').join("")+'</div>'+claimButton());}
+function voidSend(id,fid){const w=voidWorlds().find(w=>w.id===id),f=find("fates",fid);if(busy||autoMode||!w||w.fate||!f||f.tier!==8||f.lv!==99||voidAway(fid))return;if(!confirm("Risk permanent loss of this Fate?"))return;w.fate=fid;w.last=Date.now();w.limit=0;w.floor=0;w.gearScore=f.gear.reduce((n,id)=>{const it=find("items",id);return n+(it?Math.pow(1.65,it.tier-8)*(it.lv/99)*(it.void?10:1)*(1+it.runes.length*.15):0)},0);S.team=S.team.filter(x=>x!==fid);if(S.leaderUid===fid)S.leaderUid=null;save();closeModal();render();}
+function voidSettings(id){const w=voidWorlds().find(w=>w.id===id);if(!w?.fate)return;modal('<h2>AUTO RETURN</h2><p>0 disables either threshold. Returns when either is reached.</p><p>Loot count</p><input id="voidLimit" type="number" min="0" value="'+w.limit+'"><p>HP percentage</p><input id="voidFloor" type="number" min="0" max="100" value="'+w.floor+'"><button class="full" onclick="voidSet('+id+')">SAVE</button>'+claimButton());}
+function voidSet(id){const w=voidWorlds().find(w=>w.id===id);if(!w)return;w.limit=Math.max(0,Math.floor(Number($("voidLimit").value)||0));w.floor=clamp(Number($("voidFloor").value)||0,0,100);save();closeModal();render();}
+function voidReturn(id,dead=false){const w=voidWorlds().find(w=>w.id===id);if(!w?.fate)return;if(dead){S.fates=S.fates.filter(f=>f.uid!==w.fate);S.notices.push("Forgotten Void explorer lost forever.");}else{S[w.superWorld?"items":"runes"].push(...w.loot);S.soulAsh=(S.soulAsh||0)+w.ash;S.notices.push("Forgotten Void return: "+w.loot.length+" relics and "+w.ash+" Soul Ash.");}S.voidWorlds=voidWorlds().filter(x=>x!==w);save();}
+function voidTick(){if(typeof S==="undefined"||!S.voidWorlds?.length)return;let changed=false;for(const w of [...voidWorlds()]){if(!w.fate)continue;let ticks=Math.min(1440,Math.floor((Date.now()-w.last)/60000));while(ticks-->0){changed=true;w.last+=60000;const risk=Math.max(.08,1/(1+w.gearScore));if(Math.random()<risk)w.hp=Math.max(0,w.hp-(w.superWorld?12:8)*risk*(.5+Math.random()));w.ash+=10+rand(41);if(Math.random()<.35){const type=w.superWorld?"items":"runes",f=newObject(rand(type==="items"?ITEMS.length:RUNES.length),Math.min(8,Math.floor(-Math.log(Math.max(1e-12,Math.random()))/.9)));f.void=true;w.loot.push(f);}if(w.hp<=0){voidReturn(w.id,true);break;}if(w.limit>0&&w.loot.length>=w.limit||w.floor>0&&w.hp<=w.floor){voidReturn(w.id);break;}}}if(changed){save();header();const el=$("voidWorldPanel");if(el)el.outerHTML=voidPanel();}}
+function updatePanel(){return '<button class="full '+(S.updateRead==="void1"?"":"update-flash")+'" onclick="readUpdate()">UPDATES · FORGOTTEN VOID '+(S.updateRead==="void1"?"":" · NEW")+'</button>';}
+function readUpdate(){S.updateRead="void1";save();modal('<h2>FORGOTTEN VOID UPDATE</h2><p>Premium item and rune packs. Rare one-use Void planets. Risk Eternal LV99 Fates to recover powerful Void equipment and Soul Ash. Auto return by HP or loot count.</p><p>TRANSMISSION FRAGMENT: Something beyond the Void is listening...</p>'+claimButton());}
+setInterval(voidTick,1000);
 function explore(){
  if(S.level<7){$("app").innerHTML=locked(7,"EXPLORATION");return}
  const t=threat();
- $("app").innerHTML=`<h2>EXPLORE</h2>${S.colonyCandidate?`<div class="panel"><h3>COLONIZABLE PLANET</h3><p>${esc(S.colonyCandidate)}</p><button class="full" onclick="colonizePlanet()">COLONIZE · ${fmt(5000000*(1+empireAssets().filter(a=>a.kind==="planet").length))} UNITS</button></div>`:""}${empireAssets().filter(a=>a.kind==="planet").map(a=>`<button class="full" onclick="empireManage(${empireAssets().indexOf(a)})">MANAGE ${esc(a.name)}</button>`).join("")}<div class="panel center"><h3>DARK GALAXY</h3><p>Extreme threat · Soul Ash · Mega bosses</p>${stat("Victories",S.darkWins||0)}<button class="full" ${S.level<50?"disabled":""} onclick="darkExpedition()">${S.level<50?"UNLOCKS LV 50":"ENTER DARK GALAXY"}</button></div><div class="panel center">
+ $("app").innerHTML=`<h2>EXPLORE</h2>${voidPanel()}${S.colonyCandidate?`<div class="panel"><h3>COLONIZABLE PLANET</h3><p>${esc(S.colonyCandidate)}</p><button class="full" onclick="colonizePlanet()">COLONIZE · ${fmt(5000000*(1+empireAssets().filter(a=>a.kind==="planet").length))} UNITS</button></div>`:""}${empireAssets().filter(a=>a.kind==="planet").map(a=>`<button class="full" onclick="empireManage(${empireAssets().indexOf(a)})">MANAGE ${esc(a.name)}</button>`).join("")}<div class="panel center"><h3>DARK GALAXY</h3><p>Extreme threat · Soul Ash · Mega bosses</p>${stat("Victories",S.darkWins||0)}<button class="full" ${S.level<50?"disabled":""} onclick="darkExpedition()">${S.level<50?"UNLOCKS LV 50":"ENTER DARK GALAXY"}</button></div><div class="panel center">
  <div class="planet"></div><h2>SYSTEM ${Math.floor(S.explored/5)+1}</h2>
  ${stat("Creature formation",t.count)}${stat("Creature level",t.lv)}
  ${stat("Creature rarity",CREATURE_RARITIES[t.tier])}
@@ -1301,6 +1314,7 @@ async function expedition(){
 }
 function exploreReward(name){
  S.explored++;
+ const voidNews=voidDiscover();
  if(S.explored%5===0&&!S.colonyCandidate)S.colonyCandidate="Planet "+name+"-"+S.explored;
  const t=threat();
  let text;
@@ -1314,7 +1328,7 @@ function exploreReward(name){
  }
  S.discoveries.unshift(name+" · "+text);
  if(S.explored===10)S.notices.push("Creatures can now appear in Fate packs");
- save();return text;
+ save();return voidNews?text+" · "+voidNews:text;
 }
 function merchantStock(){
  const epoch=Math.floor(Date.now()/180000),tiers=[3,4,5,6,7,8],prices=[250,500,1000,2500,7500,25000,1000000,100000000,10000000000];
