@@ -192,7 +192,7 @@ nav .active{color:white;background:#23242a}
 @keyframes packEternal{50%{opacity:.55;transform:scale(.85)}}
 @media(prefers-reduced-motion:reduce){.card.ultra-card::before,.card.ultra-8 .ultra-sigil{animation:none}}
 </style>
-<style>.mega-card{position:relative;isolation:isolate;border:2px solid #f5b9ff!important;box-shadow:0 0 15px #ae50ff,inset 0 0 15px #ad64ff!important;animation:megaPulse 2s infinite alternate}.mega-card::after{content:"MEGA";position:absolute;top:2px;right:2px;z-index:2;font-size:10px;font-weight:bold;background:#170b25;color:#fff;padding:3px;pointer-events:none}.mega-card .portrait{filter:contrast(1.2);background:radial-gradient(#9e4bb7,#110b22)}@keyframes megaPulse{to{box-shadow:0 0 24px #ffb56a,inset 0 0 10px #f8c9ff!important}}@media(prefers-reduced-motion:reduce){.mega-card{animation:none}}</style><style>.building-art{width:76px;height:68px;flex-shrink:0;filter:drop-shadow(0 0 5px #a1b9cf55)}.carrier-plot{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:125px;padding:8px 3px;gap:3px;text-align:center}.carrier-plot strong{font-size:11px}.carrier-plot .building-yield{font-size:10px;color:#b9e2ef;white-space:normal;overflow-wrap:anywhere}.carrier-plot .building-art{max-width:100%}</style><style>.building-image{object-fit:contain;width:100%;height:100px;max-width:140px;border-radius:5px}.carrier-plot .building-image{height:95px}</style></head>
+<style>.mega-card{position:relative;isolation:isolate;border:2px solid #f5b9ff!important;box-shadow:0 0 15px #ae50ff,inset 0 0 15px #ad64ff!important;animation:megaPulse 2s infinite alternate}.mega-card::after{content:"MEGA";position:absolute;top:2px;right:2px;z-index:2;font-size:10px;font-weight:bold;background:#170b25;color:#fff;padding:3px;pointer-events:none}.mega-card .portrait{filter:contrast(1.2);background:radial-gradient(#9e4bb7,#110b22)}@keyframes megaPulse{to{box-shadow:0 0 24px #ffb56a,inset 0 0 10px #f8c9ff!important}}@media(prefers-reduced-motion:reduce){.mega-card{animation:none}}</style><style>.building-art{width:76px;height:68px;flex-shrink:0;filter:drop-shadow(0 0 5px #a1b9cf55)}.carrier-plot{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:125px;padding:8px 3px;gap:3px;text-align:center}.carrier-plot strong{font-size:11px}.carrier-plot .building-yield{font-size:10px;color:#b9e2ef;white-space:normal;overflow-wrap:anywhere}.carrier-plot .building-art{max-width:100%}</style><style>.building-image{object-fit:contain;width:100%;height:100px;max-width:140px;border-radius:5px}.carrier-plot .building-image{height:95px}</style><style>.power-level-btn{font-size:10px;padding:5px 8px;margin:4px 0 0;letter-spacing:1px;border-color:#8d819e}</style></head>
 <body>
 <header>
  <div class="top">
@@ -464,11 +464,34 @@ function income(){
   S.lastIncome+=seconds*1000;
  }
 }
+function powerPlan(){
+ const targets=[];
+ for(const type of ["fates","items","runes"]){
+ const list=S[type];if(!list.length)continue;
+ const tier=list.reduce((m,f)=>Math.max(m,f.tier),0);
+ for(const f of list)if(f.tier===tier&&f.lv<99)targets.push({type,f,lv:f.lv});
+ }
+ targets.sort((a,b)=>Number(!!b.f.mega)-Number(!!a.f.mega)||Number(protectedObject(b.type,b.f))-Number(protectedObject(a.type,a.f))||a.lv-b.lv);
+ let remaining=S.units,levels=0,changed=true;
+ while(changed){changed=false;for(const t of targets){if(t.lv>=99)continue;const cost=upgradeCost({...t.f,lv:t.lv});if(cost>remaining)continue;remaining-=cost;t.lv++;levels++;changed=true;}}
+ return {targets:targets.filter(t=>t.lv>t.f.lv),levels,cost:S.units-remaining};
+}
+function powerLevel(){
+ if(busy||autoMode||S.level<2)return toast("Stop automation first · upgrades unlock at LV 2");
+ const p=powerPlan();if(!p.levels)return toast("No affordable highest-rarity upgrades");
+ modal(`<h2>POWER LEVEL</h2><p>Upgrade the highest rarity owned in each category, repeatedly up to level 99. Mega and protected cards receive priority each pass.</p>${stat("Cards upgraded",p.targets.length)}${stat("Total levels gained",fmt(p.levels))}${stat("Unit cost",fmt(p.cost))}${stat("Remaining units",fmt(S.units-p.cost))}<button class="full" onclick="executePowerLevel()">CONFIRM POWER LEVEL</button>${claimButton()}`);
+}
+function executePowerLevel(){
+ if(busy||autoMode||S.level<2)return;
+ const p=powerPlan();if(!p.levels)return toast("No affordable upgrades");
+ S.units-=p.cost;for(const t of p.targets){t.f.lv=t.lv;if(t.type==="items")S.itemUpgrades=Math.max(S.itemUpgrades,t.lv-1);}
+ gainXP(p.levels*10);sound("upgrade");claim();toast(fmt(p.levels)+" LEVELS GAINED");
+}
 function header(){
  $("currency").innerHTML=`◇ ${fmt(S.units)} UNITS<br>✦ ${S.gems} GEMS${S.level>=50?"<br>◈ "+fmt(S.soulAsh||0)+" ASH":""}`;
  $("account").innerHTML=`<div class="row"><small>${esc(S.name)} · LV ${S.level}</small>
  <small>${S.xp}/${xpNeed()} XP</small></div>
- <div class="bar"><i style="width:${S.xp/xpNeed()*100}%"></i></div>`;
+ <div class="bar"><i style="width:${S.xp/xpNeed()*100}%"></i></div><button class="full power-level-btn" ${S.level<2?"disabled":""} onclick="powerLevel()">✦ POWER LEVEL</button>`;
 }
 function go(p){
  if(autoMode)stopAuto();
