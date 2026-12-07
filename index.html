@@ -454,7 +454,7 @@ function fresh(){
 function repairNebulousLevels(state){
  let refund=0,count=0;
  for(const t of ["fates","items","runes"])for(const f of state[t]||[]){
- if(!(f.nebulous||t==="fates"&&(f.id>=65&&f.id<89||f.outlaw===3))||!Number.isSafeInteger(f.lv)||f.lv<=99)continue;
+ if(!(f.nebulous||t==="fates"&&(f.id>=65&&f.id<89||f.outlaw===3))||!Number.isFinite(Number(f.lv))||Number(f.lv)<=99)continue;
  const n=f.lv-99;refund+=n*(99+f.lv-1)/2*Math.pow(2,Math.max(0,Math.min(8,f.tier||0)));f.lv=99;count++;
  }
  if(count){state.atriums=(state.atriums||0)+refund;(state.notices||(state.notices=[])).push("Nebulous level correction: "+count+" cards restored to LV99 · "+refund+" Atriums refunded.");}
@@ -649,7 +649,7 @@ function syncNebulousTheme(){const u=S.backgroundUnlocks||(S.backgroundUnlocks={
 function choosePackBackground(k){if(!S.backgroundUnlocks?.[k])return;S.backgroundChoice=k;save();render();}
 function packBackgroundMenu(){return '<div class="panel"><h3>BACKGROUNDS</h3>'+PACK_THEMES.map(([k,n],i)=>'<button class="full" '+(!S.backgroundUnlocks?.[k]?'disabled':'')+' onclick="choosePackBackground(\''+k+'\')">'+n+' · '+(S.backgroundChoice===k?'ACTIVE':S.backgroundUnlocks?.[k]?'UNLOCKED':'LOCKED · '+["","First Dark Fate","First Black Void Fate","First Nebulous Fate","First Outlaw"][i])+'</button>').join("")+'</div>';}
 
-function render(){if(!pageUnlocked(page))page="packs";
+function render(){repairNebulousLevels(S);if(!pageUnlocked(page))page="packs";
  if(S.pirateDebt){pirateWheel();return;}
  syncNebulousTheme();
  income();header();
@@ -1693,9 +1693,9 @@ async function expedition(){
  const name=pick(["Neryst","Oblivion","Astra","Null","Erebus","Vesper"])+"-"+rand(999);
  $("app").innerHTML=`<div class="panel center"><div class="planet"></div><h2>SCANNING</h2><p>${name}</p></div>`;
  sound("open");await wait(800);busy=false;
- const pirate=Math.random()<pirateChance();if(pirate||Math.random()<.7){
+ if(Math.random()<.7){
   const t=threat();
-  const captain=pirate&&pirateCaptain();startBattle("explore",pirate?pirateEnemies(t,captain):enemyTeam(t.lv,t.tier,t.count,true),{name:captain?"PIRATE CAPTAIN · "+name:pirate?"SPACE PIRATES · "+name:name,pirate,captain});
+  startBattle("explore",enemyTeam(t.lv,t.tier,t.count,true),{name});
  }else{
   const reward=explorationUnits(),text=exploreReward(name);S.units+=reward;gainXP(40);save();header();
   modal(`<h2>DISCOVERY</h2><p>${esc(text)}</p><h3>+${fmt(reward)} UNITS</h3><button class="full" onclick="nextExpedition()">NEXT EXPEDITION →</button>${claimButton()}`);if(autoMode==="explore")autoLossStreak=0;autoNext("explore");
