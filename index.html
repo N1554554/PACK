@@ -658,6 +658,7 @@ function bonusLabel(k,n){return "+"+fmt(n)+" "+({hp:"HP",atk:"ATK",def:"DEF",hea
 function runeBonus(r){if(r.void)return "+"+fmt(runePower(r))+"% socketed item power";return bonusLabel(RUNES[r.id][2],runePower(r));}
 function itemBonusLines(it){return [ITEMS[it.id][0]+it.lv+" · "+bonusLabel(ITEMS[it.id][5],socketedItemPower(it)),...(it.runes||[]).map(id=>find("runes",id)).filter(Boolean).map(r=>"↳ "+RUNES[r.id][0]+r.lv+" · "+runeBonus(r))];}
 function cardBonus(type,f){const lines=type==="runes"?[runeBonus(f)]:type==="items"?itemBonusLines(f):(f.gear||[]).map(id=>find("items",id)).filter(Boolean).flatMap(itemBonusLines);return lines.length?'<div class="card-bonuses">'+lines.map(l=>'<div>'+esc(l)+'</div>').join("")+'</div>':"";}
+function fateDisplayName(type,f){const d=definition(type,f);return (type==="items"?"FAI":type==="runes"?"FAR":f.leader?"FAL":(["FAD","FAT","FAS","FAC","FAL"][d[2]]||"FA"))+d[0];}
 function card(type,f,count=1,click=true){
  const d=definition(type,f);
  const role=type==="fates"?d[2]:0;
@@ -665,16 +666,15 @@ function card(type,f,count=1,click=true){
   const it=find("items",id);
   return it?"◆"+"·".repeat(it.runes.length):"";
  }).join(" "):type==="items"?"◇".repeat(f.runes.length):"";
- return `<div class="card ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""} ${f.void?"forgotten-white-energy":""} ${type==="items"&&!f.void?(f.nebulous?"nebulous-item-energy":f.dark?"dark-item-energy":""):""} ${(type==="fates"&&f.id>=28&&f.id<65&&!f.void||type==="items"&&f.dark&&!f.nebulous)?"dark-rarity-card":""}" style="--rarity:${COLORS[f.tier]}"
+ return `<div class="card charter-card fate-layout ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""} ${f.void?"forgotten-white-energy":""} ${type==="items"&&!f.void?(f.nebulous?"nebulous-item-energy":f.dark?"dark-item-energy":""):""} ${(type==="fates"&&f.id>=28&&f.id<65&&!f.void||type==="items"&&f.dark&&!f.nebulous)?"dark-rarity-card":""}" data-art-key="${esc(d[0])}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
  ${type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
  ${f.tier>=6?`<div class="ultra-sigil" aria-hidden="true">${["✧","∞","✦"][f.tier-6]||"✦"}</div>`:""}
  ${click?`<button class="heart ${f.fav?"on":""}" onclick="event.stopPropagation();favorite('${type}',${f.uid})">${f.fav?"♥":"♡"}</button>`:""}
  ${count>1?`<div class="count">×${count}</div>`:""}
  ${f.mega?`<div class="mega-marker">MEGA</div>`:""}
- <div class="cardName">${d[0]}${f.lv}</div>
- <div class="cardMeta" style="color:${COLORS[f.tier]}">${rarity(type,f)}</div>
- <div class="cardMeta">${type==="fates"?(f.id>=28?darkRole(f):ROLES[role]):type==="items"?d[3]:"Rune"}</div>
+ <div class="cardName">${fateDisplayName(type,f)}${f.lv}</div>
+ <div class="cardMeta">${rarity(type,f).toUpperCase()} · ${type==="fates"?(f.leader?"LEADER":ROLES[role]):type==="items"?"ITEM":"RUNE"}</div>
  ${type==="items"?`<div class="cardMeta" style="font-weight:bold;color:#eee">EQUIP: ${itemRole(d)}</div>`:""}
  <div class="equipment">${gear}</div>${cardBonus(type,f)}</div>`;
 }
@@ -2026,7 +2026,7 @@ function paint(){
  ).forEach(el=>{
  const text=el.querySelector(".cardName")?.textContent || el.querySelector("small")?.textContent || el.textContent.trim();
 
- const fate=[...FATES,...ITEMS,...RUNES].find(f=>
+ const fate=[...FATES,...ITEMS,...RUNES].find(f=>el.dataset.artKey===f[0]||
  new RegExp("(?:^|\\s)"+f[0]+"(?=\\d|\\s|$)").test(text)
  );
 
@@ -2354,5 +2354,15 @@ setInterval(sharedGuildRefresh,15000);
 @keyframes nebItemArc{0%,100%{opacity:.25;background-position:0 0}25%{opacity:.9;background-position:80% 30%}30%{opacity:.15}55%{opacity:.8;background-position:20% 90%}60%{opacity:.3}}
 @keyframes darkItemAura{0%,100%{transform:scale(1);opacity:.65}50%{transform:scale(1.12) rotate(5deg);opacity:.95}}
 @media(prefers-reduced-motion:reduce){.card.nebulous-item-energy::before,.card.dark-item-energy::before{animation:none}}
-</style><style>.card.forgotten-white-energy{position:relative;isolation:isolate;overflow:hidden;border:2px solid white!important;background:radial-gradient(ellipse at top,#565e69,#08090d 70%)!important;box-shadow:0 0 14px #fff9,inset 0 0 15px #fff5!important}.card.forgotten-white-energy::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:7;background:linear-gradient(120deg,transparent 35%,#fff9 49%,transparent 63%);background-size:300% 100%;animation:voidWhiteSweep 3s ease-in-out infinite}.card.forgotten-white-energy .cardMeta{color:white!important;text-shadow:0 0 7px white}@keyframes voidWhiteSweep{0%,20%{background-position:100% 0;opacity:.2}55%{opacity:.85}85%,100%{background-position:0 0;opacity:.2}}@media(prefers-reduced-motion:reduce){.card.forgotten-white-energy::before{animation:none}}</style></body>
+</style><style>.card.forgotten-white-energy{position:relative;isolation:isolate;overflow:hidden;border:2px solid white!important;background:radial-gradient(ellipse at top,#565e69,#08090d 70%)!important;box-shadow:0 0 14px #fff9,inset 0 0 15px #fff5!important}.card.forgotten-white-energy::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:7;background:linear-gradient(120deg,transparent 35%,#fff9 49%,transparent 63%);background-size:300% 100%;animation:voidWhiteSweep 3s ease-in-out infinite}.card.forgotten-white-energy .cardMeta{color:white!important;text-shadow:0 0 7px white}@keyframes voidWhiteSweep{0%,20%{background-position:100% 0;opacity:.2}55%{opacity:.85}85%,100%{background-position:0 0;opacity:.2}}@media(prefers-reduced-motion:reduce){.card.forgotten-white-energy::before{animation:none}}</style><style>
+.card.fate-layout{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0;padding:7px;border-radius:3px;background-color:#090b10}
+.card.fate-layout>.portrait,.card.fate-layout>img[data-pack-art],#app .card.fate-layout>img[data-pack-art],#modal .card.fate-layout>img[data-pack-art]{width:100%!important;height:auto!important;aspect-ratio:2/3!important;max-height:none!important;min-height:0!important;object-fit:contain!important;object-position:center!important;border:0!important;border-radius:2px!important;margin:0 0 5px!important;background:#050608}
+.card.fate-layout>.portrait svg,.card.fate-layout>.portrait img{width:100%!important;height:100%!important;object-fit:contain!important}
+.card.fate-layout .cardName{font-size:12px;font-weight:800;letter-spacing:.2px;color:#fff;overflow-wrap:anywhere;text-align:center}
+.card.fate-layout .cardMeta{font-size:9px;text-transform:uppercase;text-align:center;line-height:1.35}
+.card.fate-layout .card-bonuses{width:100%;font-size:9px;overflow-wrap:anywhere}
+.card.fate-layout .heart,.card.fate-layout .count,.card.fate-layout .ultra-sigil{z-index:9}
+.card.fate-layout .equipment:empty{display:none}
+.card.fate-layout.dark-rarity-card,.card.fate-layout.forgotten-white-energy{padding-bottom:25px}
+</style></body>
 </html>
