@@ -231,10 +231,7 @@ const RARITIES=[
  "Common","Uncommon","Rare","Epic","Legendary",
  "Mythic","Celestial","Infinite","Eternal"
 ];
-const CREATURE_RARITIES=[
- "Feral","Aberrant","Monstrous","Ancient","Apex",
- "Eldritch","Celestial","Infinite","Eternal"
-];
+const CREATURE_RARITIES=RARITIES.map(x=>x+" Creature");
 const COLORS=[
  "#44454b","#53685b","#52647e","#756381",
  "#8c8058","#92646c","#778d94","#b1a8a1","#e0e0e0"
@@ -548,7 +545,7 @@ function awardPackXP(key,n){let remaining=n;if(S.level<3000){let count=0;while(r
 function packXPStatus(){if(S.level<3000)return "";const keys=Object.keys(S.packXPDecay||{});return '<div class="panel"><h3>PACK XP FATIGUE</h3><p>Each pack opened from LV 3000 permanently reduces its own XP reward by 0.1 percentage points. Other XP sources are unaffected.</p>'+keys.map(k=>stat(esc(k.replace(/:/g," · ").toUpperCase()),(packXPFactor(k)*100).toFixed(1)+"% XP remaining")).join("")+'</div>';}
 function gainXP(n){
  const previousLevel=S.level;
- const base=Math.floor(n*(1+(bonus("xp")+dominionBonus("xp"))/100)),boost=potionBoost("xp")/100;
+ const base=Math.floor(n*(1+(bonus("xp")+dominionBonus("xp"))/100)*(S.level>=3500&&typeof busy!=="undefined"&&!busy?0.1:1)),boost=potionBoost("xp")/100;
  let limit=0;if(boost>0)for(let l=S.level;l<=1000;l++)limit+=80+35*l;
  const boosted=Math.min(base,Math.max(0,(limit-S.xp)/(1+boost)));
  S.xp+=Math.floor(base+boosted*boost);
@@ -694,11 +691,11 @@ function definition(type,f){
  return (type==="fates"?FATES:type==="items"?ITEMS:RUNES)[f.id];
 }
 function rarity(type,f){if(type==="fates"&&f.outlaw)return (f.mega?"Mega ":"")+(f.leader?"Captain ":"")+outlawName(f);
- if((type==="items"||type==="runes")&&f.nebulous)return "Nebulous";
+ if((type==="items"||type==="runes")&&f.nebulous)return "Nebulous "+(f.tier+1);
  if((type==="items"||type==="runes")&&f.void)return "Forgotten Void "+RARITIES[f.tier];
- if(type==="items"&&(f.dark||f.nebulous))return f.nebulous?"Nebulous":"Dark "+RARITIES[f.tier];
+ if(type==="items"&&(f.dark||f.nebulous))return f.nebulous?"Nebulous "+(f.tier+1):"Dark "+RARITIES[f.tier];
  if(type==="fates"&&f.id>=89)return (f.mega?"Mega ":"")+"Black Void "+RARITIES[f.tier];
- if(type==="fates"&&(f.id>=65&&f.id<89))return (f.mega?"Mega ":"")+"Nebulous";
+ if(type==="fates"&&(f.id>=65&&f.id<89))return (f.mega?"Mega ":"")+"Nebulous "+(f.tier+1);
  if(type==="fates"&&f.void)return (f.mega?"Mega Void Eternal ":"Forgotten Void ")+RARITIES[f.tier];
  if(type==="fates"&&f.id>=28)return (f.mega?"Mega ":"")+"Dark "+RARITIES[f.tier];
  return (f.void?"Forgotten Void ":"")+(f.mega?"Mega ":"")+(type==="fates"&&FATES[f.id][2]===3?CREATURE_RARITIES:RARITIES)[f.tier];
@@ -1654,8 +1651,8 @@ function voidSettings(id){const w=voidWorlds().find(w=>w.id===id);if(!w?.fate)re
 function voidSet(id){const w=voidWorlds().find(w=>w.id===id);if(!w)return;w.limit=Math.max(0,Math.floor(Number($("voidLimit").value)||0));w.floor=clamp(Number($("voidFloor").value)||0,0,100);save();closeModal();render();}
 function voidReturn(id,dead=false){const w=voidWorlds().find(w=>w.id===id);if(!w?.fate)return;if(dead){S.fates=S.fates.filter(f=>f.uid!==w.fate);S.notices.push("Forgotten Void explorer lost forever.");}else{S[w.superWorld?"items":"runes"].push(...w.loot);S.soulAsh=(S.soulAsh||0)+w.ash;S.notices.push("Forgotten Void return: "+w.loot.length+" relics and "+w.ash+" Soul Ash.");}S.voidWorlds=voidWorlds().filter(x=>x!==w);save();}
 function voidTick(){if(typeof S==="undefined"||!S.voidWorlds?.length)return;let changed=beaconVoid();for(const w of [...voidWorlds()]){if(!w.fate)continue;let ticks=Math.min(1440,Math.floor((Date.now()-w.last)/60000));while(ticks-->0){changed=true;w.last+=60000;const risk=Math.max(.08,1/(1+w.gearScore));if(Math.random()<risk){const fatal=(w.superWorld?.12:.06);w.hp=Math.max(0,w.hp-(Math.random()<fatal?100:(w.superWorld?65:45)*(.5+Math.random())));}if(w.hp<=0){voidReturn(w.id,true);break;}w.ash+=10+rand(41);if(Math.random()<.035){const type=w.superWorld?"items":"runes",f=newObject((type==="items"?10:6)+rand(type==="items"?8:6),Math.min(8,Math.floor(-Math.log(Math.max(1e-12,Math.random()))/.9)));f.void=true;w.loot.push(f);}if(w.hp<=0){voidReturn(w.id,true);break;}if(w.limit>0&&w.loot.length>=w.limit||w.floor>0&&w.hp<=w.floor){voidReturn(w.id);break;}}}if(changed){save();header();const el=$("voidWorldPanel");if(el)el.outerHTML=voidPanel();}}
-function updatePanel(){return '<button class="full '+(S.updateRead==="nebPrefixDec7g"?"":"update-flash")+'" onclick="readUpdate()">UPDATES · NEBULOUS LABELS'+(S.updateRead==="nebPrefixDec7g"?"":" · NEW")+'</button>';}
-function readUpdate(){S.updateRead="nebPrefixDec7g";save();modal('<h2>PACK · NEBULOUS FIX</h2><p>DECEMBER 7 · BUILD NEBULA-99-G</p><div class="panel"><h3>LATEST FIXES</h3><p>Nebulous Fate labels now use N followed by a hyphen and three letters of the name, such as FALN-Daw. Explicit level labels, artwork, equipment and progression are preserved.</p><p>Refreshing the game returns to Home, including after cloud progress loads.</p><p>Nebulous cards cap at 99; excess levels are corrected with Atrium refunds based on current rarity. Normal expeditions no longer encounter pirates. Planetary Chart now supports bulk speed finish. Home orbit wheel rotates rewards and unlocks Pirate Packs after the first acquisition.</p></div><div class="panel"><h3>CHARTER COMMAND OVERHAUL</h3><p>Dedicated Planetary Chart and Fleet Management pages. Four permanent Flagship Beacons improve fleet endurance, loot, safe Void exploration and automated trading. Carrier upgrades cap at 99 and require multiple currencies in endgame. Locked packs are hidden.</p><h3>NEW GALAXIES</h3><p>Complete Dark Galaxy I at 500 victories to unlock Jungle, Aether and Water galaxies. Each has independent endless progression and a second tier unlocked after 500 victories. Specialized galaxies drop their own packs at 2.5% per victory.</p><h3>NEBULOUS DISCOVERIES</h3><p>Dark Packs have a 1% Black Void (Pitch Black) chance and a 0.01% Nebulous chance per card. Specialized pack odds adapt to opening history, ranging from 0.005% to 0.02%. Nebulous upgrades and fusion require Atriums.</p><h3>VISUAL AWAKENING</h3><p>All 24 Nebulous Fates have artwork assigned. Your first Nebulous Fate permanently unlocks the animated green theme. Forgotten Void item artwork is tinted teal. Expedition planets have distinct colored auras.</p><h3>EMPIRE & FLEET COMMAND</h3><p>Compact paginated management activates above five planets or ships. Fleet-wide orders support Normal, Dark and Nebulous expeditions. Ship command decks support automatic equipment and maximum affordable upgrades through level 99.</p></div>'+claimButton());}
+function updatePanel(){return '<button class="full '+(S.updateRead==="kaijuPrepDec7"?"":"update-flash")+'" onclick="readUpdate()">UPDATES · RARITY OVERHAUL'+(S.updateRead==="kaijuPrepDec7"?"":" · NEW")+'</button>';}
+function readUpdate(){S.updateRead="kaijuPrepDec7";save();modal('<h2>PACK · RARITY OVERHAUL</h2><p>DECEMBER 7 · BUILD KAIJU-PREP-1</p><div class="panel"><h3>LATEST FIXES</h3><p>Creature rarity names now match standard tiers. Nebulous rarity labels use numbers 1–9. Passive XP reduced after level 3500. Galaxy Kaiju and guild siege systems are pending.</p><p>Nebulous Fate labels now use N followed by a hyphen and three letters of the name, such as FALN-Daw. Explicit level labels, artwork, equipment and progression are preserved.</p><p>Refreshing the game returns to Home, including after cloud progress loads.</p><p>Nebulous cards cap at 99; excess levels are corrected with Atrium refunds based on current rarity. Normal expeditions no longer encounter pirates. Planetary Chart now supports bulk speed finish. Home orbit wheel rotates rewards and unlocks Pirate Packs after the first acquisition.</p></div><div class="panel"><h3>CHARTER COMMAND OVERHAUL</h3><p>Dedicated Planetary Chart and Fleet Management pages. Four permanent Flagship Beacons improve fleet endurance, loot, safe Void exploration and automated trading. Carrier upgrades cap at 99 and require multiple currencies in endgame. Locked packs are hidden.</p><h3>NEW GALAXIES</h3><p>Complete Dark Galaxy I at 500 victories to unlock Jungle, Aether and Water galaxies. Each has independent endless progression and a second tier unlocked after 500 victories. Specialized galaxies drop their own packs at 2.5% per victory.</p><h3>NEBULOUS DISCOVERIES</h3><p>Dark Packs have a 1% Black Void (Pitch Black) chance and a 0.01% Nebulous chance per card. Specialized pack odds adapt to opening history, ranging from 0.005% to 0.02%. Nebulous upgrades and fusion require Atriums.</p><h3>VISUAL AWAKENING</h3><p>All 24 Nebulous Fates have artwork assigned. Your first Nebulous Fate permanently unlocks the animated green theme. Forgotten Void item artwork is tinted teal. Expedition planets have distinct colored auras.</p><h3>EMPIRE & FLEET COMMAND</h3><p>Compact paginated management activates above five planets or ships. Fleet-wide orders support Normal, Dark and Nebulous expeditions. Ship command decks support automatic equipment and maximum affordable upgrades through level 99.</p></div>'+claimButton());}
 setInterval(voidTick,1000);
 function explore(){
  darkCompletion();
