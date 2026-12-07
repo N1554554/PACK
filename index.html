@@ -311,7 +311,27 @@ const FATES=[
 ["NeBl","The End",4,0],
 ["NeSe","The Eternal",4,0],
 ["NeOr","The Origin",4,0],
-["NeLe","The Unknown",4,0]];
+["NeLe","The Unknown",4,0],
+["Nb05","The Silence",4,0],
+["Nb06","The Void",4,0],
+["Nb07","The Witness",4,0],
+["Nb08","The Dream",4,0],
+["Nb09","The Abyss",4,0],
+["Nb10","The Crown",4,0],
+["Nb11","The Veil",4,0],
+["Nb12","The Echo",4,0],
+["Nb13","The Hunger",4,0],
+["Nb14","The Light",4,0],
+["Nb15","The Shadow",4,0],
+["Nb16","The Oracle",4,0],
+["Nb17","The Horizon",4,0],
+["Nb18","The Ruin",4,0],
+["Nb19","The Infinite",4,0],
+["Nb20","The Hollow",4,0],
+["Nb21","The Tempest",4,0],
+["Nb22","The Dawn",4,0],
+["Nb23","The Dusk",4,0],
+["Nb24","The Eclipse",4,0]];
 
 const ITEMS=[
  ["VoSw","Void Sword",0,"Equipment","Adds flat Attack to a Damage Fate, increasing the damage of its normal strikes before enemy Defense is applied. Best for offensive builds.", "atk",12],
@@ -619,8 +639,8 @@ function definition(type,f){
  return (type==="fates"?FATES:type==="items"?ITEMS:RUNES)[f.id];
 }
 function rarity(type,f){
- if(type==="items"&&(f.dark||f.nebulous))return (f.nebulous?"Nebulous ":"Dark ")+RARITIES[f.tier];
- if(type==="fates"&&f.id>=65)return (f.mega?"Mega ":"")+"Nebulous "+RARITIES[f.tier];
+ if(type==="items"&&(f.dark||f.nebulous))return f.nebulous?"Nebulous":"Dark "+RARITIES[f.tier];
+ if(type==="fates"&&f.id>=65)return (f.mega?"Mega ":"")+"Nebulous";
  if(type==="fates"&&f.void)return (f.mega?"Mega Void Eternal ":"Forgotten Void ")+RARITIES[f.tier];
  if(type==="fates"&&f.id>=28)return (f.mega?"Mega ":"")+"Dark "+RARITIES[f.tier];
  return (f.void?"Forgotten Void ":"")+(f.mega?"Mega ":"")+(type==="fates"&&FATES[f.id][2]===3?CREATURE_RARITIES:RARITIES)[f.tier];
@@ -647,7 +667,7 @@ function card(type,f,count=1,click=true){
  }).join(" "):type==="items"?"◇".repeat(f.runes.length):"";
  return `<div class="card ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
- ${type==="fates"&&f.id>=28&&f.id<65?darkPortrait(f.id):portrait(role,type)}
+ ${type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
  ${f.tier>=6?`<div class="ultra-sigil" aria-hidden="true">${["✧","∞","✦"][f.tier-6]||"✦"}</div>`:""}
  ${click?`<button class="heart ${f.fav?"on":""}" onclick="event.stopPropagation();favorite('${type}',${f.uid})">${f.fav?"♥":"♡"}</button>`:""}
  ${count>1?`<div class="count">×${count}</div>`:""}
@@ -825,6 +845,7 @@ async function openPacks(type,n,superPack,galactic=false,automatic=false){
  }
  busy=false;$("packClaim").innerHTML=claimButton();
 }
+function archiveOrder(type,f){return ((type==="fates"&&f.id>=65||f.nebulous)?500:(type==="fates"&&f.id>=28||f.dark)?400:f.void?300:f.mega?200:100)+(f.mega?10:0)+(f.tier||0);}
 function collection(){
  const groups={};
  S[tab].forEach(f=>{
@@ -838,7 +859,7 @@ function collection(){
  <div class="panel">${stat("Owned",S[tab].length)}<button class="full" onclick="resetEquipmentMenu()">RESET EQUIPMENT</button>${stat("Atriums",fmt(S.atriums||0))}<p>Atriums · purpose unknown</p><button class="full" onclick="disposalMenu('salvage')">BULK SALVAGE</button><button class="full" onclick="disposalMenu('sacrifice')">BULK SACRIFICE</button>
  <button class="full" ${S.level<5?"disabled":""} onclick="bulkFuse()">${S.level<5?"BULK FUSION · LV 5":"BULK FUSION"}</button>
  <button class="full" ${S.level<6?"disabled":""} onclick="bulkSellMenu()">${S.level<6?"BULK SELL · LV 6":"BULK SELL"}</button></div>
- <div class="grid">${Object.values(groups).sort((a,b)=>b[0].tier-a[0].tier).map(a=>card(tab,a[0],a.length)).join("")}</div>`;
+ <div class="grid">${Object.values(groups).sort((a,b)=>archiveOrder(tab,b[0])-archiveOrder(tab,a[0])||b[0].lv-a[0].lv).map(a=>card(tab,a[0],a.length)).join("")}</div>`;
 }
 function objectValue(type,f){
  return Math.floor(40*Math.pow(2.1,f.tier)*(1+f.lv*.15)*(1+bonus("sale")/100));
@@ -1058,7 +1079,7 @@ function runePower(f){return f.void?Math.round(5000*Math.pow(2,f.tier)*(1+(f.lv-
 function socketedItemPower(it){return Math.round(itemPower(it)*(1+(it.runes||[]).reduce((n,id)=>{const r=find("runes",id);return n+(r?.void?runePower(r)/100:0)},0)));}
 function stats(f,enemy=false,raw=false){
  const role=FATES[f.id][2];
- const mult=(f.void?1000:1)*(f.id>=65?100000: f.id>=28?1000:1)*(f.leader?3:1)*Math.pow(1.65,f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(role===3?25:5):1)*(f.boss?f.boss:1);
+ const mult=(f.id>=65?1e12:f.id>=28?1e7:f.void?1e4:1)*(f.leader?3:1)*Math.pow(1.65,f.id>=65?0:f.tier)*(1+(f.lv-1)*.13)*(role===3?1.55:1)*(f.mega?(f.id>=28?10:300):1)*(f.boss?f.boss:1);
  const base=[
  {hp:120,atk:30,def:5,heal:0},
  {hp:220,atk:16,def:15,heal:0},
@@ -1129,7 +1150,7 @@ function galacticTeam(elo){
  });
  return {team,carrier,boost,merchant,scale};
 }
-function nebulousTeam(depth){return Array.from({length:3},(_,i)=>{const neb=i===0||Math.random()<.35+depth*.045;const f={id:neb?65+i:28+Math.min(8,Math.floor(depth*.8))*4+i,tier:Math.min(8,Math.floor(depth*.8)),lv:Math.min(99,20+depth*8),mega:depth>=7&&i===0,gear:[]};const v=stats(f,true);for(const k of Object.keys(v))v[k]=Math.round(v[k]*Math.pow(2,depth));f.galacticStats=v;return f;});}
+function nebulousTeam(depth){return Array.from({length:3},(_,i)=>{const neb=i===0||Math.random()<.35+depth*.045;const f={id:neb?65+rand(FATES.length-65):28+Math.min(8,Math.floor(depth*.8))*4+i,tier:Math.min(8,Math.floor(depth*.8)),lv:Math.min(99,20+depth*8),mega:depth>=7&&i===0,gear:[]};const v=stats(f,true);for(const k of Object.keys(v))v[k]=Math.round(v[k]*Math.pow(2,depth));f.galacticStats=v;return f;});}
 function nebulousExpedition(){if(busy||S.level<1000)return;page="explore";const depth=Math.min(10,Math.floor((S.nebulousWins||0)/10));startBattle("nebula",nebulousTeam(depth),{name:"NEBULOUS EXPEDITION",nebulous:true});}
 function rankedBattle(){
  if(busy)return;
@@ -1227,7 +1248,7 @@ function finishBattle(mode,won,meta){
   else {reward=Math.floor(boostedFunds(10000+S.explored*5000+threat().lv*2500)*.1);description="Expedition failed · salvage recovered.";}
   gainXP(won?70:15);
  }else if(mode==="dark"){if(won){if(meta.stage===2)S.darkWins2=(S.darkWins2||0)+1;else S.darkWins=(S.darkWins||0)+1;const ash=Math.floor((meta.boss?500:100)*(1+potionBoost("ash")/100));S.soulAsh=(S.soulAsh||0)+ash;reward=bountyFunds((meta.boss?2500000:500000)+S.darkWins*50000);const loot=newObject(rand(10),Math.min(8,5+Math.floor(S.darkWins/10)));if(Math.random()<.05){loot.dark=true;loot.void=true;}S.items.push(loot);description="+"+ash+" Soul Ash · "+rarity("items",loot)+" "+ITEMS[loot.id][1];if(Math.random()<(meta.stage===2?.025:.005)){S.darkPacks=(S.darkPacks||0)+1;description+=" · DARK GALAXY PACK DISCOVERED";}if(!S.darkCandidate&&Math.random()<.01){S.darkCandidate="Dark World "+rand(1000000);description+=" · DARK WORLD DISCOVERED";}if(darkCompletion()){description+=" · DARK GALAXY I COMPLETE · +1,000,000 SOUL ASH · LV99 DARK GALAXY RELIC";if(autoMode==="dark")stopAuto();}gainXP(meta.boss?1500:400);}else{description="Dark expedition failed";gainXP(30);}
- }else if(mode==="nebula"){if(won){S.nebulousWins=(S.nebulousWins||0)+1;const nectar=100+Math.floor(S.nebulousWins/10)*50;S.starNectar=(S.starNectar||0)+nectar;description="+"+nectar+" Star Nectar";if(Math.random()<.1){const it=newObject(rand(10),0);it.nebulous=true;it.void=true;S.items.push(it);description+=" · NEBULOUS ITEM";}if(Math.random()<.05){S.fates.push(newObject(65+rand(4),0));description+=" · NEBULOUS FATE DISCOVERED";}}else description="Nebulous expedition failed";gainXP(won?2000:50);
+ }else if(mode==="nebula"){if(won){S.nebulousWins=(S.nebulousWins||0)+1;const nectar=100+Math.floor(S.nebulousWins/10)*50;S.starNectar=(S.starNectar||0)+nectar;description="+"+nectar+" Star Nectar";if(Math.random()<.1){const it=newObject(rand(10),0);it.nebulous=true;it.void=true;S.items.push(it);description+=" · NEBULOUS ITEM";}if(Math.random()<.05){S.fates.push(newObject(65+rand(FATES.length-65),0));description+=" · NEBULOUS FATE DISCOVERED";}}else description="Nebulous expedition failed";gainXP(won?2000:50);
  }else if(mode==="raid"){
   const c=S.opponents.find(o=>o.id===meta.id);
   if(won&&c){
@@ -1395,8 +1416,8 @@ function voidSettings(id){const w=voidWorlds().find(w=>w.id===id);if(!w?.fate)re
 function voidSet(id){const w=voidWorlds().find(w=>w.id===id);if(!w)return;w.limit=Math.max(0,Math.floor(Number($("voidLimit").value)||0));w.floor=clamp(Number($("voidFloor").value)||0,0,100);save();closeModal();render();}
 function voidReturn(id,dead=false){const w=voidWorlds().find(w=>w.id===id);if(!w?.fate)return;if(dead){S.fates=S.fates.filter(f=>f.uid!==w.fate);S.notices.push("Forgotten Void explorer lost forever.");}else{S[w.superWorld?"items":"runes"].push(...w.loot);S.soulAsh=(S.soulAsh||0)+w.ash;S.notices.push("Forgotten Void return: "+w.loot.length+" relics and "+w.ash+" Soul Ash.");}S.voidWorlds=voidWorlds().filter(x=>x!==w);save();}
 function voidTick(){if(typeof S==="undefined"||!S.voidWorlds?.length)return;let changed=false;for(const w of [...voidWorlds()]){if(!w.fate)continue;let ticks=Math.min(1440,Math.floor((Date.now()-w.last)/60000));while(ticks-->0){changed=true;w.last+=60000;const risk=Math.max(.08,1/(1+w.gearScore));if(Math.random()<risk)w.hp=Math.max(0,w.hp-(w.superWorld?12:8)*risk*(.5+Math.random()));w.ash+=10+rand(41);if(Math.random()<.35){const type=w.superWorld?"items":"runes",f=newObject((type==="items"?10:6)+rand(type==="items"?8:6),Math.min(8,Math.floor(-Math.log(Math.max(1e-12,Math.random()))/.9)));f.void=true;w.loot.push(f);}if(w.hp<=0){voidReturn(w.id,true);break;}if(w.limit>0&&w.loot.length>=w.limit||w.floor>0&&w.hp<=w.floor){voidReturn(w.id);break;}}}if(changed){save();header();const el=$("voidWorldPanel");if(el)el.outerHTML=voidPanel();}}
-function updatePanel(){return '<button class="full '+(S.updateRead==="nebRole1"?"":"update-flash")+'" onclick="readUpdate()">UPDATES · DARK WORLDS &amp; NEBULOUS'+(S.updateRead==="nebRole1"?"":" · NEW")+'</button>';}
-function readUpdate(){S.updateRead="nebRole1";save();modal("<h2>PACK · DARK WORLDS & NEBULOUS</h2><p>DECEMBER 6 · LATEST EXPANSION</p><div class=\"panel\"><h3>FORGOTTEN VOID EXPLORER SELECTOR</h3><p>Search and sort eligible Fates by survival or equipment. View hazard probability and expected HP loss, hide protected team members, and set auto-return thresholds before launching. Default auto-return is 25% HP.</p><h3>SALVAGE & SACRIFICE</h3><p>Salvage ordinary cards for 1/3/10/35/120/400/1000/2000/3000 Soul Ash by rarity; Megas triple Ash. Dark and Nebulous cards cannot be sold or salvaged. Sacrifice Dark cards for 1–9 Atriums and Nebulous cards for 100 each. Atriums have no known use. Individual and bulk actions protect favorites and equipped cards; salvage requires free Ash capacity.</p><h3>RARE NORMAL EXPEDITION DISCOVERIES</h3><p>Normal expeditions can discover Soul Ash (2%), Dark Galaxy Packs (0.05%), Dark Worlds (0.1%), and Mythic–Eternal equipment (0.5%, with a 10% Dark chance). Dark Galaxy completion rewards remain exclusive.</p><h3>SOUL ASH ECONOMY</h3><p>Base capacity: 1M Ash. Ash Reliquaries add 100K per level on carriers and 10M per level on planets. Existing overflow is protected in a reserve. Bounty Bands now cost Soul Ash.</p><h3>DARK WORLDS</h3><p>1% discovery chance on successful Dark Galaxy expeditions. Purple-bordered worlds cost 250K Ash initially, increasing with ownership. Activate generators for 100K Ash; each level produces 100 Ash/min, capped by planet level.</p></div><div class=\"panel\"><h3>DARK GALAXY I & II</h3><p>Stage I contains ordinary creatures and ends after 500 victories. Earn 1M Soul Ash and a unique LV99 Dark Galaxy Relic that revives its wearer twice at full health. Stage II introduces Dark enemies and increases Dark Pack discovery from 0.5% to 2.5%.</p></div><div class=\"panel\"><h3>NEBULOUS EXPANSION</h3><p>All four Nebulous Fates now share the Nebulous role, with unified base stats and compatibility with Forgotten Void equipment of any role.</p><p>11 new ranks above Galactic, from 25K to 55K ELO. Wins grant 5 ELO; defeats cost 100. Combat potion and building bonuses are disabled in Nebulous ranked matches. All 33 ranks have emblems and visible leaderboard titles.</p><p>At LV1000 unlock Nebulous Expeditions and Star Nectar. Discover The End, Sentinel, Oracle and Leviathan. Nebulous Fates can only take damage from Dark or Nebulous Fates. Dark upgrades cost Soul Ash; Nebulous upgrades cost Star Nectar. Both have four Forgotten Void equipment slots. Dark and Nebulous items require Forgotten Void runes.</p></div><div class=\"panel\"><h3>EMPIRE & QUALITY OF LIFE</h3><p>Specialize planets in one building type; new plots automatically construct that type at normal cost. Bulk finish construction with gems. Name planets permanently, sell for Void Tokens and buy Void Fruit or ascend eligible Eternal Fates.</p><p>Pack categories are organized by type. Auto opening supports standard, premium, Galactic and discovered Dark packs, including item and rune packs. Dark expeditions support automation. XP potions are disabled above LV1000.</p></div><div class=\"panel\"><h3>PREVIOUS UPDATE</h3><p>37 Dark Fates, The Absolute, Forgotten Void equipment, Dark role abilities and combat effects. Void runes begin at +5,000% item power and double each rarity. Banks expand Unit capacity.</p></div>"+claimButton());}
+function updatePanel(){return '<button class="full '+(S.updateRead==="nebHierarchy1"?"":"update-flash")+'" onclick="readUpdate()">UPDATES · DARK WORLDS &amp; NEBULOUS'+(S.updateRead==="nebHierarchy1"?"":" · NEW")+'</button>';}
+function readUpdate(){S.updateRead="nebHierarchy1";save();modal("<h2>PACK · DARK WORLDS & NEBULOUS</h2><p>DECEMBER 6 · LATEST EXPANSION</p><div class=\"panel\"><h3>FORGOTTEN VOID EXPLORER SELECTOR</h3><p>Search and sort eligible Fates by survival or equipment. View hazard probability and expected HP loss, hide protected team members, and set auto-return thresholds before launching. Default auto-return is 25% HP.</p><h3>SALVAGE & SACRIFICE</h3><p>Salvage ordinary cards for 1/3/10/35/120/400/1000/2000/3000 Soul Ash by rarity; Megas triple Ash. Dark and Nebulous cards cannot be sold or salvaged. Sacrifice Dark cards for 1–9 Atriums and Nebulous cards for 100 each. Atriums have no known use. Individual and bulk actions protect favorites and equipped cards; salvage requires free Ash capacity.</p><h3>RARE NORMAL EXPEDITION DISCOVERIES</h3><p>Normal expeditions can discover Soul Ash (2%), Dark Galaxy Packs (0.05%), Dark Worlds (0.1%), and Mythic–Eternal equipment (0.5%, with a 10% Dark chance). Dark Galaxy completion rewards remain exclusive.</p><h3>SOUL ASH ECONOMY</h3><p>Base capacity: 1M Ash. Ash Reliquaries add 100K per level on carriers and 10M per level on planets. Existing overflow is protected in a reserve. Bounty Bands now cost Soul Ash.</p><h3>DARK WORLDS</h3><p>1% discovery chance on successful Dark Galaxy expeditions. Purple-bordered worlds cost 250K Ash initially, increasing with ownership. Activate generators for 100K Ash; each level produces 100 Ash/min, capped by planet level.</p></div><div class=\"panel\"><h3>DARK GALAXY I & II</h3><p>Stage I contains ordinary creatures and ends after 500 victories. Earn 1M Soul Ash and a unique LV99 Dark Galaxy Relic that revives its wearer twice at full health. Stage II introduces Dark enemies and increases Dark Pack discovery from 0.5% to 2.5%.</p></div><div class=\"panel\"><h3>POWER HIERARCHY & NEBULOUS ROSTER</h3><p>24 Nebulous Fates, now a standalone rarity. Archive sorts Nebulous, Dark, Forgotten Void, Mega, then standard cards. Standard Mega multiplier is 300; Dark is 10 million and Nebulous is 1 trillion before other modifiers. Dark and Nebulous Mega multiplier is 10. Nebulous stats no longer scale with hidden rarity tiers.</p><h3>NEBULOUS EXPANSION</h3><p>All four Nebulous Fates now share the Nebulous role, with unified base stats and compatibility with Forgotten Void equipment of any role.</p><p>11 new ranks above Galactic, from 25K to 55K ELO. Wins grant 5 ELO; defeats cost 100. Combat potion and building bonuses are disabled in Nebulous ranked matches. All 33 ranks have emblems and visible leaderboard titles.</p><p>At LV1000 unlock Nebulous Expeditions and Star Nectar. Discover The End, Sentinel, Oracle and Leviathan. Nebulous Fates can only take damage from Dark or Nebulous Fates. Dark upgrades cost Soul Ash; Nebulous upgrades cost Star Nectar. Both have four Forgotten Void equipment slots. Dark and Nebulous items require Forgotten Void runes.</p></div><div class=\"panel\"><h3>EMPIRE & QUALITY OF LIFE</h3><p>Specialize planets in one building type; new plots automatically construct that type at normal cost. Bulk finish construction with gems. Name planets permanently, sell for Void Tokens and buy Void Fruit or ascend eligible Eternal Fates.</p><p>Pack categories are organized by type. Auto opening supports standard, premium, Galactic and discovered Dark packs, including item and rune packs. Dark expeditions support automation. XP potions are disabled above LV1000.</p></div><div class=\"panel\"><h3>PREVIOUS UPDATE</h3><p>37 Dark Fates, The Absolute, Forgotten Void equipment, Dark role abilities and combat effects. Void runes begin at +5,000% item power and double each rarity. Banks expand Unit capacity.</p></div>"+claimButton());}
 setInterval(voidTick,1000);
 function explore(){
  darkCompletion();
