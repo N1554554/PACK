@@ -728,7 +728,7 @@ function card(type,f,count=1,click=true){
  return `<div class="card charter-card fate-layout ${type==="fates"&&f.outlaw?"outlaw-pink pirate-fate-pulse":""} ${type==="fates"&&f.id>=117?"merchant-fate-card":type==="fates"&&f.id>=89||type!=="fates"&&f.black?"black-void-card":""} ${type==="fates"&&(f.leader||f.id===64)?"gold-leader":""} ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""} ${f.void&&!f.nebulous?"forgotten-white-energy":""} ${(f.nebulous||!f.void&&type==="fates"&&(f.id>=65&&f.id<89))?"nebula-menu-aura":!f.void&&(f.dark||type==="fates"&&f.id>=28&&f.id<65)?"dark-menu-aura":""} ${type==="items"?(f.nebulous?"nebulous-item-energy":!f.void&&f.dark?"dark-item-energy":""):""} ${(type==="fates"&&f.id>=28&&f.id<65&&!f.void||type==="items"&&f.dark&&!f.nebulous)?"dark-rarity-card":""}" data-art-key="${esc(type==="fates"?outlawArtKey(f):displayDefinition(type,f)[0])}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
  ${(f.nebulous||!f.void&&(f.dark||type==="fates"&&f.id>=28))?``:""}
- ${type==="fates"&&(f.leader||f.id===64)?'<span class="leader-gold-star" aria-label="Leader">★</span>':""}${type==="fates"&&outlawArtKey(f)==="BlWa"?`<div class="portrait" data-pack-art="1"><img data-pack-art="1" src="https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/New%20art/29E99F3C-3A83-4029-9F3F-3D30907CC48E.png?v=2" alt="Black Warden" style="width:100%;height:100%;object-fit:cover;display:block"></div>`:type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
+ ${type==="fates"&&(f.leader||f.id===64)?'<span class="leader-gold-star" aria-label="Leader">★</span>':""}${type==="fates"&&["VoRe","AsBl","StDe","SaOOb","IrGu","BlWa"].includes(outlawArtKey(f))?`<div class="portrait" data-pack-art="1"><img data-pack-art="1" src="${window.packArtURL(outlawArtKey(f))}" alt="${esc(d[1])}" style="width:100%;height:100%;object-fit:contain;display:block"></div>`:type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
  ${f.tier>=6?`<div class="ultra-sigil" aria-hidden="true">${["✧","∞","✦"][f.tier-6]||"✦"}</div>`:""}
  ${click?`<button class="heart ${f.fav?"on":""}" onclick="event.stopPropagation();favorite('${type}',${f.uid})">${f.fav?"♥":"♡"}</button>`:""}
  ${count>1?`<div class="count">×${count}</div>`:""}
@@ -2238,12 +2238,12 @@ const art={
 "BV26": "../IMG_9905.jpeg",
 "BV27": "../IMG_9906.jpeg",
 "BV28": "../IMG_9907.jpeg",
-  "VoRe": "IMG_9635.jpeg",
-  "AsBl": "IMG_9636.jpeg",
-  "StDe": "IMG_9637.jpeg",
-  "SaOOb": "IMG_9638.jpeg",
-  "IrGu": "IMG_9639.jpeg",
-  "BlWa": "../New%20art/29E99F3C-3A83-4029-9F3F-3D30907CC48E.png",
+  "VoRe": "../New%20art/B226037E-E598-4391-847D-B7DBD142F571.png?v=3",
+  "AsBl": "../New%20art/426CD675-3377-48B7-A129-455A3E00C952.png?v=3",
+  "StDe": "../New%20art/A20E8CA1-4746-48F1-9743-EF88C29E8336.png?v=3",
+  "SaOOb": "../New%20art/453D6AE5-439C-4879-A861-92548B245EFD.png?v=3",
+  "IrGu": "../New%20art/BDE086C2-FCA7-4BD3-8F95-D52658217C73.png?v=3",
+  "BlWa": "../New%20art/29E99F3C-3A83-4029-9F3F-3D30907CC48E.png?v=3",
   "CrPa": "IMG_9642.jpeg",
   "AbTi": "IMG_9643.jpeg",
   "ObLo": "IMG_9644.jpeg",
