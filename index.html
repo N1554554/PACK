@@ -2076,6 +2076,7 @@ async function cloudLoad(user,profile){
  cloudTask=task;try{await task;}catch(e){cloudLabel("CLOUD LOAD FAILED · OPEN NETWORK TO RETRY");throw e;}finally{if(cloudTask===task)cloudTask=null;}
 }
 window.packCloudReady=()=>cloudReady;
+window.packCheckoutSave=async()=>{if(!cloudReady)throw Error('Wait for your cloud save to load');save();if(!(await cloudFlush(true)))throw Error('Wait for your cloud save to finish, then retry checkout');};
 window.packCloudOwner=()=>cloudOwner;
 setInterval(()=>{cloudFlush();},3000);
 document.addEventListener("visibilitychange",()=>{save();cloudFlush(true);if(!document.hidden)window.packSyncRank?.();});window.addEventListener("pagehide",()=>{save();cloudFlush(true);});window.addEventListener("online",()=>{save();cloudFlush(true);window.packSyncRank?.();});
@@ -2789,7 +2790,31 @@ function treasureLuck(){return 1+.005*(Math.log1p(Math.max(0,bonus("luck")*.15))
 function treasureSound(){if(!S.sound)return;try{const c=new (window.AudioContext||window.webkitAudioContext)();[523.25,659.25,783.99,1046.5,1318.51].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.09;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.12,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.65);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.7)});setTimeout(()=>c.close(),1500)}catch(e){}}
 function treasureOpen(n){if(busy||autoMode)return;n=Math.min(n,S.treasurePacks||0,100);if(!n)return;S.treasurePacks-=n;const rows=[],l=treasureLuck();for(let i=0;i<n*5;i++){const x=Math.random()/l;let f,t="fates";if(x<.00000001){(S.kaijuCollection||(S.kaijuCollection=[])).push({mega:false,art:rand(6)});S.kaijuOwned=true;rows.push('<div class="panel kaiju-alert">KAIJU FATE</div>');continue}if(x<.0001)f=newObject(117+rand(7),8);else if(x<.001)f=newObject(65+rand(24),rand(9));else if(x<.006)f=newObject(89+rand(28),rand(9));else if(x<.035)f=newObject(28+rand(37),rand(9));else if(x<.055){const kinds=Object.keys(CHARTER),kind=pick(kinds),c={uid:++uid,kind,id:rand(CHARTER[kind].length),tier:rand(9),lv:1,slots:[]};charterCards().push(c);rows.push(charterCard(c));continue}else if(x<.08){const k=rollConsumable(true);rows.push(consumableCard(k,1,false));continue}else if(x<.085){S.kaijuPacks=(S.kaijuPacks||0)+1;rows.push('<div class="panel kaiju-alert">KAIJU PACK</div>');continue}else{t=pick(["fates","fates","items","runes"]);f=newObject(rand(t==="fates"?28:t==="items"?ITEMS.length:RUNES.length),Math.min(8,Math.floor(Math.pow(Math.random(),1/l)*9)));if(Math.random()<.01*l)f.void=true;if(t==="fates"&&Math.random()<.01*l)f.mega=true}S[t].push(f);rows.push(card(t,f,1,false))}const rewards={units:100000*n,gems:100*n,soulAsh:100*n,starNectar:10*n,atriums:n,voidTokens:n,pirateTokens:n};for(const [k,v] of Object.entries(rewards))S[k]=(S[k]||0)+v;S.pirateTokensFound=(S.pirateTokensFound||0)+n;save();treasureSound();const flash=document.createElement("div");flash.className="treasure-flash";document.body.append(flash);setTimeout(()=>flash.remove(),900);modal('<h2>TREASURE REVEAL · '+n+' PACKS</h2>'+Object.entries(rewards).map(([k,v])=>stat(k,fmt(v))).join("")+'<div class="grid">'+rows.join("")+'</div>'+claimButton())}
 </script><script>
-window.packTestCheckout=async function(n,button){button.disabled=true;try{const {data:{session}}=await window.packDB.auth.getSession();if(!session)throw Error("Sign in to test checkout");const {data,error}=await window.packDB.functions.invoke("pack-checkout",{body:{action:"checkout",gems:n}});if(error){let detail;try{detail=await error.context?.json()}catch{}throw Error(detail?.error?detail.error+(detail.code?" · "+detail.code:""):"Checkout connection failed: "+error.message);}if(!data?.url)throw Error("Checkout returned no URL");location.assign(data.url);}catch(e){alert(e.message);button.disabled=false;}};
-(async()=>{const id=new URLSearchParams(location.search).get("pack_test_session");if(!id)return;try{const {data:{session}}=await window.packDB.auth.getSession();if(!session){alert("Sign in and reload to verify your test purchase.");return;}const {data,error}=await window.packDB.functions.invoke("pack-checkout",{body:{action:"verify",session_id:id}});if(error||!data?.paid)throw Error("Test payment not verified yet. Reload to retry.");alert("Test payment verified: "+data.testGems+" test Gems recorded. No spendable Gems added.");const u=new URL(location.href);u.searchParams.delete("pack_test_session");history.replaceState(null,"",u);}catch(e){alert(e.message);}})();
+window.packTestCheckout=async function(n,button){button.disabled=true;try{const {data:{session}}=await window.packDB.auth.getSession();if(!session)throw Error("Sign in to test checkout");await window.packCheckoutSave();const {data,error}=await window.packDB.functions.invoke("pack-checkout",{body:{action:"checkout",gems:n}});if(error){let detail;try{detail=await error.context?.json()}catch{}throw Error(detail?.error?detail.error+(detail.code?" · "+detail.code:""):"Checkout connection failed: "+error.message);}if(!data?.url)throw Error("Checkout returned no URL");location.assign(data.url);}catch(e){alert(e.message);button.disabled=false;}};
+(async()=>{
+ const id=new URLSearchParams(location.search).get("pack_test_session");
+ if(!id)return;
+ try{
+  for(let attempt=0;attempt<30;attempt++){
+   const {data:{session}}=await window.packDB.auth.getSession();
+   if(!session){alert("Sign in and reload to verify your test purchase.");return;}
+   if(window.packCloudReady?.()){
+    const {data,error}=await window.packDB.functions.invoke("pack-checkout",{body:{action:"verify",session_id:id}});
+    if(data?.paid&&!error){
+     const u=new URL(location.href);
+     u.searchParams.delete("pack_test_session");
+     history.replaceState(null,"",u);
+     alert("Test payment verified: "+data.testGems+" test Gems recorded. No spendable Gems added.");
+     return;
+    }
+    if(error){let detail;try{detail=await error.context?.json();}catch{}
+     if(error.context?.status===403||error.context?.status===400)throw Error(detail?.error||"Payment verification rejected");
+    }
+   }
+   await new Promise(resolve=>setTimeout(resolve,1500));
+  }
+  throw Error("Test payment verification is pending. Reload this page to retry.");
+ }catch(e){alert(e.message);}
+})();
 </script></body>
 </html>
