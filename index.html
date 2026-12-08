@@ -2415,7 +2415,7 @@ async function syncRank(){
  if(error)throw error;
  if(!updated?.length)throw Error("Profile update affected no rows");
  if(S.level!==level)rankPending=true;
- if(homeRankCache){const own=homeRankCache.find(p=>p.id===user.id);if(own)own.level=S.level;paintHomeRankings();}
+ if(homeRankCache){const own=homeRankCache.find(p=>p.id===user.id);if(own){own.level=level;own.elo=S.elo;own.dossier=window.packDossier();own.loadout=window.packLiveLoadout();}paintHomeRankings();}
  }catch(e){
  console.warn("PACK sync:",e.message);
  }finally{
@@ -2424,7 +2424,10 @@ async function syncRank(){
  }
 }
 
-async function showLeaderboard(){
+let worldRankRefreshing=false;
+async function showLeaderboard(refresh=false){
+ if(worldRankRefreshing)return;worldRankRefreshing=true;
+ try{
  const {data,error}=await db
  .from("pack_profiles")
  .select("*")
@@ -2432,12 +2435,13 @@ async function showLeaderboard(){
  .limit(100);
 
  if(error){
- alert(error.message);
+ if(!refresh)alert(error.message);
  return;
  }
-
+ if(refresh&&(!document.getElementById("worldRankLive")||!$("overlay").classList.contains("open")))return;
+ const scroll=$("modal").scrollTop;
  modal(`
- <h2>WORLD RANKINGS</h2>
+ <h2 id="worldRankLive">WORLD RANKINGS</h2>
  <p>Global beta leaderboard</p>
  ${data.map((p,i)=>{
  const total=p.wins+p.losses;
@@ -2468,7 +2472,10 @@ async function showLeaderboard(){
  }).join("")}
  <button onclick="closeModal()">CLAIM</button>
  `);
+ if(refresh)$("modal").scrollTop=scroll;
+ }finally{worldRankRefreshing=false;}
 }
+setInterval(()=>{if(document.getElementById("worldRankLive")&&$("overlay").classList.contains("open"))showLeaderboard(true).catch(console.warn);},5000);
 
 let homeRankCache=null,homeRankLoading=false,homeRankFetched=0;
 function paintHomeRankings(){const el=document.getElementById("homeRankRows");if(!el)return;const html=homeRankCache===null?'<p>Loading world rankings…</p>':homeRankCache.length?homeRankCache.map((p,i)=>`<button class="full" style="display:flex;align-items:center;gap:10px;text-align:left" onclick="packPlayer('${p.id}')"><strong style="min-width:28px;color:${i===0?'#e5c56b':'#b8bac4'}">#${i+1}</strong>${window.packRankingAvatar(p)}<span style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block">${esc(rank(p.elo))} · LV ${p.id===window.packCloudOwner?.()?S.level:p.level}</small></span><strong>${fmt(p.elo)} ELO</strong></button>`).join(""):'<p>No ranked players yet.</p>';if(el.innerHTML!==html)el.innerHTML=html;}
