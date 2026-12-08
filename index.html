@@ -2058,7 +2058,7 @@ async function cloudLoad(user,profile){
  if(cloudTask){await cloudTask;if(cloudOwner===user.id&&cloudReady)return;}
  cloudReady=false;cloudOwner=user.id;cloudLabel("LOADING CLOUD SAVE…");
  const task=(async()=>{
- const {data,error}=await db.from("pack_saves").select("state").eq("id",user.id).maybeSingle();
+ const {data,error}=await db.from("pack_saves").select("state").eq("id",user.id).abortSignal(AbortSignal.timeout(25000)).maybeSingle();
  if(error)throw error;
  const backup=localRead("PACK_SAVE_"+user.id);
  const guest=!legacyOwner?localRead("PACK_STANDALONE_1"):null;
@@ -2073,7 +2073,7 @@ async function cloudLoad(user,profile){
  legacyOwner=user.id;localPut("PACK_SAVE_OWNER",user.id);
  cloudLast=originalCloudSnapshot;
  cloudReady=true;save();header();
- await cloudFlush(true);
+ void cloudFlush(true);
  })();
  cloudTask=task;try{await task;}catch(e){cloudLabel("CLOUD LOAD FAILED · OPEN NETWORK TO RETRY");throw e;}finally{if(cloudTask===task)cloudTask=null;}
 }
@@ -2088,7 +2088,7 @@ async function bootCloud(){
  const u=data.session?.user;
  if(!u){cloudLabel("LOCAL SAVE · SIGN IN TO SYNC");return;}
  cloudOwner=u.id;cloudReady=false;cloudLabel("LOADING CLOUD SAVE…");
- const {data:p,error}=await db.from("pack_profiles").select("*").eq("id",u.id).maybeSingle();
+ const {data:p,error}=await db.from("pack_profiles").select("*").eq("id",u.id).abortSignal(AbortSignal.timeout(20000)).maybeSingle();
  if(error)throw error;
  if(p){await cloudLoad(u,p);page="home";render();window.scrollTo(0,0);}
  else {page="network";render();}
@@ -2180,7 +2180,9 @@ network=function(){
  act(draw);
 };
 if(page==='network')render();
-bootCloud().catch(e=>{cloudLabel('CLOUD LOAD FAILED · OPEN NETWORK TO RETRY');console.warn(e);});
+window.packRetryCloud=()=>bootCloud().catch(e=>{cloudLabel('CLOUD LOAD FAILED · TAP TO RETRY');console.warn(e);});
+ document.addEventListener('click',e=>{if(e.target.id==='packCloudStatus'&&!cloudReady&&!cloudTask)window.packRetryCloud();});
+ window.packRetryCloud();
 })();
 </script>
 
