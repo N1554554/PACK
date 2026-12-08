@@ -2013,7 +2013,7 @@ function createGuild(){
 }
 
 setInterval(()=>{
- income();header();save();
+ if(document.getElementById("packBoot"))return;income();header();save();
 },1000);
 
 document.addEventListener("DOMContentLoaded",()=>{if(!window.packRetryCloud){const e=document.getElementById("packBootStatus");if(e)e.textContent="STARTUP FAILED · RELOAD PAGE";}}, {once:true});
@@ -2057,13 +2057,13 @@ async function cloudFlush(force=false){
  }catch(e){cloudLabel("CLOUD SAVE FAILED · RETRYING");console.warn(e);return false;}})();
  cloudWrite=task;try{return await task;}finally{if(cloudWrite===task)cloudWrite=null;}
 }
-async function cloudLoad(user,profile){
+async function cloudLoad(user,profile,prefetched=null){
  if(!user||!profile)return;
  if(cloudOwner===user.id&&cloudReady)return;
  if(cloudTask){await cloudTask;if(cloudOwner===user.id&&cloudReady)return;}
  cloudReady=false;cloudOwner=user.id;cloudLabel("DOWNLOADING CLOUD SAVE…");
  const task=(async()=>{
- const {data,error}=await db.from("pack_saves").select("state").eq("id",user.id).abortSignal(AbortSignal.timeout(25000)).maybeSingle();
+ const {data,error}=await (prefetched||db.from("pack_saves").select("state").eq("id",user.id).abortSignal(AbortSignal.timeout(25000)).maybeSingle());
  if(error)throw error;
  const backup=localRead("PACK_SAVE_"+user.id);
  const guest=!legacyOwner?localRead("PACK_STANDALONE_1"):null;
@@ -2077,15 +2077,15 @@ async function cloudLoad(user,profile){
  for(const t of ["fates","items","runes"])for(const f of S[t])uid=Math.max(uid,f.uid);
  legacyOwner=user.id;localPut("PACK_SAVE_OWNER",user.id);
  cloudLast=originalCloudSnapshot;
- cloudReady=true;cloudLabel("CLOUD LOADED");save();header();
- void cloudFlush(true);
+ cloudReady=true;cloudLabel("CLOUD LOADED");header();
+ setTimeout(()=>{if(cloudReady&&cloudOwner===user.id){save();void cloudFlush(true);}},500);
  })();
  cloudTask=task;try{await task;}catch(e){cloudLabel("CLOUD LOAD FAILED · OPEN NETWORK TO RETRY");throw e;}finally{if(cloudTask===task)cloudTask=null;}
 }
 window.packCloudReady=()=>cloudReady;
 window.packCheckoutSave=async()=>{if(!cloudReady)throw Error('Wait for your cloud save to load');save();if(!(await cloudFlush(true)))throw Error('Wait for your cloud save to finish, then retry checkout');};
 window.packCloudOwner=()=>cloudOwner;
-setInterval(()=>{cloudFlush();},3000);
+setInterval(()=>{cloudFlush();},10000);
 document.addEventListener("visibilitychange",()=>{save();cloudFlush(true);if(!document.hidden)window.packSyncRank?.();});window.addEventListener("pagehide",()=>{save();cloudFlush(true);});window.addEventListener("online",()=>{save();cloudFlush(true);window.packSyncRank?.();});
 function finishPackBoot(){const e=document.getElementById("packBoot");if(e){e.style.opacity="0";setTimeout(()=>e.remove(),350);}}
 async function bootCloud(){
@@ -2095,9 +2095,9 @@ async function bootCloud(){
  const u=data.session?.user;
  if(!u){cloudLabel("LOCAL SAVE · SIGN IN TO SYNC");page="network";render();finishPackBoot();return;}
  if(cloudOwner===u.id&&cloudReady){page="home";render();finishPackBoot();return;}cloudOwner=u.id;cloudReady=false;cloudLabel("CONNECTING TO PROFILE…");
- const {data:p,error}=await db.from("pack_profiles").select("id,username,level").eq("id",u.id).abortSignal(AbortSignal.timeout(20000)).maybeSingle();
+ const [profileResult,saveResult]=await Promise.all([db.from("pack_profiles").select("id,username,level").eq("id",u.id).abortSignal(AbortSignal.timeout(20000)).maybeSingle(),db.from("pack_saves").select("state").eq("id",u.id).abortSignal(AbortSignal.timeout(25000)).maybeSingle()]);const {data:p,error}=profileResult;
  if(error)throw error;
- if(p){await cloudLoad(u,p);page="home";render();window.scrollTo(0,0);}
+ if(p){await cloudLoad(u,p,saveResult);page="home";render();window.scrollTo(0,0);}
  else {page="network";render();}finishPackBoot();
 }
 
@@ -2495,7 +2495,7 @@ async function showLeaderboard(refresh=false){
 
 let homeRankCache=null,homeRankLoading=false,homeRankFetched=0;
 function paintHomeRankings(){const el=document.getElementById("homeRankRows");if(!el)return;const html=homeRankCache===null?'<p>Loading world rankings…</p>':homeRankCache.length?homeRankCache.map((p,i)=>`<button class="full" style="display:flex;align-items:center;gap:10px;text-align:left" onclick="packPlayer('${p.id}')"><strong style="min-width:28px;color:${i===0?'#e5c56b':'#b8bac4'}">#${i+1}</strong>${window.packRankingAvatar(p)}<span style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block">${esc(rank(p.elo))} · LV ${p.id===window.packCloudOwner?.()?S.level:p.level}</small></span><strong>${fmt(p.elo)} ELO</strong></button>`).join(""):'<p>No ranked players yet.</p>';if(el.innerHTML!==html)el.innerHTML=html;}
-async function refreshHomeRankings(){if(page!=="home"||homeRankLoading||Date.now()-homeRankFetched<30000)return;homeRankLoading=true;homeRankFetched=Date.now();try{const {data,error}=await db.from("pack_profiles").select("id,username,elo,level,dossier,loadout").order("elo",{ascending:false}).order("id",{ascending:true}).limit(5);if(error)throw error;homeRankCache=data||[];paintHomeRankings();}catch(e){const el=document.getElementById("homeRankRows");if(el&&homeRankCache===null)el.textContent="Rankings unavailable · retrying automatically";}finally{homeRankLoading=false;}}
+async function refreshHomeRankings(){if(page!=="home"||homeRankLoading||Date.now()-homeRankFetched<30000)return;homeRankLoading=true;homeRankFetched=Date.now();try{const {data,error}=await db.from("pack_profiles").select("id,username,elo,level,dossier").order("elo",{ascending:false}).order("id",{ascending:true}).limit(5);if(error)throw error;homeRankCache=data||[];paintHomeRankings();}catch(e){const el=document.getElementById("homeRankRows");if(el&&homeRankCache===null)el.textContent="Rankings unavailable · retrying automatically";}finally{homeRankLoading=false;}}
 function addRankings(){
  const root=document.getElementById("app");
  if(!root||!["network","home"].includes(page)||document.getElementById("worldRankButton"))return;
