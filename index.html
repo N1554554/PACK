@@ -200,6 +200,7 @@ nav .active{color:white;background:#23242a}
 @media(prefers-reduced-motion:reduce){.card.outlaw-pink.pirate-fate-pulse{animation:none!important}}
 </style><style>.dom-hero{padding:20px 12px;background:radial-gradient(ellipse at top,#37304c,#080910 70%);border:1px solid #666;border-radius:12px;margin-bottom:12px}.dom-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.dom-region{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:180px;width:100%;padding:10px;background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--region) 25%,#05060b),#05060b 75%);border:1px solid var(--region);border-radius:10px;text-align:center;white-space:normal;color:#fff}.dom-region small{font-size:9px;color:var(--region)}.dom-region span{font-size:11px;color:#ddd}.dom-orb{display:grid;place-items:center;width:68px;height:68px;border:1px solid var(--region);border-radius:50%;font-size:36px;color:var(--region);box-shadow:0 0 22px color-mix(in srgb,var(--region) 55%,transparent),inset 0 0 20px var(--region);background:radial-gradient(circle,#171925,#030407)}.dom-buff{display:flex;justify-content:space-between;padding:12px 4px;border-bottom:1px solid #333}.dom-buff b{color:#9debb5}</style><style>.archive-mini .card{min-height:0!important;padding:2px!important;animation:none!important;box-shadow:none!important}.archive-mini .portrait{height:85px!important;min-height:0!important}.archive-mini .cardName,.archive-mini .cardMeta{font-size:8px!important;overflow-wrap:anywhere}.archive-mini .equipment,.archive-mini .card-bonuses{display:none}</style><style>.archive-monarch{display:flex;flex-direction:column;align-items:center;margin:16px auto 24px;gap:8px;color:#ffdc86;text-shadow:0 0 12px #e8ad45}.archive-monarch img{width:min(42vw,170px);aspect-ratio:3/4;object-fit:cover;border:1px solid #ffe2a0;border-radius:8px;box-shadow:0 0 18px #d9a33499,0 0 38px #d9a33455;animation:monarchGlow 3s ease-in-out infinite}.archive-monarch-title{font-size:10px;letter-spacing:3px}.archive-monarch-name{font-size:15px;letter-spacing:5px}@keyframes monarchGlow{50%{box-shadow:0 0 25px #ffd77bbb,0 0 48px #d9a33477}}@media(prefers-reduced-motion:reduce){.archive-monarch img{animation:none}}</style><style>.archive-mini:has([data-pack-art]){overflow:hidden}.archive-mini[style*="blur"]{overflow:hidden;pointer-events:none}.archive-mini[style*="blur"] *{pointer-events:none!important}</style><style>#app .card.fate-layout>img.replacement-fate-art[data-pack-art],#modal .card.fate-layout>img.replacement-fate-art[data-pack-art]{display:block!important;width:100%!important;height:auto!important;aspect-ratio:2/3!important;max-height:none!important;min-height:0!important;object-fit:contain!important;object-position:center!important;margin:0 0 5px!important;border:0!important;border-radius:2px!important;background:#050608}</style><style>.grid.dossier-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;align-items:start}.dossier-grid>.dossier-leader,.dossier-grid>.dossier-beast{grid-column:2!important}.dossier-grid>.dossier-slot1{grid-column:1!important}.dossier-grid>.dossier-slot2{grid-column:2!important}.dossier-grid>.dossier-slot3{grid-column:3!important}.dossier-grid>.dossier-slot{min-width:0;text-align:center}.dossier-grid>.dossier-slot>small{display:block;margin-bottom:5px}</style><style>#nav{display:block!important;visibility:visible!important;z-index:1000}#mobileMenuButton{display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}</style><style>[data-market-tab="gems"]{position:relative;overflow:hidden;color:#e8e5ff!important;text-shadow:0 0 9px #c5baff;box-shadow:inset 0 0 12px #c5baff44}[data-market-tab="gems"]:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,#fff8 50%,transparent 70%);transform:translateX(-110%);animation:gemMerchantGlisten 3.5s infinite}[data-market-section="gems"] h3{color:#e8e5ff;text-shadow:0 0 12px #b7aaff}@keyframes gemMerchantGlisten{0%,25%{transform:translateX(-110%)}65%,100%{transform:translateX(110%)}}@media(prefers-reduced-motion:reduce){[data-market-tab="gems"]:after{animation:none}}</style></head>
 <body>
+<style>#packBoot{position:fixed;inset:0;z-index:2147483646;background:#090a0d;color:#eee;display:flex;align-items:center;justify-content:center;font-family:inherit;transition:opacity .35s}#packBoot>div{width:min(78vw,320px);text-align:center}#packBoot h1{font-size:34px;letter-spacing:12px;font-weight:400}#packBootTrack{height:2px;background:#292b32;overflow:hidden;margin:24px 0}#packBootTrack i{display:block;width:35%;height:100%;background:#c8cbd5;animation:packBootScan 1.5s ease-in-out infinite}#packBoot button{margin-top:20px}#packBootStatus{font-size:12px;letter-spacing:2px;overflow-wrap:anywhere}@keyframes packBootScan{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}@media(prefers-reduced-motion:reduce){#packBootTrack i{animation:none;width:100%}}</style><div id="packBoot" role="status" aria-live="polite"><div><h1>PACK</h1><small>COMMAND TERMINAL</small><div id="packBootTrack"><i></i></div><p id="packBootStatus">INITIALIZING…</p><button id="packBootRetry" hidden onclick="window.packRetryCloud?.()">RETRY CONNECTION</button></div></div>
 <header>
  <div class="top">
   <div><h1>PACK</h1><div style="font-size:6px;letter-spacing:.7px;opacity:.24;max-width:145px">PANDEMONIUM APOCALYPSE COSMOS KILLERS</div></div>
@@ -2015,7 +2016,7 @@ setInterval(()=>{
  income();header();save();
 },1000);
 
-document.addEventListener("DOMContentLoaded",()=>{try{render();}catch(e){console.error("PACK initial render",e);}}, {once:true});
+document.addEventListener("DOMContentLoaded",()=>{if(!window.packRetryCloud){const e=document.getElementById("packBootStatus");if(e)e.textContent="STARTUP FAILED · RELOAD PAGE";}}, {once:true});
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -2031,7 +2032,7 @@ const validSave=v=>v&&["fates","items","runes","team","plots"].every(k=>Array.is
 let legacy=localRead("PACK_STANDALONE_1"), legacyOwner=localRead("PACK_SAVE_OWNER");
 const compareProgress=(a,b)=>(Number(a?.level)||1)-(Number(b?.level)||1)||(Number(a?.xp)||0)-(Number(b?.xp)||0);
 function keepStrongest(key,state){const old=localRead(key);if(!validSave(old)||compareProgress(state,old)>=0)localPut(key,state);}
-function cloudLabel(t){cloudStatus=t;const e=document.getElementById("packCloudStatus");if(e)e.textContent=t;}
+function cloudLabel(t){cloudStatus=t;const e=document.getElementById("packCloudStatus");if(e)e.textContent=t;const b=document.getElementById("packBootStatus");if(b)b.textContent=t;const retry=document.getElementById("packBootRetry");if(retry)retry.hidden=!t.includes("FAILED");}
 const oldHeader=header;
 header=function(){oldHeader();$("account").insertAdjacentHTML("beforeend",'<small id="packCloudStatus">'+esc(cloudStatus)+'</small>');};
 save=function(){
@@ -2086,16 +2087,18 @@ window.packCheckoutSave=async()=>{if(!cloudReady)throw Error('Wait for your clou
 window.packCloudOwner=()=>cloudOwner;
 setInterval(()=>{cloudFlush();},3000);
 document.addEventListener("visibilitychange",()=>{save();cloudFlush(true);if(!document.hidden)window.packSyncRank?.();});window.addEventListener("pagehide",()=>{save();cloudFlush(true);});window.addEventListener("online",()=>{save();cloudFlush(true);window.packSyncRank?.();});
+function finishPackBoot(){const e=document.getElementById("packBoot");if(e){e.style.opacity="0";setTimeout(()=>e.remove(),350);}}
 async function bootCloud(){
- if(!db)return;
- const {data}=await db.auth.getSession();
+ if(!db)throw Error("Network library unavailable");
+ cloudLabel("CHECKING ACCOUNT…");
+ let timer;const {data,error:sessionError}=await Promise.race([db.auth.getSession(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Account connection timed out")),15000);})]).finally(()=>clearTimeout(timer));if(sessionError)throw sessionError;
  const u=data.session?.user;
- if(!u){cloudLabel("LOCAL SAVE · SIGN IN TO SYNC");return;}
- cloudOwner=u.id;cloudReady=false;cloudLabel("CONNECTING TO PROFILE…");
+ if(!u){cloudLabel("LOCAL SAVE · SIGN IN TO SYNC");page="network";render();finishPackBoot();return;}
+ if(cloudOwner===u.id&&cloudReady){page="home";render();finishPackBoot();return;}cloudOwner=u.id;cloudReady=false;cloudLabel("CONNECTING TO PROFILE…");
  const {data:p,error}=await db.from("pack_profiles").select("id,username,level").eq("id",u.id).abortSignal(AbortSignal.timeout(20000)).maybeSingle();
  if(error)throw error;
  if(p){await cloudLoad(u,p);page="home";render();window.scrollTo(0,0);}
- else {page="network";render();}
+ else {page="network";render();}finishPackBoot();
 }
 
 const h=s=>esc(s??'');
@@ -2184,7 +2187,7 @@ network=function(){
  act(draw);
 };
 if(page==='network')render();
-let bootPending=false;window.packRetryCloud=async()=>{if(bootPending||cloudReady)return;bootPending=true;try{await bootCloud();}catch(e){cloudLabel('CLOUD LOAD FAILED · '+String(e.message||e).slice(0,120)+' · TAP TO RETRY');console.warn(e);}finally{bootPending=false;}};
+let bootPending=false;window.packRetryCloud=async()=>{if(bootPending)return;bootPending=true;try{await bootCloud();}catch(e){cloudLabel('CLOUD LOAD FAILED · '+String(e.message||e).slice(0,120)+' · TAP TO RETRY');console.warn(e);}finally{bootPending=false;}};
  document.addEventListener('click',e=>{if(e.target.id==='packCloudStatus'&&!cloudReady&&!cloudTask)window.packRetryCloud();});
  document.addEventListener("DOMContentLoaded",()=>window.packRetryCloud(),{once:true});
 })();
