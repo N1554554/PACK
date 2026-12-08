@@ -728,7 +728,7 @@ function card(type,f,count=1,click=true){
  return `<div class="card charter-card fate-layout ${type==="fates"&&f.outlaw?"outlaw-pink pirate-fate-pulse":""} ${type==="fates"&&f.id>=117?"merchant-fate-card":type==="fates"&&f.id>=89||type!=="fates"&&f.black?"black-void-card":""} ${type==="fates"&&(f.leader||f.id===64)?"gold-leader":""} ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""} ${f.void&&!f.nebulous?"forgotten-white-energy":""} ${(f.nebulous||!f.void&&type==="fates"&&(f.id>=65&&f.id<89))?"nebula-menu-aura":!f.void&&(f.dark||type==="fates"&&f.id>=28&&f.id<65)?"dark-menu-aura":""} ${type==="items"?(f.nebulous?"nebulous-item-energy":!f.void&&f.dark?"dark-item-energy":""):""} ${(type==="fates"&&f.id>=28&&f.id<65&&!f.void||type==="items"&&f.dark&&!f.nebulous)?"dark-rarity-card":""}" data-art-key="${esc(type==="fates"?outlawArtKey(f):displayDefinition(type,f)[0])}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
  ${(f.nebulous||!f.void&&(f.dark||type==="fates"&&f.id>=28))?``:""}
- ${type==="fates"&&(f.leader||f.id===64)?'<span class="leader-gold-star" aria-label="Leader">★</span>':""}${type==="fates"&&["VoRe","AsBl","StDe","SaOOb","IrGu","BlWa"].includes(outlawArtKey(f))?`<img class="replacement-fate-art" data-pack-art="1" src="${window.packArtURL(outlawArtKey(f))}" alt="${esc(d[1])}" style="width:100%;height:auto;aspect-ratio:2/3;object-fit:contain;display:block">`:type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
+ ${type==="fates"&&(f.leader||f.id===64)?'<span class="leader-gold-star" aria-label="Leader">★</span>':""}${type==="fates"&&["VoRe","AsBl","StDe","SaOOb","IrGu","BlWa","DeAn","AbTi"].includes(outlawArtKey(f))?`<img class="replacement-fate-art" data-pack-art="1" src="${window.packArtURL(outlawArtKey(f))}" alt="${esc(d[1])}" style="width:100%;height:auto;aspect-ratio:2/3;object-fit:contain;display:block">`:type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
  ${f.tier>=6?`<div class="ultra-sigil" aria-hidden="true">${["✧","∞","✦"][f.tier-6]||"✦"}</div>`:""}
  ${click?`<button class="heart ${f.fav?"on":""}" onclick="event.stopPropagation();favorite('${type}',${f.uid})">${f.fav?"♥":"♡"}</button>`:""}
  ${count>1?`<div class="count">×${count}</div>`:""}
@@ -2245,14 +2245,14 @@ const art={
   "IrGu": "../New%20art/BDE086C2-FCA7-4BD3-8F95-D52658217C73.png?v=3",
   "BlWa": "../New%20art/29E99F3C-3A83-4029-9F3F-3D30907CC48E.png?v=3",
   "CrPa": "IMG_9642.jpeg",
-  "AbTi": "IMG_9643.jpeg",
+  "AbTi": "../New%20art/FD7EB4D1-EEBA-4C27-9886-DB865726D9F7.png?v=4",
   "ObLo": "IMG_9644.jpeg",
   "EtEm": "IMG_9645.jpeg",
   "GoOVo": "IMG_9646.jpeg",
   "StPr": "IMG_9647.jpeg",
   "LuSe": "IMG_9649.jpeg",
   "SiOr": "IMG_9650.jpeg",
-  "DeAn": "IMG_9651.jpeg",
+  "DeAn": "../New%20art/DB1D2D19-B89A-4050-8B54-B7A6BB07C217.png?v=4",
   "CeNu": "IMG_9652.jpeg",
   "AsMa": "IMG_9653.jpeg",
   "VoHo": "IMG_9654.jpeg",
@@ -2466,7 +2466,7 @@ async function showLeaderboard(refresh=false){
  <p>W ${p.wins} / L ${p.losses}</p>
  <p>WIN RATE ${rate}%</p>
  <p>FATES ${p.fate_count}</p>
- <small>ACTIVE LOADOUT</small>
+ <p>ACTIVE FLEETS ${p.dossier?.activeFleets??"—"} · PLANETS ${p.dossier?.planets?.length??"—"}</p><small>ACTIVE LOADOUT</small>
  ${(p.loadout||[]).map(f=>`
  <div>${esc(f.name)}${f.level}
  — ${esc(f.role)}</div>
@@ -2478,18 +2478,18 @@ async function showLeaderboard(refresh=false){
  if(refresh)$("modal").scrollTop=scroll;
  }finally{worldRankRefreshing=false;}
 }
-setInterval(()=>{if(document.getElementById("worldRankLive")&&$("overlay").classList.contains("open"))showLeaderboard(true).catch(console.warn);},5000);
+
 
 let homeRankCache=null,homeRankLoading=false,homeRankFetched=0;
 function paintHomeRankings(){const el=document.getElementById("homeRankRows");if(!el)return;const html=homeRankCache===null?'<p>Loading world rankings…</p>':homeRankCache.length?homeRankCache.map((p,i)=>`<button class="full" style="display:flex;align-items:center;gap:10px;text-align:left" onclick="packPlayer('${p.id}')"><strong style="min-width:28px;color:${i===0?'#e5c56b':'#b8bac4'}">#${i+1}</strong>${window.packRankingAvatar(p)}<span style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block">${esc(rank(p.elo))} · LV ${p.id===window.packCloudOwner?.()?S.level:p.level}</small></span><strong>${fmt(p.elo)} ELO</strong></button>`).join(""):'<p>No ranked players yet.</p>';if(el.innerHTML!==html)el.innerHTML=html;}
-async function refreshHomeRankings(){if(page!=="home"||homeRankLoading||Date.now()-homeRankFetched<5000)return;homeRankLoading=true;homeRankFetched=Date.now();try{const {data,error}=await db.from("pack_profiles").select("id,username,elo,level,dossier,loadout").order("elo",{ascending:false}).order("id",{ascending:true}).limit(5);if(error)throw error;homeRankCache=data||[];paintHomeRankings();}catch(e){const el=document.getElementById("homeRankRows");if(el&&homeRankCache===null)el.textContent="Rankings unavailable · retrying automatically";}finally{homeRankLoading=false;}}
+async function refreshHomeRankings(){if(page!=="home"||homeRankLoading||Date.now()-homeRankFetched<30000)return;homeRankLoading=true;homeRankFetched=Date.now();try{const {data,error}=await db.from("pack_profiles").select("id,username,elo,level,dossier,loadout").order("elo",{ascending:false}).order("id",{ascending:true}).limit(5);if(error)throw error;homeRankCache=data||[];paintHomeRankings();}catch(e){const el=document.getElementById("homeRankRows");if(el&&homeRankCache===null)el.textContent="Rankings unavailable · retrying automatically";}finally{homeRankLoading=false;}}
 function addRankings(){
  const root=document.getElementById("app");
  if(!root||!["network","home"].includes(page)||document.getElementById("worldRankButton"))return;
  const btn=document.createElement("button");btn.id="worldRankButton";btn.className="full";btn.textContent=page==="home"?"VIEW ALL WORLD RANKINGS":"WORLD RANKINGS";btn.onclick=async()=>{await syncRank();await showLeaderboard();};
  if(page==="home"){const panel=document.createElement("div");panel.className="panel";panel.innerHTML='<h3>WORLD RANKINGS · TOP 5</h3><div id="homeRankRows"></div>';panel.append(btn);root.prepend(panel);paintHomeRankings();refreshHomeRankings();}else root.prepend(btn);
 }
-setInterval(refreshHomeRankings,5000);
+
 
 new MutationObserver(addRankings).observe(
  document.getElementById("app"),
@@ -2497,7 +2497,8 @@ new MutationObserver(addRankings).observe(
 );
 
 window.packSyncRank=syncRank;
-setInterval(syncRank,5000);
+let rankCycleBusy=false;async function rankCycle(){if(rankCycleBusy||document.hidden)return;rankCycleBusy=true;try{await syncRank();homeRankFetched=0;await refreshHomeRankings();if(document.getElementById("worldRankLive")&&$("overlay").classList.contains("open"))await showLeaderboard(true);}finally{rankCycleBusy=false;}}setInterval(()=>rankCycle().catch(console.warn),30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)rankCycle().catch(console.warn);});window.addEventListener("online",()=>rankCycle().catch(console.warn));
+
 db.auth.onAuthStateChange(()=>{
  setTimeout(syncRank,500);
 });
