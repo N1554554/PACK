@@ -2015,7 +2015,7 @@ setInterval(()=>{
  income();header();save();
 },1000);
 
-render();
+document.addEventListener("DOMContentLoaded",()=>{try{render();}catch(e){console.error("PACK initial render",e);}}, {once:true});
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -2186,7 +2186,7 @@ network=function(){
 if(page==='network')render();
 window.packRetryCloud=()=>bootCloud().catch(e=>{cloudLabel('CLOUD LOAD FAILED · TAP TO RETRY');console.warn(e);});
  document.addEventListener('click',e=>{if(e.target.id==='packCloudStatus'&&!cloudReady&&!cloudTask)window.packRetryCloud();});
- window.packRetryCloud();
+ document.addEventListener("DOMContentLoaded",()=>window.packRetryCloud(),{once:true});
 })();
 </script>
 
