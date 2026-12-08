@@ -2043,7 +2043,9 @@ save=function(){
  if(cloudOwner&&cloudReady){keepStrongest("PACK_BEST_"+cloudOwner,S);keepStrongest("PACK_SAVE_"+cloudOwner,S);}
  else if(!cloudReady&&!legacyOwner){keepStrongest("PACK_STANDALONE_1",S);legacy=S;}
 };
+let packSaveBlockedUntil=0;
 async function cloudFlush(force=false){
+ if(Date.now()<packSaveBlockedUntil)return false;
  if(!cloudReady||!cloudOwner)return false;
  if(cloudWrite){const ok=await cloudWrite;if(!force)return ok;if(cloudWrite)return false;}
  repairNebulousLevels(S);enforceMoneyCap();const owner=cloudOwner,snapshot=JSON.stringify(S);
@@ -2054,7 +2056,7 @@ async function cloudFlush(force=false){
  if(error)throw error;
  if(cloudOwner===owner){keepStrongest("PACK_BEST_"+owner,incoming);cloudLast=snapshot;cloudLabel("CLOUD SAVED");}
  return true;
- }catch(e){cloudLabel("CLOUD SAVE FAILED · RETRYING");console.warn(e);return false;}})();
+ }catch(e){packSaveBlockedUntil=Date.now()+(e.code==="23514"?600000:120000);cloudLabel("CLOUD SAVE FAILED · LOCAL PROGRESS RETAINED");console.warn(e);return false;}})();
  cloudWrite=task;try{return await task;}finally{if(cloudWrite===task)cloudWrite=null;}
 }
 async function cloudLoad(user,profile,prefetched=null){
@@ -2407,9 +2409,9 @@ const db=window.packDB;
 let syncing=false;
 
 let rankPending=false;
-let lastRankAttempt=0,lastRankPayload="";
+let lastRankAttempt=0,lastRankPayload="",rankBlockedUntil=0;
 async function syncRank(){
- if(!window.packCloudReady?.()||Date.now()-lastRankAttempt<30000)return;
+ if(!window.packCloudReady?.()||Date.now()<rankBlockedUntil||Date.now()-lastRankAttempt<30000)return;
  if(syncing){rankPending=true;return;}
  syncing=true;lastRankAttempt=Date.now();
  try{
@@ -2436,7 +2438,7 @@ async function syncRank(){
  if(S.level!==level)rankPending=true;
  if(homeRankCache){const own=homeRankCache.find(p=>p.id===user.id);if(own){own.level=level;own.elo=S.elo;own.dossier=window.packDossier();own.loadout=window.packLiveLoadout();}paintHomeRankings();}
  }catch(e){
- console.warn("PACK sync:",e.message);
+ rankBlockedUntil=Date.now()+(e.code==="23514"?600000:120000);rankPending=false;console.warn("PACK sync:",e.message);
  }finally{
  syncing=false;
  if(rankPending){rankPending=false;setTimeout(syncRank,30000);}
