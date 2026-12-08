@@ -2023,6 +2023,8 @@ const localRead=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 const localPut=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const validSave=v=>v&&["fates","items","runes","team","plots"].every(k=>Array.isArray(v[k]));
 let legacy=localRead("PACK_STANDALONE_1"), legacyOwner=localRead("PACK_SAVE_OWNER");
+const compareProgress=(a,b)=>(Number(a?.level)||1)-(Number(b?.level)||1)||(Number(a?.xp)||0)-(Number(b?.xp)||0);
+function keepStrongest(key,state){const old=localRead(key);if(!validSave(old)||compareProgress(state,old)>=0)localPut(key,state);}
 function cloudLabel(t){cloudStatus=t;const e=document.getElementById("packCloudStatus");if(e)e.textContent=t;}
 const oldHeader=header;
 header=function(){oldHeader();$("account").insertAdjacentHTML("beforeend",'<small id="packCloudStatus">'+esc(cloudStatus)+'</small>');};
@@ -2031,19 +2033,19 @@ save=function(){
  syncNebulousTheme();
  repairNebulousLevels(S);
  enforceMoneyCap();
- if(cloudOwner&&cloudReady)localPut("PACK_SAVE_"+cloudOwner,S);
- else if(!cloudReady&&!legacyOwner){localPut("PACK_STANDALONE_1",S);legacy=S;}
+ if(cloudOwner&&cloudReady){keepStrongest("PACK_BEST_"+cloudOwner,S);keepStrongest("PACK_SAVE_"+cloudOwner,S);}
+ else if(!cloudReady&&!legacyOwner){keepStrongest("PACK_STANDALONE_1",S);legacy=S;}
 };
 async function cloudFlush(force=false){
  if(!cloudReady||!cloudOwner)return false;
- if(cloudWrite){await cloudWrite;if(!force)return true;}
+ if(cloudWrite){const ok=await cloudWrite;if(!force)return ok;if(cloudWrite)return false;}
  repairNebulousLevels(S);enforceMoneyCap();const owner=cloudOwner,snapshot=JSON.stringify(S);
- if(snapshot===cloudLast)return true;
+ if(snapshot===cloudLast){cloudLabel("CLOUD SAVED");return true;}
  cloudLabel("CLOUD SAVING…");
  const task=(async()=>{try{
- const {data:remote,error:readError}=await db.from("pack_saves").select("state").eq("id",owner).maybeSingle();if(readError)throw readError;const incoming=JSON.parse(snapshot);if(validSave(remote?.state)&&((remote.state.level||1)>(incoming.level||1)||((remote.state.level||1)===(incoming.level||1)&&(remote.state.xp||0)>(incoming.xp||0)))){if(cloudOwner===owner){localPut("PACK_RECOVERY_"+owner,incoming);cloudLabel("NEWER CLOUD PROGRESS · RELOAD TO SYNC");}return false;}const {error}=await db.from("pack_saves").upsert({id:owner,state:incoming,updated_at:new Date().toISOString()});
+ const {data:remote,error:readError}=await db.from("pack_saves").select("state").eq("id",owner).maybeSingle();if(readError)throw readError;const incoming=JSON.parse(snapshot);if(validSave(remote?.state)&&((remote.state.level||1)>(incoming.level||1)||((remote.state.level||1)===(incoming.level||1)&&(remote.state.xp||0)>(incoming.xp||0)))){if(cloudOwner===owner){keepStrongest("PACK_RECOVERY_"+owner,incoming);keepStrongest("PACK_BEST_"+owner,remote.state);cloudLabel("HIGHER CLOUD SAVE PROTECTED · RELOAD TO SYNC");}return false;}const {error}=await db.from("pack_saves").upsert({id:owner,state:incoming,updated_at:new Date().toISOString()});
  if(error)throw error;
- if(cloudOwner===owner){cloudLast=snapshot;cloudLabel("CLOUD SAVED");}
+ if(cloudOwner===owner){keepStrongest("PACK_BEST_"+owner,incoming);cloudLast=snapshot;cloudLabel("CLOUD SAVED");}
  return true;
  }catch(e){cloudLabel("CLOUD SAVE FAILED · RETRYING");console.warn(e);return false;}})();
  cloudWrite=task;try{return await task;}finally{if(cloudWrite===task)cloudWrite=null;}
@@ -2058,11 +2060,11 @@ async function cloudLoad(user,profile){
  if(error)throw error;
  const backup=localRead("PACK_SAVE_"+user.id);
  const guest=!legacyOwner?localRead("PACK_STANDALONE_1"):null;
- const candidates=[data?.state,backup,guest].filter(validSave);
+ const candidates=[data?.state,backup,localRead("PACK_BEST_"+user.id),localRead("PACK_RECOVERY_"+user.id),localRead("PACK_GUEST_RECOVERY_"+user.id),guest].filter(validSave);
  candidates.sort((a,b)=>(Number(b.level)||1)-(Number(a.level)||1)||(Number(b.xp)||0)-(Number(a.xp)||0));
  let next=candidates[0]||fresh();
  if(validSave(guest)&&next!==guest&&Number(guest.level)>1)localPut("PACK_GUEST_RECOVERY_"+user.id,guest);
- next={...next,level:Math.max(Number(next.level)||1,Number(profile.level)||1),fateArchiveSeen:Object.assign({},...candidates.map(v=>v.fateArchiveSeen||{}))};
+ next={...next,level:Math.max(Number(next.level)||1,Number(profile.level)||1)};
  const originalCloudSnapshot=data?.state?JSON.stringify(data.state):"";
  S=migrateRarities(next);S.name=profile.username;
  for(const t of ["fates","items","runes"])for(const f of S[t])uid=Math.max(uid,f.uid);
@@ -2076,7 +2078,7 @@ async function cloudLoad(user,profile){
 window.packCloudReady=()=>cloudReady;
 window.packCloudOwner=()=>cloudOwner;
 setInterval(()=>{cloudFlush();},3000);
-document.addEventListener("visibilitychange",()=>{if(document.hidden){save();cloudFlush(true);}});
+document.addEventListener("visibilitychange",()=>{save();cloudFlush(true);if(!document.hidden)window.packSyncRank?.();});window.addEventListener("pagehide",()=>{save();cloudFlush(true);});window.addEventListener("online",()=>{save();cloudFlush(true);window.packSyncRank?.();});
 async function bootCloud(){
  if(!db)return;
  const {data}=await db.auth.getSession();
