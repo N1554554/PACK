@@ -629,7 +629,7 @@ function header(){
  <small>${fmt(S.xp)}/${fmt(xpNeed())} XP</small></div>
  <div class="bar"><i style="width:${S.xp/xpNeed()*100}%"></i></div>`;
 }
-function pageUnlocked(p){return S.level>=({home:1,merchant:4,explore:7,network:8,carrier:20,charter:1000,planets:1000,fleet:1000}[p]||1);}
+function pageUnlocked(p){return S.level>=({home:1,merchant:4,explore:7,network:1,carrier:20,charter:1000,planets:1000,fleet:1000}[p]||1);}
 function gearUnlocked(t){return S.level>=(t==="items"?10:t==="runes"?16:t==="consumables"?7:1);}
 function go(p){if(!pageUnlocked(p))return toast("Feature not yet unlocked");if(S.pirateDebt)return pirateWheel();
  if(autoMode)stopAuto();
