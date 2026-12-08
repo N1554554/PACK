@@ -1330,6 +1330,8 @@ function stats(f,enemy=false,raw=false){
  Object.keys(s).forEach(k=>s[k]=Math.round(s[k]));
  return s;
 }
+function animationSpeed(){return Math.min(32,Math.max(1,speed));}
+function battleHitMultiplier(){return Math.max(1,speed/32);}
 function speedControl(){return `<div class="row"><input aria-label="Battle speed" type="number" min="1" max="${S.level}" step="1" value="${Math.min(speed,S.level)}" onchange="setBattleSpeed(this)" style="width:85px"><button onclick="speed=S.level;document.querySelectorAll('.battle-speed input').forEach(e=>e.value=speed)">MAX ×${S.level}</button></div>`;}
 function setBattleSpeed(e){speed=Math.max(1,Math.min(S.level,Math.floor(Number(e.value)||1)));e.value=speed;}
 function battlePage(){
@@ -1343,7 +1345,7 @@ function battlePage(){
  <button class="full" onclick="rankedBattle()">FIND MATCH</button>${autoControl("ranked")}</div>
  <div class="panel"><h3>BATTLE SPEED</h3>
  <div class="battle-speed">${speedControl()}</div>
- <small>Maximum speed equals your account level. No speed cap.</small></div>
+ <small>Animation speed caps at ×32. Higher multipliers combine hits for both teams.</small></div>
  ${[["NEBULOUS RANKS",r=>r[0].startsWith("Nebulous "),"Raw card power · no combat potion or building buffs"],["GALACTIC RANKS",r=>r[0].startsWith("Galactic "),"Mega Fates · socketed gear · carrier and merchant bonuses"],["STANDARD RANKS",r=>!r[0].startsWith("Galactic ")&&!r[0].startsWith("Nebulous "),"Standard competitive progression"]].map(([title,filter,desc])=>`<div class="panel"><h3>${title}</h3><p>${desc}</p>${RANKS.filter(filter).slice().reverse().map(r=>`<div class="row" style="align-items:center;gap:8px;${S.placements>=5&&rank(S.elo)===r[0]?"border:1px solid #bda3ed;padding:8px;border-radius:6px":""}">${rankEmblem(r[1])}<span style="flex:1">${esc(r[0])}</span><strong>${fmt(r[1])} ELO</strong></div>`).join("")}</div>`).join("")}`;
 }
 function enemyTeam(level,tier,count=3,creature=false){
@@ -1404,8 +1406,8 @@ function updateFighter(f){
  $(f.key+"text").textContent=combatFmt(f.hp)+"/"+combatFmt(f.max)+(f.lives?" · "+(f.lives+1)+" LIVES":"");
  e.classList.toggle("dead",f.hp<=0);
 }
-async function battleTravel(f,target,heal=false){if(speed>8||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const a=$(f.key),b=$(target.key);if(!a||!b||!a.animate)return;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),dx=y.left+y.width/2-x.left-x.width/2,dy=y.top+y.height/2-x.top-x.height/2,d=Math.max(65,340/speed);a.style.zIndex="20";if(speed<=4)sound(heal?"healCast":"dash");const anim=a.animate([{transform:"translate(0,0) scale(1)"},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.52},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.65},{transform:"translate(0,0) scale(1)"}],{duration:d,easing:"ease-in-out"});await wait(d*.52);anim.finished.catch(()=>{}).then(()=>{a.style.zIndex="";});}
-function effect(f,amount,heal=false){const e=$(f.key);if(!e)return;const face=e.querySelector(".battle-card-face");if(face?.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)face.animate([{filter:"brightness(1)"},{filter:"brightness(1.9)",offset:.25},{filter:"brightness(1)"}],{duration:220,easing:"ease-out"});}
+async function battleTravel(f,target,heal=false){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const a=$(f.key),b=$(target.key);if(!a||!b||!a.animate)return;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),dx=y.left+y.width/2-x.left-x.width/2,dy=y.top+y.height/2-x.top-x.height/2,d=Math.max(48,340/animationSpeed());a.style.zIndex="20";if(speed<=4)sound(heal?"healCast":"dash");const anim=a.animate([{transform:"translate(0,0) scale(1)"},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.52},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.65},{transform:"translate(0,0) scale(1)"}],{duration:d,easing:"ease-in-out"});await wait(d*.52);anim.finished.catch(()=>{}).then(()=>{a.style.zIndex="";});}
+function effect(f,amount,heal=false){const e=$(f.key);if(!e)return;const face=e.querySelector(".battle-card-face");if(face?.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)face.animate([{filter:"brightness(1)"},{filter:"brightness(1.9)",offset:.25},{filter:"brightness(1)"}],{duration:Math.max(48,220/animationSpeed()),easing:"ease-out"});}
 function alive(a){return a.filter(f=>f.hp>0)}
 async function startBattle(mode,enemies,meta={}){
  if(busy)return;
@@ -1432,18 +1434,18 @@ async function startBattle(mode,enemies,meta={}){
    if(!alive(other).length)break;
    if(f.role===2&&round%2===0&&(!meta.nebulous||round<=80)){
     const target=alive(own).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
-    const n=Math.max(0,Math.min(target.max*(f.id>=28?1.5:1)-target.hp,f.heal));
+    const n=Math.max(0,Math.min(target.max*(f.id>=28?1.5:1)-target.hp,f.heal*battleHitMultiplier()));
     await battleTravel(f,target,true);target.hp+=n;updateFighter(target);effect(target,n,true);sound("heal");
    }else{
     const pool=alive(other).filter(x=>x.id<65||f.id>=28);if(!pool.length)continue;const target=pool.find(x=>x.role===1)||pick(pool);
-    let n=nebulaHit(f,target,round,!!meta.nebulous);const guard=pool.find(x=>x!==target&&x.id>=28&&x.role===1&&(x.id<65||f.id>=28));if(guard){const share=Math.floor(n*.25);guard.hp=Math.max(0,guard.hp-share);n-=share;updateFighter(guard);effect(guard,share);if(speed<=8)sound("guard");}
+    let n=Math.min(1e300,Math.floor(nebulaHit(f,target,round,!!meta.nebulous)*battleHitMultiplier()));const guard=pool.find(x=>x!==target&&x.id>=28&&x.role===1&&(x.id<65||f.id>=28));if(guard){const share=Math.floor(n*.25);guard.hp=Math.max(0,guard.hp-share);n-=share;updateFighter(guard);effect(guard,share);if(speed<=8)sound("guard");}
     await battleTravel(f,target);target.hp=Math.max(0,target.hp-n);
     updateFighter(target);effect(target,n);
     
     if(speed<=8)sound(target.hp<=0?"death":f.mega?"megaHit":f.role===3?"beast":f.role===1?"guard":"hit");
-    $("combatLog").textContent=`ROUND ${round} · ${FATES[f.id][0]} dealt ${n} damage\n`+$("combatLog").textContent.slice(0,500);
+    $("combatLog").textContent=`ROUND ${round} · ${FATES[f.id][0]} dealt ${combatFmt(n)} damage${speed>32?" · ×"+Number(battleHitMultiplier().toFixed(2))+" hits":""}\n`+$("combatLog").textContent.slice(0,500);
    }
-   if(speed<=32)await wait(350/speed);else if((round*6+[...A,...B].indexOf(f))%Math.max(1,Math.floor(speed/32))===0)await wait(10);
+   await wait(Math.max(24,350/animationSpeed()));
   }
  }
  const ratio=a=>a.reduce((n,f)=>n+f.hp,0)/a.reduce((n,f)=>n+f.max,0);
