@@ -495,25 +495,32 @@ function sound(type="click"){
   audio=audio||new(window.AudioContext||window.webkitAudioContext)();
   if(audio.state==="suspended")audio.resume();
   const notes={
-   dash:[180,360,240],healCast:[523,784,1047],click:[220],open:[130,260,520],
+   dash:[180,360,240],healCast:[523,784,1047],click:[220],menuTap:[620,310],open:[130,260,520],
    hit:[160,85,45],guard:[90,180,70],beast:[65,45,30],megaHit:[220,110,55,28],death:[180,90,40],heal:[440,660,880],win:[523,659,784,1047,1319],
    lose:[196,147,98,55],upgrade:[330,440,660],
    darkPackDing:[1046.5,1568,2093],voidDiscovery:[55,82,110,165,220,330,440,660,880],rare:[440,550,660,880]
   }[type]||[220];
   notes.forEach((hz,i)=>{
    const o=audio.createOscillator(),g=audio.createGain();
-   const t=audio.currentTime+i*(type==="darkPackDing"?.045:.075);
+   const t=audio.currentTime+i*(type==="menuTap"?.025:type==="darkPackDing"?.045:.075);
    o.type=["hit","guard","beast","megaHit","death"].includes(type)?"triangle":"sine";
    o.frequency.setValueAtTime(hz,t);
    g.gain.setValueAtTime(.0001,t);
-   g.gain.exponentialRampToValueAtTime(.055,t+.01);
-   g.gain.exponentialRampToValueAtTime(.0001,t+(type==="darkPackDing"?.42:.15));
+   g.gain.exponentialRampToValueAtTime(type==="menuTap"?.025:.055,t+.01);
+   g.gain.exponentialRampToValueAtTime(.0001,t+(type==="menuTap"?.055:type==="darkPackDing"?.42:.15));
    o.connect(g);g.connect(audio.destination);
-   o.start(t);o.stop(t+(type==="darkPackDing"?.43:.16));
+   o.start(t);o.stop(t+(type==="menuTap"?.065:type==="darkPackDing"?.43:.16));
   });
  }catch(e){}
 }
 
+// One delegated menu sound listener, including dynamically rendered buttons.
+document.addEventListener("click",function(e){
+ const b=e.target.closest?.("button,[role='button'],[data-action]");
+ if(!b||b.disabled||b.getAttribute("aria-disabled")==="true"||!S.sound)return;
+ if(!b.closest("#app,#modal,#overlay,#mobileNav,nav"))return;
+ sound("menuTap");
+},true);
 function toast(text){
  $("toast").textContent=text;
  $("toast").style.display="block";
