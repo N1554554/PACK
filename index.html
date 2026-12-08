@@ -656,7 +656,7 @@ function render(){if(page!=="merchant"){document.getElementById("merchantBackdro
  home:home,packs:packs,collection:collection,battle:battlePage,
  carrier:carrier,explore:explore,merchant:merchant,network:network,charter:charter,planets:planetaryChart,fleet:fleetManagement
  }[page]||home)();
- if(page==="home")$("app").insertAdjacentHTML("beforeend",packBackgroundMenu());
+ if(page==="home")$("app").insertAdjacentHTML("beforeend",packBackgroundMenu()+accountRoadmap());
  if(["charter","carrier","explore","planets","fleet"].includes(page))$("app").insertAdjacentHTML("afterbegin",charterNavigation());
  save();
 }
@@ -745,6 +745,7 @@ function favorite(type,id){
 }
 function queueGems(n){S.pendingGems=(S.pendingGems||0)+n;}
 function claimGems(){if(busy||page!=="home")return;const n=S.pendingGems||0;if(!n)return;S.pendingGems=0;S.gems+=n;save();sound("win");render();toast("Claimed "+fmt(n)+" Gems");}
+function accountRoadmap(){const rows=[[1,"Network · register, sign in and cloud saves"],...UNLOCKS,[1000,"Charter packs, Galaxy Kaiju command and Eternal merchant stock"],[3000,"Vestiges"],[3500,"Fate Archive and Archive Monarch reward"]].sort((a,b)=>a[0]-b[0]);const row=(n,v)=>stat(n,v);return '<section id="accountRoadmap" class="panel"><h2>ACCOUNT ROADMAP</h2><p>All account milestones · Level '+fmt(S.level)+'</p><h3>LEVEL UNLOCKS</h3>'+rows.map(([l,n])=>row("LV "+l+" · "+n,S.level>=l?"✓ UNLOCKED":"⌑ LOCKED")).join("")+'<h3>PROGRESSION UNLOCKS</h3>'+row("Battle speed","×"+Math.min(32,S.level)+" / ×32")+row("Equipment and rune pack requirement · 5 item upgrades",Math.min(5,S.itemUpgrades||0)+"/5")+row("Creature drops · 10 expeditions",Math.min(10,S.explored||0)+"/10")+["main",...Object.keys(DARK_BRANCHES)].flatMap(k=>[1,2,3].map(t=>row((k==="main"?"Dark Galaxy":"Dark "+DARK_BRANCHES[k])+" "+["","I","II","III"][t]+" · "+(t===3?"campaign completion":t===1&&k==="main"?"Stage II and branch galaxies":"next stage"),Math.min(500,campaignWins(k,t))+"/500"))).join("")+row("Archive Monarch · complete Fate Archive",S.archiveMonarchAwarded?"✓ UNLOCKED":"⌑ LOCKED")+'<h3>COLLECTION UNLOCKS</h3>'+PACK_THEMES.filter(([k])=>k!=="original").map(([k,n])=>row(n+" · "+({blue:"First Dark Fate",stars:"First Black Void Fate",green:"First Nebulous Fate",pink:"First Outlaw"}[k]),S.backgroundUnlocks?.[k]?"✓ UNLOCKED":"⌑ LOCKED")).join("")+'</section>';}
 function home(){
  $("app").innerHTML=`
  ${updatePanel()}<div class="panel center"><h3>GEM REWARDS</h3><h2>✦ ${fmt(S.pendingGems||0)}</h2><p>Unclaimed gems · saved until collected</p><button class="full" ${S.pendingGems?"":"disabled"} onclick="claimGems()">CLAIM GEMS</button></div><div class="panel center"><small>INTERSTELLAR COMMAND</small>
@@ -754,8 +755,6 @@ function home(){
  <button class="full" onclick="go('battle')">ENTER BATTLE</button></div>
  ${S.level>=5?`<button id="orbitFloat" aria-label="Open reward wheel" onclick="dailyWheel()" style="position:fixed;left:max(8px,env(safe-area-inset-left));bottom:calc(100px + env(safe-area-inset-bottom));z-index:30;width:58px;height:58px;border-radius:50%;padding:3px;background:#15131d;border:2px solid #b6a5df;box-shadow:0 0 14px #7962a988;display:grid;place-content:center"><span style="font-size:24px">◉</span><small style="font-size:9px">ORBIT</small></button>`:""}
  ${teamPanel()}
- <div class="panel"><h3>ACCOUNT ROADMAP</h3>
- ${UNLOCKS.map(u=>stat("LV "+u[0]+" · "+u[1],S.level>=u[0]?"✓":"⌑")).join("")}${stat("Battle speed","×"+Math.min(32,S.level)+" / ×32")}${stat("Equipment packs · 5 item upgrades",Math.min(5,S.itemUpgrades||0)+"/5")}${stat("Creature drops · 10 expeditions",Math.min(10,S.explored||0)+"/10")}${stat("Dark Galaxy II, Aether, Jungle, Water · 500 Dark I wins",Math.min(500,S.darkWins||0)+"/500")}${Object.keys(DARK_BRANCHES).map(k=>stat("Dark "+DARK_BRANCHES[k]+" II · 500 wins",Math.min(500,branchWins(k,1))+"/500")).join("")}${stat("Nebulous theme · acquire Nebulous Fate",S.fates.some(f=>(f.id>=65&&f.id<89))?"✓":"⌑")}</div>
  <div class="panel"><h3>SETTINGS</h3>
  <input id="username" maxlength="24" value="${esc(S.name)}">
  <button class="full" onclick="rename()">SAVE USERNAME</button>
