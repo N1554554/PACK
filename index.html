@@ -733,7 +733,7 @@ function card(type,f,count=1,click=true){
  return `<div class="card charter-card fate-layout ${type==="fates"&&f.outlaw?"outlaw-pink pirate-fate-pulse":""} ${type==="fates"&&f.id>=117?"merchant-fate-card":type==="fates"&&f.id>=89||type!=="fates"&&f.black?"black-void-card":""} ${type==="fates"&&(f.leader||f.id===64)?"gold-leader":""} ${count>1?"stack":""} ${f.tier>=6?"ultra-card ultra-"+f.tier:""} ${f.mega?"mega-card":""} ${f.void&&!f.nebulous?"forgotten-white-energy":""} ${(f.nebulous||!f.void&&type==="fates"&&(f.id>=65&&f.id<89))?"nebula-menu-aura":!f.void&&(f.dark||type==="fates"&&f.id>=28&&f.id<65)?"dark-menu-aura":""} ${type==="items"?(f.nebulous?"nebulous-item-energy":!f.void&&f.dark?"dark-item-energy":""):""} ${(type==="fates"&&f.id>=28&&f.id<65&&!f.void||type==="items"&&f.dark&&!f.nebulous)?"dark-rarity-card":""}" data-art-key="${esc(type==="fates"?outlawArtKey(f):displayDefinition(type,f)[0])}" style="--rarity:${COLORS[f.tier]}"
  ${click?`onclick="inspect('${type}',${f.uid})"`:""}>
  ${(f.nebulous||!f.void&&(f.dark||type==="fates"&&f.id>=28))?``:""}
- ${type==="fates"&&(f.leader||f.id===64)?'<span class="leader-gold-star" aria-label="Leader">★</span>':""}${type==="fates"&&["VoRe","AsBl","StDe","SaOOb","IrGu","BlWa","DeAn","AbTi"].includes(outlawArtKey(f))?`<img class="replacement-fate-art" data-pack-art="1" src="${window.packArtURL(outlawArtKey(f))}" alt="${esc(d[1])}" style="width:100%;height:auto;aspect-ratio:2/3;object-fit:contain;display:block">`:type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
+ ${type==="fates"&&(f.leader||f.id===64)?'<span class="leader-gold-star" aria-label="Leader">★</span>':""}${type==="fates"&&["VoRe","AsBl","StDe","SaOOb","IrGu","BlWa","DeAn","AbTi"].includes(outlawArtKey(f))?`<img class="replacement-fate-art" data-pack-art="1" loading="lazy" decoding="async" src="${window.packArtURL(outlawArtKey(f))}" alt="${esc(d[1])}" style="width:100%;height:auto;aspect-ratio:2/3;object-fit:contain;display:block">`:type==="fates"&&f.id>=28?darkPortrait(f.id):portrait(role,type)}
  ${f.tier>=6?`<div class="ultra-sigil" aria-hidden="true">${["✧","∞","✦"][f.tier-6]||"✦"}</div>`:""}
  ${click?`<button class="heart ${f.fav?"on":""}" onclick="event.stopPropagation();favorite('${type}',${f.uid})">${f.fav?"♥":"♡"}</button>`:""}
  ${count>1?`<div class="count">×${count}</div>`:""}
@@ -2078,7 +2078,7 @@ async function cloudLoad(user,profile,prefetched=null){
  legacyOwner=user.id;localPut("PACK_SAVE_OWNER",user.id);
  cloudLast=originalCloudSnapshot;
  cloudReady=true;cloudLabel("CLOUD LOADED");header();
- setTimeout(()=>{if(cloudReady&&cloudOwner===user.id){save();void cloudFlush(true);}},500);
+ setTimeout(()=>{if(cloudReady&&cloudOwner===user.id){save();}},1500);
  })();
  cloudTask=task;try{await task;}catch(e){cloudLabel("CLOUD LOAD FAILED · OPEN NETWORK TO RETRY");throw e;}finally{if(cloudTask===task)cloudTask=null;}
 }
@@ -2407,7 +2407,7 @@ const db=window.packDB;
 let syncing=false;
 
 let rankPending=false;
-let lastRankAttempt=0;
+let lastRankAttempt=0,lastRankPayload="";
 async function syncRank(){
  if(!window.packCloudReady?.()||Date.now()-lastRankAttempt<30000)return;
  if(syncing){rankPending=true;return;}
@@ -2418,6 +2418,7 @@ async function syncRank(){
  if(!user||!window.packCloudReady?.()||window.packCloudOwner?.()!==user.id)return;
 
  rankedDailyDecay();
+ const rankPayload=JSON.stringify([S.level,S.elo,S.wins,S.losses,S.fates.length,window.packDossier(),window.packLiveLoadout()]);if(rankPayload===lastRankPayload)return;
  const {data:prior,error:priorError}=await db.from("pack_profiles").select("level").eq("id",user.id).single();if(priorError)throw priorError;const level=Math.max(1,S.level||1,prior?.level||1);
  const {data:updated,error}=await db.from("pack_profiles")
  .update({
@@ -2431,7 +2432,7 @@ async function syncRank(){
  }).eq("id",user.id).select("id,level");
 
  if(error)throw error;
- if(!updated?.length)throw Error("Profile update affected no rows");
+ if(!updated?.length)throw Error("Profile update affected no rows");lastRankPayload=rankPayload;
  if(S.level!==level)rankPending=true;
  if(homeRankCache){const own=homeRankCache.find(p=>p.id===user.id);if(own){own.level=level;own.elo=S.elo;own.dossier=window.packDossier();own.loadout=window.packLiveLoadout();}paintHomeRankings();}
  }catch(e){
