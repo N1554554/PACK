@@ -2027,10 +2027,12 @@ function cloudLabel(t){cloudStatus=t;const e=document.getElementById("packCloudS
 const oldHeader=header;
 header=function(){oldHeader();$("account").insertAdjacentHTML("beforeend",'<small id="packCloudStatus">'+esc(cloudStatus)+'</small>');};
 save=function(){
+ recordFateArchive();
+ syncNebulousTheme();
  repairNebulousLevels(S);
  enforceMoneyCap();
  if(cloudOwner&&cloudReady)localPut("PACK_SAVE_"+cloudOwner,S);
- else if(!cloudOwner&&!legacyOwner)localPut("PACK_STANDALONE_1",S);
+ else if(!cloudReady&&!legacyOwner){localPut("PACK_STANDALONE_1",S);legacy=S;}
 };
 async function cloudFlush(force=false){
  if(!cloudReady||!cloudOwner)return false;
@@ -2039,7 +2041,7 @@ async function cloudFlush(force=false){
  if(snapshot===cloudLast)return true;
  cloudLabel("CLOUD SAVING…");
  const task=(async()=>{try{
- const {error}=await db.from("pack_saves").upsert({id:owner,state:JSON.parse(snapshot),updated_at:new Date().toISOString()});
+ const {data:remote,error:readError}=await db.from("pack_saves").select("state").eq("id",owner).maybeSingle();if(readError)throw readError;const incoming=JSON.parse(snapshot);if(validSave(remote?.state)&&((remote.state.level||1)>(incoming.level||1)||((remote.state.level||1)===(incoming.level||1)&&(remote.state.xp||0)>(incoming.xp||0)))){if(cloudOwner===owner){localPut("PACK_RECOVERY_"+owner,incoming);cloudLabel("NEWER CLOUD PROGRESS · RELOAD TO SYNC");}return false;}const {error}=await db.from("pack_saves").upsert({id:owner,state:incoming,updated_at:new Date().toISOString()});
  if(error)throw error;
  if(cloudOwner===owner){cloudLast=snapshot;cloudLabel("CLOUD SAVED");}
  return true;
@@ -2055,10 +2057,12 @@ async function cloudLoad(user,profile){
  const {data,error}=await db.from("pack_saves").select("state").eq("id",user.id).maybeSingle();
  if(error)throw error;
  const backup=localRead("PACK_SAVE_"+user.id);
- let next=data?.state;
- if(!validSave(next)){
- next=validSave(backup)?backup:(!legacyOwner&&validSave(legacy)&&confirm("Import this browser's existing PACK progress into "+profile.username+"?"))?legacy:fresh();
- }
+ const guest=!legacyOwner?localRead("PACK_STANDALONE_1"):null;
+ const candidates=[data?.state,backup,guest].filter(validSave);
+ candidates.sort((a,b)=>(Number(b.level)||1)-(Number(a.level)||1)||(Number(b.xp)||0)-(Number(a.xp)||0));
+ let next=candidates[0]||fresh();
+ if(validSave(guest)&&next!==guest&&Number(guest.level)>1)localPut("PACK_GUEST_RECOVERY_"+user.id,guest);
+ next={...next,level:Math.max(Number(next.level)||1,Number(profile.level)||1),fateArchiveSeen:Object.assign({},...candidates.map(v=>v.fateArchiveSeen||{}))};
  const originalCloudSnapshot=data?.state?JSON.stringify(data.state):"";
  S=migrateRarities(next);S.name=profile.username;
  for(const t of ["fates","items","runes"])for(const f of S[t])uid=Math.max(uid,f.uid);
@@ -2071,7 +2075,7 @@ async function cloudLoad(user,profile){
 }
 window.packCloudReady=()=>cloudReady;
 window.packCloudOwner=()=>cloudOwner;
-setInterval(()=>{if(!busy)cloudFlush();},5000);
+setInterval(()=>{cloudFlush();},3000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();cloudFlush(true);}});
 async function bootCloud(){
  if(!db)return;
@@ -2154,7 +2158,7 @@ network=function(){
  root.onclick=e=>{const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;act(async()=>{
  const [cmd,x,y]=a.split(':');
  if(cmd==='register'||cmd==='login'){const credentials={email:$('onEmail').value.trim(),password:$('onPass').value};const r=await result(cmd==='register'?db.auth.signUp(credentials):db.auth.signInWithPassword(credentials));if(!r.session){status('Check your email to confirm your account, then sign in.');return}}
- else if(cmd==='profile')await result(db.from('pack_profiles').insert({id:user.id,username:$('onName').value.trim()}));
+ else if(cmd==='profile'){save();await result(db.from('pack_profiles').insert({id:user.id,username:$('onName').value.trim(),level:!legacyOwner?Math.max(1,S.level||1):1}));}
  else if(cmd==='logout'){if(busy)throw Error('Finish your current operation first');if(cloudReady&&!(await cloudFlush(true)))throw Error('Cloud save failed. Retry before signing out.');await result(db.auth.signOut());cloudReady=false;cloudOwner=null;cloudLast='';S=fresh();cloudLabel('LOCAL SAVE · SIGN IN TO SYNC');header();peer=null;view='friends'}
  else if(cmd==='view')view=x;
  else if(cmd==='peer')peer=x;
@@ -2396,7 +2400,7 @@ async function syncRank(){
  if(!user||!window.packCloudReady?.()||window.packCloudOwner?.()!==user.id)return;
 
  rankedDailyDecay();
- const level=Math.max(1,S.level||1);
+ const {data:prior,error:priorError}=await db.from("pack_profiles").select("level").eq("id",user.id).single();if(priorError)throw priorError;const level=Math.max(1,S.level||1,prior?.level||1);
  const {data:updated,error}=await db.from("pack_profiles")
  .update({
  level,
@@ -2468,14 +2472,14 @@ async function showLeaderboard(){
 
 let homeRankCache=null,homeRankLoading=false,homeRankFetched=0;
 function paintHomeRankings(){const el=document.getElementById("homeRankRows");if(!el)return;const html=homeRankCache===null?'<p>Loading world rankings…</p>':homeRankCache.length?homeRankCache.map((p,i)=>`<button class="full" style="display:flex;align-items:center;gap:10px;text-align:left" onclick="packPlayer('${p.id}')"><strong style="min-width:28px;color:${i===0?'#e5c56b':'#b8bac4'}">#${i+1}</strong>${window.packRankingAvatar(p)}<span style="flex:1;min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block">${esc(rank(p.elo))} · LV ${p.id===window.packCloudOwner?.()?S.level:p.level}</small></span><strong>${fmt(p.elo)} ELO</strong></button>`).join(""):'<p>No ranked players yet.</p>';if(el.innerHTML!==html)el.innerHTML=html;}
-async function refreshHomeRankings(){if(page!=="home"||homeRankLoading||Date.now()-homeRankFetched<15000)return;homeRankLoading=true;homeRankFetched=Date.now();try{const {data,error}=await db.from("pack_profiles").select("id,username,elo,level,dossier,loadout").order("elo",{ascending:false}).order("id",{ascending:true}).limit(5);if(error)throw error;homeRankCache=data||[];paintHomeRankings();}catch(e){const el=document.getElementById("homeRankRows");if(el&&homeRankCache===null)el.textContent="Rankings unavailable · retrying automatically";}finally{homeRankLoading=false;}}
+async function refreshHomeRankings(){if(page!=="home"||homeRankLoading||Date.now()-homeRankFetched<5000)return;homeRankLoading=true;homeRankFetched=Date.now();try{const {data,error}=await db.from("pack_profiles").select("id,username,elo,level,dossier,loadout").order("elo",{ascending:false}).order("id",{ascending:true}).limit(5);if(error)throw error;homeRankCache=data||[];paintHomeRankings();}catch(e){const el=document.getElementById("homeRankRows");if(el&&homeRankCache===null)el.textContent="Rankings unavailable · retrying automatically";}finally{homeRankLoading=false;}}
 function addRankings(){
  const root=document.getElementById("app");
  if(!root||!["network","home"].includes(page)||document.getElementById("worldRankButton"))return;
  const btn=document.createElement("button");btn.id="worldRankButton";btn.className="full";btn.textContent=page==="home"?"VIEW ALL WORLD RANKINGS":"WORLD RANKINGS";btn.onclick=async()=>{await syncRank();await showLeaderboard();};
  if(page==="home"){const panel=document.createElement("div");panel.className="panel";panel.innerHTML='<h3>WORLD RANKINGS · TOP 5</h3><div id="homeRankRows"></div>';panel.append(btn);root.prepend(panel);paintHomeRankings();refreshHomeRankings();}else root.prepend(btn);
 }
-setInterval(refreshHomeRankings,15000);
+setInterval(refreshHomeRankings,5000);
 
 new MutationObserver(addRankings).observe(
  document.getElementById("app"),
@@ -2483,7 +2487,7 @@ new MutationObserver(addRankings).observe(
 );
 
 window.packSyncRank=syncRank;
-setInterval(syncRank,15000);
+setInterval(syncRank,5000);
 db.auth.onAuthStateChange(()=>{
  setTimeout(syncRank,500);
 });
