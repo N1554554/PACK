@@ -2144,7 +2144,7 @@ save=function(){
  if(cloudOwner&&cloudReady){keepStrongest("PACK_BEST_"+cloudOwner,S);keepStrongest("PACK_SAVE_"+cloudOwner,S);}
  else if(!cloudReady&&!legacyOwner){keepStrongest("PACK_STANDALONE_1",S);legacy=S;}
 };
-let packSaveBlockedUntil=0;
+let packSaveBlockedUntil=0,cloudFailures=0;
 async function cloudFlush(force=false){
  if(Date.now()<packSaveBlockedUntil)return false;
  if(!cloudReady||!cloudOwner)return false;
@@ -2155,9 +2155,9 @@ async function cloudFlush(force=false){
  const task=(async()=>{try{
  const {data:remote,error:readError}=await db.from("pack_saves").select("level:state->>level,xp:state->>xp,updated_at").eq("id",owner).abortSignal(AbortSignal.timeout(20000)).maybeSingle();if(readError)throw readError;const incoming=JSON.parse(snapshot);if(remote&&((Number(remote.level)||1)>(incoming.level||1)||((Number(remote.level)||1)===(incoming.level||1)&&(Number(remote.xp)||0)>(incoming.xp||0)))){if(cloudOwner===owner){keepStrongest("PACK_RECOVERY_"+owner,incoming);cloudLabel("HIGHER CLOUD SAVE PROTECTED · RELOAD TO SYNC");}return false;}const payload={id:owner,state:incoming,updated_at:new Date().toISOString()};const request=remote?db.from("pack_saves").update(payload).eq("id",owner).eq("updated_at",remote.updated_at).select("id,updated_at"):db.from("pack_saves").insert(payload).select("id,updated_at");const {data:written,error}=await request.abortSignal(AbortSignal.timeout(60000));if(!error&&!written?.length)throw Error("Cloud changed during save; retry required");
  if(error)throw error;
- if(cloudOwner===owner){keepStrongest("PACK_BEST_"+owner,incoming);cloudLast=snapshot;if(written?.[0]?.updated_at)localPut("PACK_VERIFIED_STAMP_"+owner,written[0].updated_at);cloudLabel("CLOUD SAVED");}
+ if(cloudOwner===owner){keepStrongest("PACK_BEST_"+owner,incoming);cloudLast=snapshot;cloudFailures=0;packSaveBlockedUntil=0;if(written?.[0]?.updated_at)localPut("PACK_VERIFIED_STAMP_"+owner,written[0].updated_at);cloudLabel("CLOUD SAVED");}
  return true;
- }catch(e){packSaveBlockedUntil=Date.now()+(e.code==="23514"?600000:120000);cloudLabel("CLOUD SAVE FAILED · "+String(e.code||e.message||"CONNECTION").slice(0,80)+" · LOCAL PROGRESS RETAINED");console.warn(e);return false;}})();
+ }catch(e){cloudFailures++;packSaveBlockedUntil=Date.now()+(e.code==="23514"?600000:Math.min(60000,2000*Math.pow(2,Math.min(5,cloudFailures-1))));cloudLabel("CLOUD SAVE FAILED · "+String(e.code||e.message||"CONNECTION").slice(0,80)+" · LOCAL PROGRESS RETAINED");console.warn(e);return false;}})();
  cloudWrite=task;try{return await task;}finally{if(cloudWrite===task)cloudWrite=null;}
 }
 async function cloudLoad(user,profile,prefetched=null){
@@ -2188,18 +2188,18 @@ async function cloudLoad(user,profile,prefetched=null){
 window.packCloudReady=()=>cloudReady;
 window.packCheckoutSave=async()=>{if(!cloudReady)throw Error('Wait for your cloud save to load');save();if(!(await cloudFlush(true)))throw Error('Wait for your cloud save to finish, then retry checkout');};
 window.packCloudOwner=()=>cloudOwner;
-setInterval(()=>{if(!document.hidden&&!document.getElementById("packBoot"))cloudFlush();},90000);
-document.addEventListener("visibilitychange",()=>{if(document.hidden){save();cloudFlush(true);}});window.addEventListener("pagehide",()=>{save();cloudFlush(true);});window.addEventListener("online",()=>{save();cloudFlush(true);window.packSyncRank?.();});
+setInterval(()=>{if(!document.hidden&&!document.getElementById("packBoot")&&cloudReady&&!cloudWrite&&(cloudFailures||Date.now()-(window.packLastCloudAttempt||0)>=90000)){window.packLastCloudAttempt=Date.now();cloudFlush();}},5000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden){save();cloudFlush(true);}});window.addEventListener("pagehide",()=>{save();cloudFlush(true);});window.addEventListener("online",()=>{packSaveBlockedUntil=0;if(cloudReady){save();cloudFlush(true);window.packSyncRank?.();}else window.packRetryCloud?.();});
 function finishPackBoot(){window.packCloudBootFinished=true;}
 async function bootCloud(){
  if(!db)throw Error("Network library unavailable");
  cloudLabel("CHECKING ACCOUNT…");
- let timer;const {data,error:sessionError}=await Promise.race([db.auth.getSession(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Account connection timed out")),15000);})]).finally(()=>clearTimeout(timer));if(sessionError)throw sessionError;
+ let timer;const {data,error:sessionError}=await Promise.race([db.auth.getSession(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Account connection timed out")),30000);})]).finally(()=>clearTimeout(timer));if(sessionError)throw sessionError;
  const u=data.session?.user;
  if(!u){cloudLabel("LOCAL SAVE · SIGN IN TO SYNC");page="network";render();finishPackBoot();return;}
  if(cloudOwner===u.id&&cloudReady){page="home";render();finishPackBoot();return;}cloudOwner=u.id;cloudReady=false;
  cloudLabel("VERIFYING CLOUD SAVE…");
- const profileRequest=Promise.resolve(db.from("pack_profiles").select("id,username,level").eq("id",u.id).abortSignal(AbortSignal.timeout(12000)).maybeSingle());
+ const profileRequest=Promise.resolve(db.from("pack_profiles").select("id,username,level").eq("id",u.id).abortSignal(AbortSignal.timeout(30000)).maybeSingle());
  const cached=[localRead("PACK_SAVE_"+u.id),localRead("PACK_BEST_"+u.id),localRead("PACK_RECOVERY_"+u.id)].filter(validSave).sort((a,b)=>(Number(b.level)||1)-(Number(a.level)||1)||(Number(b.xp)||0)-(Number(a.xp)||0))[0];
  if(cached){const status=document.getElementById("packBootStatus");if(status){let preview=document.getElementById("packBootAccount");if(!preview){preview=document.createElement("div");preview.id="packBootAccount";preview.style.cssText="margin:16px 0;font-size:15px;letter-spacing:1px;color:#ddd;white-space:pre-line";status.before(preview);}preview.textContent=String(cached.name||"COMMANDER")+" · LV "+(Number(cached.level)||1)+"\nLast saved account";}}
 if(cached){
@@ -2207,10 +2207,10 @@ if(cached){
  S=migrateRarities(cached);for(const t of ["fates","items","runes"])for(const f of S[t])uid=Math.max(uid,f.uid);
  page="home";window.packCachedPreview=true;render();
  const root=document.getElementById("app"),nav=document.getElementById("nav");if(root)root.inert=true;if(nav)nav.inert=true;
- const note=document.createElement("div");note.id="packSyncNotice";note.className="notice";note.textContent="CONNECTING TO CLOUD · ACCOUNT PREVIEW";root?.before(note);
+ document.getElementById("packSyncNotice")?.remove();const note=document.createElement("div");note.id="packSyncNotice";note.className="notice";note.textContent="CONNECTING TO CLOUD · ACCOUNT PREVIEW";root?.before(note);
  finishPackBoot();
  }
- const saveRequest=Promise.resolve(db.from("pack_saves").select(cached?"level:state->>level,xp:state->>xp,updated_at":"state,updated_at").eq("id",u.id).abortSignal(AbortSignal.timeout(cached?12000:60000)).maybeSingle());const [profileResult,initialSave]=await Promise.all([profileRequest,saveRequest]);const {data:p,error}=profileResult;let saveResult=initialSave;if(cached&&!error&&!initialSave.error&&p){const stamp=localRead("PACK_VERIFIED_STAMP_"+u.id);const remote=initialSave.data;if(remote&&stamp===remote.updated_at&&compareProgress(cached,{level:Number(remote.level),xp:Number(remote.xp)})>=0){saveResult={data:{state:cached,updated_at:remote.updated_at},error:null};}else{cloudLabel("DOWNLOADING ACCOUNT…");saveResult=await db.from("pack_saves").select("state,updated_at").eq("id",u.id).abortSignal(AbortSignal.timeout(60000)).maybeSingle();}}
+ const saveRequest=Promise.resolve(db.from("pack_saves").select(cached?"level:state->>level,xp:state->>xp,updated_at":"state,updated_at").eq("id",u.id).abortSignal(AbortSignal.timeout(cached?30000:90000)).maybeSingle());const [profileResult,initialSave]=await Promise.all([profileRequest,saveRequest]);const {data:p,error}=profileResult;let saveResult=initialSave;if(cached&&!error&&!initialSave.error&&p){const stamp=localRead("PACK_VERIFIED_STAMP_"+u.id);const remote=initialSave.data;if(remote&&stamp===remote.updated_at&&compareProgress(cached,{level:Number(remote.level),xp:Number(remote.xp)})===0){saveResult={data:{state:cached,updated_at:remote.updated_at},error:null};}else{cloudLabel("DOWNLOADING ACCOUNT…");saveResult=await db.from("pack_saves").select("state,updated_at").eq("id",u.id).abortSignal(AbortSignal.timeout(60000)).maybeSingle();}}
  if(error)throw Error("Profile: "+error.message);
  if(saveResult.error)throw Error("Save: "+saveResult.error.message);
  if(p){await cloudLoad(u,p,saveResult);window.packCachedPreview=false;document.getElementById("packSyncNotice")?.remove();document.getElementById("app").inert=false;document.getElementById("nav").inert=false;if(saveResult.data?.updated_at)localPut("PACK_VERIFIED_STAMP_"+u.id,saveResult.data.updated_at);page="home";render();window.scrollTo(0,0);}
@@ -2303,7 +2303,7 @@ network=function(){
  act(draw);
 };
 if(page==='network')render();
-let bootPending=false;window.packRetryCloud=async()=>{if(bootPending)return;bootPending=true;const login=document.getElementById("packBootLogin");if(login){login.disabled=false;login.textContent="LOGIN";}try{await bootCloud();}catch(e){cloudLabel('CLOUD LOAD FAILED · '+String(e.message||e).slice(0,120)+' · TAP TO RETRY');console.warn(e);const note=document.getElementById("packSyncNotice");if(note){note.textContent="CLOUD CONNECTION FAILED · ";const b=document.createElement("button");b.textContent="RETRY";b.onclick=()=>{note.remove();window.packRetryCloud();};note.append(b);}}finally{bootPending=false;if(login){login.disabled=false;login.textContent="LOGIN";}}};
+let bootPending=false,bootRetryTimer=0,bootFailures=0;window.packRetryCloud=async()=>{clearTimeout(bootRetryTimer);if(bootPending)return;bootPending=true;const login=document.getElementById("packBootLogin");if(login){login.disabled=false;login.textContent="LOGIN";}try{await bootCloud();bootFailures=0;}catch(e){bootFailures++;bootRetryTimer=setTimeout(()=>window.packRetryCloud(),Math.min(30000,1500*Math.pow(2,Math.min(5,bootFailures-1))));cloudLabel("CLOUD CONNECTION FAILED · RETRYING AUTOMATICALLY");console.warn(e);const note=document.getElementById("packSyncNotice");if(note){note.textContent="RECONNECTING AUTOMATICALLY · YOUR SAVE IS PROTECTED · ";const b=document.createElement("button");b.textContent="RETRY";b.onclick=()=>{note.remove();window.packRetryCloud();};note.append(b);}}finally{bootPending=false;if(login){login.disabled=false;login.textContent="LOGIN";}}};
  document.addEventListener('click',e=>{if(e.target.id==='packCloudStatus'&&!cloudReady&&!cloudTask)window.packRetryCloud();});
  document.addEventListener("DOMContentLoaded",()=>window.packRetryCloud(),{once:true});
 })();
