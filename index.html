@@ -2062,11 +2062,11 @@ async function cloudFlush(force=false){
  if(snapshot===cloudLast){cloudLabel("CLOUD SAVED");return true;}
  cloudLabel("CLOUD SAVING…");
  const task=(async()=>{try{
- const {data:remote,error:readError}=await db.from("pack_saves").select("state").eq("id",owner).abortSignal(AbortSignal.timeout(20000)).maybeSingle();if(readError)throw readError;const incoming=JSON.parse(snapshot);if(validSave(remote?.state)&&((remote.state.level||1)>(incoming.level||1)||((remote.state.level||1)===(incoming.level||1)&&(remote.state.xp||0)>(incoming.xp||0)))){if(cloudOwner===owner){keepStrongest("PACK_RECOVERY_"+owner,incoming);keepStrongest("PACK_BEST_"+owner,remote.state);cloudLabel("HIGHER CLOUD SAVE PROTECTED · RELOAD TO SYNC");}return false;}const {error}=await db.from("pack_saves").upsert({id:owner,state:incoming,updated_at:new Date().toISOString()}).abortSignal(AbortSignal.timeout(20000));
+ const {data:remote,error:readError}=await db.from("pack_saves").select("level:state->>level,xp:state->>xp,updated_at").eq("id",owner).abortSignal(AbortSignal.timeout(20000)).maybeSingle();if(readError)throw readError;const incoming=JSON.parse(snapshot);if(remote&&((Number(remote.level)||1)>(incoming.level||1)||((Number(remote.level)||1)===(incoming.level||1)&&(Number(remote.xp)||0)>(incoming.xp||0)))){if(cloudOwner===owner){keepStrongest("PACK_RECOVERY_"+owner,incoming);cloudLabel("HIGHER CLOUD SAVE PROTECTED · RELOAD TO SYNC");}return false;}const payload={id:owner,state:incoming,updated_at:new Date().toISOString()};const request=remote?db.from("pack_saves").update(payload).eq("id",owner).eq("updated_at",remote.updated_at).select("id"):db.from("pack_saves").insert(payload).select("id");const {data:written,error}=await request.abortSignal(AbortSignal.timeout(60000));if(!error&&!written?.length)throw Error("Cloud changed during save; retry required");
  if(error)throw error;
  if(cloudOwner===owner){keepStrongest("PACK_BEST_"+owner,incoming);cloudLast=snapshot;cloudLabel("CLOUD SAVED");}
  return true;
- }catch(e){packSaveBlockedUntil=Date.now()+(e.code==="23514"?600000:120000);cloudLabel("CLOUD SAVE FAILED · LOCAL PROGRESS RETAINED");console.warn(e);return false;}})();
+ }catch(e){packSaveBlockedUntil=Date.now()+(e.code==="23514"?600000:120000);cloudLabel("CLOUD SAVE FAILED · "+String(e.code||e.message||"CONNECTION").slice(0,80)+" · LOCAL PROGRESS RETAINED");console.warn(e);return false;}})();
  cloudWrite=task;try{return await task;}finally{if(cloudWrite===task)cloudWrite=null;}
 }
 async function cloudLoad(user,profile,prefetched=null){
