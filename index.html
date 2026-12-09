@@ -2320,7 +2320,7 @@ window.packPlayer=async id=>{
 const originalNetwork=network;
 network=function(){
  const g=++generation;
- $('app').innerHTML='<h2>NETWORK / ONLINE</h2><div class="notice">Online social beta. Cloud saves enabled. Competitive raids and guild actions are not enabled.</div><div id="onlineStatus"></div><div id="onlineBody"></div>';
+ $('app').innerHTML='<h2>NETWORK / ONLINE</h2><div class="notice">Online social hub · Guild membership applications require leader approval.</div><div id="onlineStatus"></div><div id="onlineBody"></div>';
  const root=$('onlineBody');
  if(!db){root.textContent='Network library unavailable. Check your connection.';return}
  const status=t=>{if($('onlineStatus'))$('onlineStatus').textContent=t};
@@ -2345,7 +2345,7 @@ network=function(){
  const guildList=await result(db.from('pack_guilds').select('id,name,owner'));
  const members=await result(db.from('pack_guild_members').select('player,guild'));
  if(g!==generation||!out.isConnected)return;
- out.innerHTML='<div class="panel"><h2>GUILDS</h2><button class="full" onclick="go(\'conquest\')">MANAGE ONLINE GUILD</button><p>Shared online guilds · Galactic Empire and Conquest use the same membership. Unlocks at level 1000.</p>'+guildList.map(g=>stat(h(g.name),members.filter(m=>m.guild===g.id).length+' members')).join('')+(guildList.length?'':'<p>No online guilds yet.</p>')+'</div>';
+ out.innerHTML='<div class="panel"><h2>GUILDS</h2><button class="full" onclick="go(\'conquest\')">MANAGE ONLINE GUILD</button><p>Shared online guilds · Galactic Empire and Conquest use the same membership. Unlocks at level 1000.</p>'+guildList.map(g=>'<button class="full" onclick="packGuildView(\''+g.id+'\')">'+h(g.name)+' · '+members.filter(m=>m.guild===g.id).length+' MEMBERS · VIEW</button>').join('')+(guildList.length?'':'<p>No online guilds yet.</p>')+'</div>';
  }
  if(view==='private'&&!accepted.includes(peer)){out.innerHTML='<div class="panel"><h3>CHOOSE FRIEND</h3>'+accepted.map(id=>button(h(names.get(id)||id),'peer:'+id)).join('')+'</div>';return}
  if(view==='public'||view==='private'){
@@ -3200,5 +3200,5 @@ function kResearch(){modal(kcHeader("PLANETARY RESEARCH","Each facility level ad
 function kVault(){modal(kcHeader("KAIJU REWARDS","Open packs here. Manage Fate and Charter consumables in their respective inventories.")+(kaijuPackSeen()?'<div class="kc-entry"><div class="kc-hero-art">'+kaijuAsset("Kaiju Pack")+'</div>'+stat("Packs",S.kaijuPacks||0)+[1,9,1000].map(n=>kcBtn("kOpen("+n+")",n===1000?"OPEN MAX":"OPEN "+n,!(S.kaijuPacks>0))).join("")+'</div>':"")+kcPage("vault",Object.entries(kv()).filter(([k,v])=>v>0&&!k.endsWith("Kaiju Fate")),([k,v])=>kcItem(k,"Owned: "+fmt(v),""),6)+kcBtn("S.kaijuEffectsOff=!S.kaijuEffectsOff;save();kVault()","EFFECTS "+(S.kaijuEffectsOff?"OFF":"ON"))+claimButton());}
 function kCollection(){modal(kcHeader("KAIJU FATES","Deploy one owned Kaiju to assist in Kaiju combat. Upgrade using Star Nectar in Fates.")+kcPage("collection",(S.kaijuCollection||[]).map((f,i)=>({f,i})),({f,i})=>'<div class="kc-entry">'+kaijuFateCard(f)+kcBtn("kDeploy("+i+")",S.kaijuDeployed===i?"DEPLOYED":"DEPLOY",S.kaijuDeployed===i)+'</div>',4)+kcBtn("S.kaijuDeployed=null;save();kCollection()","REMOVE DEPLOYED KAIJU",S.kaijuDeployed==null)+claimButton());}
 function kFates(t){const k=t?"Kaiju Blood":"Kaiju Bones";modal(kcHeader(k,"Permanent +10% "+(t?"attack":"health")+" against Kaiju per use. Cannot be applied to Kaiju Fates.")+kcItem(k,"Owned: "+fmt(kv()[k]||0),"")+kcPage(t?"blood":"bones",S.fates.filter(f=>!f.kaiju).sort((a,b)=>pickerFatePower(b)-pickerFatePower(a)),f=>'<div class="kc-entry"><div class="kc-item"><div class="kc-art-small">'+card("fates",f,1,false)+'</div><div>'+esc(FATES[f.id][0])+' · LV '+f.lv+kcBtn("kApply("+t+","+f.uid+")","APPLY",!kv()[k])+'</div></div></div>',6)+claimButton());}
-</script></body>
+</script><script src="guild-ui.js?v=20261208-guild1"></script></body>
 </html>
