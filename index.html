@@ -2221,6 +2221,7 @@ async function cloudLoad(user,profile,prefetched=null){
 }
 window.packCloudReady=()=>cloudReady;
 window.packCheckoutSave=async()=>{if(!cloudReady)throw Error('Wait for your cloud save to load');save();if(!(await cloudFlush(true)))throw Error('Wait for your cloud save to finish, then retry checkout');};
+window.packClaimLiveGems=async()=>{if(!cloudReady||!cloudOwner||busy||autoMode)throw Error("Finish your current activity and retry");await window.packCheckoutSave();const owner=cloudOwner;const {data,error}=await db.rpc("pack_credit_receipts");if(error)throw error;if(owner!==cloudOwner)throw Error("Account changed");if(data?.credited>0){S.gems=Number(data.gems);save();header();}return data;};
 window.packCloudOwner=()=>cloudOwner;
 setInterval(()=>{if(!document.hidden&&!document.getElementById("packBoot")&&cloudReady&&!cloudWrite&&(cloudFailures||Date.now()-(window.packLastCloudAttempt||0)>=90000)){window.packLastCloudAttempt=Date.now();cloudFlush();}},5000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();cloudFlush(true);}});window.addEventListener("pagehide",()=>{save();cloudFlush(true);});window.addEventListener("online",()=>{packSaveBlockedUntil=0;if(cloudReady){save();cloudFlush(true);window.packSyncRank?.();}else window.packRetryCloud?.();});
@@ -3011,6 +3012,8 @@ function treasureOpen(n){if(busy||autoMode)return;n=Math.min(n,S.treasurePacks||
 </script><script>
 window.packTestCheckout=async function(n,button){button.disabled=true;try{const {data:{session}}=await window.packDB.auth.getSession();if(!session)throw Error("Sign in to test checkout");await window.packCheckoutSave();const {data,error}=await window.packDB.functions.invoke("pack-checkout",{body:{action:"checkout",gems:n}});if(error){let detail;try{detail=await error.context?.json()}catch{}throw Error(detail?.error?detail.error+(detail.code?" · "+detail.code:""):"Checkout connection failed: "+error.message);}if(!data?.url)throw Error("Checkout returned no URL");location.assign(data.url);}catch(e){alert(e.message);button.disabled=false;}};
 (async()=>{
+ const liveId=new URLSearchParams(location.search).get("pack_live_session");
+ if(liveId){try{for(let i=0;i<40;i++){if(window.packCloudReady?.()){const {data,error}=await window.packDB.functions.invoke("pack-live-checkout",{body:{action:"verify",session_id:liveId}});if(!error&&data?.paid){await window.packClaimLiveGems();const u=new URL(location.href);u.searchParams.delete("pack_live_session");history.replaceState(null,"",u);alert("Payment verified. Check your Gem balance.");return;}if(error?.context?.status===403||error?.context?.status===400)throw Error("Payment verification rejected");}await new Promise(r=>setTimeout(r,1500));}throw Error("Payment verification pending. Reload to retry.");}catch(e){alert(e.message);}return;}
  const id=new URLSearchParams(location.search).get("pack_test_session");
  if(!id)return;
  try{
