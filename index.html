@@ -1486,10 +1486,10 @@ function finishBattle(mode,won,meta){
   S.rankedStreak=won?(S.rankedStreak||0)+1:0;
   const change=won?Math.max(5,baseChange)*S.rankedStreak:baseChange;
   S.elo=Math.max(0,S.elo+change);S.placements++;
-  reward=meta.galactic&&won?Math.floor(100000*meta.galactic.scale):won?220:65;
+  const rankedAmount=v=>Number.isFinite(v)&&v>=50?Math.floor(v/20):0;reward=won?rankedAmount(S.units):0;const rankedLoot=[];if(won)for(const [k,label] of [["gems","Gems"],["soulAsh","Soul Ash"],["starAsh","Star Ash"],["starNectar","Star Nectar"],["atriums","Atriums"],["pirateTokens","Pirate Tokens"],["voidTokens","Void Tokens"]]){const n=rankedAmount(S[k]);if(n){if(k==="gems")queueGems(n);else S[k]+=n;rankedLoot.push("+"+fmt(n)+" "+label);}}
   gainXP(meta.galactic&&won?Math.floor(500*meta.galactic.scale):won?65:25);
   description=`${change>=0?"+":""}${change} ELO · ${playerRank()} · ${won?S.rankedStreak+" WIN STREAK · ×"+S.rankedStreak+" ELO":"WIN STREAK RESET"}`;
-  if(won&&meta.galactic){const ash=Math.floor((1+rand(9))*(1+potionBoost("ash")/100)),gems=1+Math.min(2,Math.floor((meta.galactic.carrier-10)/32));S.soulAsh=(S.soulAsh||0)+ash;queueGems(gems);description+=" · +"+ash+" Soul Ash · +"+gems+" Gems";}
+  if(rankedLoot.length)description+=" · "+rankedLoot.join(" · ");
  }else if(mode==="explore"){
   if(won){reward=explorationUnits();if(meta.pirate)reward=pirateBonus(reward);description=exploreReward(meta.name);if(meta.pirate){if(meta.captain&&fleetRoll(piratePackDropChance(meta.ship))){description+=" · PIRATE PACK ×"+awardPiratePacks(meta.ship);}if(Math.random()<.05){consumables().flag=(consumables().flag||0)+1;description+=" · BLACK FLAG";}if(fleetRoll(pirateTokenChance())){S.pirateTokens=(S.pirateTokens||0)+1;pirateTokenReveal();description+=" · PIRATE TOKEN DISCOVERED";}if(Math.random()<.001)description+=" · "+pirateOutlaw()+" RECRUITED";}}
   else {reward=Math.floor(boostedFunds(10000+S.explored*5000+threat().lv*2500)*.1);description="Expedition failed · salvage recovered.";}
@@ -1510,8 +1510,8 @@ function finishBattle(mode,won,meta){
   }
   gainXP(won?60:15);
  }else description="Friendly battle · ELO unchanged";
- if(won&&mode==="dark"&&meta.captain){reward=pirateBonus(reward);if(fleetRoll(piratePackDropChance(meta.ship))){description+=" · PIRATE PACK ×"+awardPiratePacks(meta.ship);}if(Math.random()<.05){consumables().flag=(consumables().flag||0)+1;description+=" · BLACK FLAG";}if(fleetRoll(pirateTokenChance())){S.pirateTokens=(S.pirateTokens||0)+1;pirateTokenReveal();description+=" · PIRATE TOKEN";}if(Math.random()<.001)description+=" · "+pirateOutlaw()+" RECRUITED";}if(won&&(mode==="dark"||mode==="nebula")){const drops=consumableLoot();if(drops.length)description+=" · "+drops.join(" · ");}if(mode!=="explore")reward=boostedFunds(reward);
- if(won&&["explore","dark","nebula","treasure"].includes(mode)&&cosmosDrop(meta.fleet?meta.cosmosShip:(!automated&&!autoMode)))description+=" · COSMOS PACK DISCOVERED";if(won)description+=pirateCrewLoot();reward=fleetScale(reward);S.units+=reward;if(meta.fleet){save();return (won?"VICTORY · ":"DEFEAT · ")+description+" · "+fmt(reward)+" Units";}save();header();sound(won?"win":"lose");
+ if(won&&mode==="dark"&&meta.captain){reward=pirateBonus(reward);if(fleetRoll(piratePackDropChance(meta.ship))){description+=" · PIRATE PACK ×"+awardPiratePacks(meta.ship);}if(Math.random()<.05){consumables().flag=(consumables().flag||0)+1;description+=" · BLACK FLAG";}if(fleetRoll(pirateTokenChance())){S.pirateTokens=(S.pirateTokens||0)+1;pirateTokenReveal();description+=" · PIRATE TOKEN";}if(Math.random()<.001)description+=" · "+pirateOutlaw()+" RECRUITED";}if(won&&(mode==="dark"||mode==="nebula")){const drops=consumableLoot();if(drops.length)description+=" · "+drops.join(" · ");}if(mode!=="explore"&&mode!=="ranked")reward=boostedFunds(reward);
+ if(won&&["explore","dark","nebula","treasure"].includes(mode)&&cosmosDrop(meta.fleet?meta.cosmosShip:(!automated&&!autoMode)))description+=" · COSMOS PACK DISCOVERED";if(won&&mode!=="ranked")description+=pirateCrewLoot();if(mode!=="ranked")reward=fleetScale(reward);S.units+=reward;if(meta.fleet){save();return (won?"VICTORY · ":"DEFEAT · ")+description+" · "+fmt(reward)+" Units";}save();header();sound(won?"win":"lose");
  busy=false;battleState=null;if(meta.pirate&&!won){stopAuto();piratePenalty(meta.ship);if(S.pirateDebt){pirateWheel();return;}}
  const resultHTML=`<div class="panel center">
  <h2>${won?"VICTORY":"DEFEAT"}</h2><p>${esc(description)}</p>${autoHalted?'<p>AUTO STOPPED · 3 CONSECUTIVE DEFEATS</p>':automated?'<small>Consecutive defeats: '+autoDefeats+'/3</small>':""}
