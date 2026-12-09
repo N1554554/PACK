@@ -1534,7 +1534,7 @@ function executeBuildingBatch(single,expected){
  if(!rows.length||cost!==expected)return bulkBuildingMenu(single);
  income();if(S.units<cost)return toast("Insufficient units");
  S.units-=cost;const now=Date.now();let levels=0;
- for(const r of rows){const b=S.plots[r.i];b.lv+=r.n;b.start=now;b.until=now+r.time;levels+=r.n;}
+ for(const r of rows){const b=S.plots[r.i];b.lv+=r.n;b.start=now;b.until=packBlessingActive()?0:now+r.time;levels+=r.n;}
  gainXP(levels*20);save();claim();toast(levels+" building levels queued");
 }
 const CHARTER={ship:["Vanguard","Obsidian","Seraph","Leviathan","Eclipse","Dominion"],pilot:["Ace","Ghost","Vesper","Nova","Raven","Cipher"],warfighter:["Reaper","Bastion","Valkyrie","Havoc","Warden","Spectre"],engineer:["Forge","Relay","Circuit","Atlas","Mercy","Nexus"],part:["Railgun","Shield Array","Radar","Scanner","Cloak","Repair Bay"],gear:["Pulse Rifle","Armor","Medkit","Navigation Core"],rune:["Power","Iron","Life","Sight"]};
@@ -1655,13 +1655,37 @@ function planetBatchExecute(kind,max,units,ash){if(busy||autoMode)return;const p
 function empireUpgrade(i){const a=empireAssets()[i];if(!a||busy||autoMode)return;if(a.cosmos)return cosmosUpgrade(i);if(a.lv>=99)return toast("Maximum level 99");const d=a.kind==="planet"?BUILDINGS[a.specialization]:null,cost=a.lv*500000+(d?2*empireBuildingCost(a,d):0);if(S.units<cost)return toast("Insufficient units");income();S.units-=cost;a.lv++;const now=Date.now();a.plots.push(...Array.from({length:2},()=>d?{type:a.specialization,lv:1,start:now,until:now+15000}:null));save();empireManage(i);}
 function empireBuildingCost(a,d,lv=1){return d[2]*lv*(a.kind==="planet"?100:1);}
 function empirePlot(i,j){if(empireAssets()[i]?.cosmos)return cosmosPlot(i,j);const a=empireAssets()[i],b=a?.plots[j];if(!a)return;modal(`<h2>${esc(a.name)} · PLOT ${j+1}</h2>${b?buildingArt(b.type)+stat("Output",buildingEffect(BUILDINGS[b.type],b.lv*(a.kind==="planet"?100:1)))+constructionMeter(b)+`<button class="full" onclick="empireBulk(${i},${j})">UPGRADE UP TO 10 LEVELS · NEXT ${fmt(empireBuildingCost(a,BUILDINGS[b.type],b.lv))} U</button><button class="full" onclick="empireSkip(${i},${j})">FINISH WITH GEMS</button>`:BUILDINGS.map((d,k)=>a.kind==="ship"!==d[4].startsWith("ship")?"":`<button class="full" onclick="empireBuild(${i},${j},${k})">${d[0]} · ${fmt(empireBuildingCost(a,d))} UNITS · ${buildingEffect(d,a.kind==="planet"?100:1)}</button>`).join("")}<button class="full" onclick="empireManage(${i})">BACK</button>`);}
-function empireBuild(i,j,k){if(empireAssets()[i]?.cosmos)return;const a=empireAssets()[i],d=BUILDINGS[k];if(busy||autoMode||!a||!d||(a.kind==="ship")!==d[4].startsWith("ship")||j<0||j>=a.plots.length||a.plots[j]||S.units<empireBuildingCost(a,d))return toast("Insufficient units or unavailable plot");income();S.units-=empireBuildingCost(a,d);a.plots[j]={type:k,lv:1,start:Date.now(),until:Date.now()+15000};save();empireManage(i);}
-function empireSkip(i,j){const b=empireAssets()[i]?.plots[j];if(busy||autoMode||!b||b.until<=Date.now())return;const cost=Math.ceil((b.until-Date.now())/60000);if(S.gems<cost)return toast("Insufficient gems");if(!confirm("Spend "+cost+" gems?"))return;income();S.gems-=cost;b.until=0;save();empireManage(i);}
-function empireBulk(i,j=-1){const a=empireAssets()[i];if(!a||busy||autoMode)return;let funds=S.units;const rows=a.plots.map((b,k)=>({b,k,n:0,cost:0,time:0})).filter(r=>r.b&&r.b.until<=Date.now()&&(j<0||r.k===j));for(let pass=0;pass<10;pass++)for(const r of rows){const lv=r.b.lv+r.n,c=empireBuildingCost(a,BUILDINGS[r.b.type],lv);if(lv>=Math.min(99,a.lv+1)||c>funds)continue;funds-=c;r.n++;r.cost+=c;r.time+=(lv+1)*30000;}const cost=rows.reduce((n,r)=>n+r.cost,0);if(!cost)return toast("No affordable upgrades");if(!confirm("Queue "+rows.reduce((n,r)=>n+r.n,0)+" building levels for "+fmt(cost)+" units?"))return;income();S.units-=cost;const now=Date.now();for(const r of rows)if(r.n){r.b.lv+=r.n;r.b.start=now;r.b.until=now+r.time;}gainXP(rows.reduce((n,r)=>n+r.n,0)*20);save();empireManage(i);}
+function empireBuild(i,j,k){if(empireAssets()[i]?.cosmos)return;const a=empireAssets()[i],d=BUILDINGS[k];if(busy||autoMode||!a||!d||(a.kind==="ship")!==d[4].startsWith("ship")||j<0||j>=a.plots.length||a.plots[j]||S.units<empireBuildingCost(a,d))return toast("Insufficient units or unavailable plot");income();S.units-=empireBuildingCost(a,d);a.plots[j]={type:k,lv:1,start:Date.now(),until:packBlessingActive()?0:Date.now()+15000};save();empireManage(i);}
+function empireSkip(i,j){const b=empireAssets()[i]?.plots[j];if(busy||autoMode||!b||b.until<=Date.now())return;if(packBlessingActive()){b.until=0;save();empireManage(i);return;}const cost=Math.ceil((b.until-Date.now())/60000);if(S.gems<cost)return toast("Insufficient gems");if(!confirm("Spend "+cost+" gems?"))return;income();S.gems-=cost;b.until=0;save();empireManage(i);}
+function empireBulk(i,j=-1){const a=empireAssets()[i];if(!a||busy||autoMode)return;let funds=S.units;const rows=a.plots.map((b,k)=>({b,k,n:0,cost:0,time:0})).filter(r=>r.b&&r.b.until<=Date.now()&&(j<0||r.k===j));for(let pass=0;pass<10;pass++)for(const r of rows){const lv=r.b.lv+r.n,c=empireBuildingCost(a,BUILDINGS[r.b.type],lv);if(lv>=Math.min(99,a.lv+1)||c>funds)continue;funds-=c;r.n++;r.cost+=c;r.time+=(lv+1)*30000;}const cost=rows.reduce((n,r)=>n+r.cost,0);if(!cost)return toast("No affordable upgrades");if(!confirm("Queue "+rows.reduce((n,r)=>n+r.n,0)+" building levels for "+fmt(cost)+" units?"))return;income();S.units-=cost;const now=Date.now();for(const r of rows)if(r.n){r.b.lv+=r.n;r.b.start=now;r.b.until=packBlessingActive()?0:now+r.time;}gainXP(rows.reduce((n,r)=>n+r.n,0)*20);save();empireManage(i);}
+
+const PACK_BLESSING_MS=30*24*60*60*1000;
+let packBlessingExpires=0,packBlessingOwner=null,packBlessingLastCheck=0;
+function packBlessingActive(){return !!(window.packCloudReady?.()&&packBlessingOwner===window.packCloudOwner?.()&&packBlessingExpires>Date.now());}
+function packBlessingFinishBuildings(){
+ if(!packBlessingActive()||typeof S==="undefined")return;
+ const groups=[S.plots,...(typeof empireAssets==="function"?empireAssets().map(a=>a.plots):[])];let changed=false;
+ for(const group of groups){if(!Array.isArray(group))continue;for(const b of group){if(b&&b.until>Date.now()){b.until=0;b.start=0;changed=true;}}}
+ if(changed){save();if(typeof render==="function"&&!busy)render();}
+}
+async function packBlessingSync(force=false){
+ if(!window.packCloudReady?.()||!window.packDB||!window.packCloudOwner?.())return;
+ if(!force&&Date.now()-packBlessingLastCheck<60000)return;
+ const owner=window.packCloudOwner();packBlessingLastCheck=Date.now();
+ try{
+  const {data,error}=await window.packDB.rpc("pack_my_eona_blessing");
+  if(error)throw error;if(owner!==window.packCloudOwner())return;
+  packBlessingOwner=owner;packBlessingExpires=data?.active_until?Date.parse(data.active_until):0;
+  packBlessingFinishBuildings();
+ }catch(e){console.warn("Blessing entitlement unavailable");packBlessingExpires=0;}
+}
+setInterval(()=>{if(!document.hidden)packBlessingSync();},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)packBlessingSync(true);});
+
 function constructionMeter(b){return `<div class="construction-meter" data-start="${b.start||Math.max(0,b.until-b.lv*30000)}" data-end="${b.until}"><progress max="100" value="0"></progress><small></small></div>`;}
 function refreshConstruction(){const now=Date.now();document.querySelectorAll(".construction-meter").forEach(e=>{const end=Number(e.dataset.end),start=Number(e.dataset.start),left=Math.max(0,Math.ceil((end-now)/1000)),p=left?Math.max(0,Math.min(100,100*(now-start)/Math.max(1,end-start))):100;e.querySelector("progress").value=p;e.querySelector("small").textContent=left?Math.floor(p)+"% · "+Math.floor(left/60)+"m "+left%60+"s":"100% · COMPLETE";});}
 setInterval(()=>{if(!document.hidden)refreshConstruction();},1000);
-function bulkFinishPlan(scope=-2,max=false){const now=Date.now(),assets=empireAssets(),groups=scope===-3?assets.filter(a=>a.kind==="planet").map(a=>a.plots):scope===-2?[S.plots,...assets.map(a=>a.plots)]:scope===-1?[S.plots]:[assets[scope]?.plots||[]];let rows=groups.flat().filter(b=>b&&b.until>now).map(b=>({b,cost:Math.ceil((b.until-now)/60000)}));if(max){let funds=S.gems;rows=rows.sort((a,b)=>a.cost-b.cost).filter(r=>{if(r.cost>funds)return false;funds-=r.cost;return true;});}return {rows,cost:rows.reduce((n,r)=>n+r.cost,0)};}
+function bulkFinishPlan(scope=-2,max=false){if(packBlessingActive())packBlessingFinishBuildings();const now=Date.now(),assets=empireAssets(),groups=scope===-3?assets.filter(a=>a.kind==="planet").map(a=>a.plots):scope===-2?[S.plots,...assets.map(a=>a.plots)]:scope===-1?[S.plots]:[assets[scope]?.plots||[]];let rows=groups.flat().filter(b=>b&&b.until>now).map(b=>({b,cost:Math.ceil((b.until-now)/60000)}));if(max){let funds=S.gems;rows=rows.sort((a,b)=>a.cost-b.cost).filter(r=>{if(r.cost>funds)return false;funds-=r.cost;return true;});}return {rows,cost:rows.reduce((n,r)=>n+r.cost,0)};}
 function bulkFinishMenu(scope=-2){if(busy||autoMode)return toast("Finish current activity first");const all=bulkFinishPlan(scope),max=bulkFinishPlan(scope,true);modal('<h2>'+(scope===-3?"PLANETARY BULK SPEED FINISH":"BULK SPEED FINISH")+'</h2>'+stat("Active construction",all.rows.length)+stat("Finish all",fmt(all.cost)+" Gems")+stat("Available Gems",fmt(S.gems))+stat("Affordable buildings",max.rows.length)+'<button class="full" '+(!all.rows.length||all.cost>S.gems?"disabled":"")+' onclick="bulkFinishExecute('+scope+',false)">FINISH ALL · '+fmt(all.cost)+' GEMS</button><button class="full" '+(!max.rows.length?"disabled":"")+' onclick="bulkFinishExecute('+scope+',true)">FINISH MAX · '+fmt(max.cost)+' GEMS</button><p>Finish Max completes the cheapest remaining timers first. Each building costs one Gem per remaining minute, rounded up.</p>'+claimButton());}
 async function bulkFinishExecute(scope,max){if(busy||autoMode)return;const p=bulkFinishPlan(scope,max);if(!p.rows.length||p.cost>S.gems)return bulkFinishMenu(scope);if(!confirm("Finish "+p.rows.length+" buildings for "+fmt(p.cost)+" Gems?"))return;const q=bulkFinishPlan(scope,max);if(!q.rows.length||q.cost>S.gems||q.cost>p.cost)return bulkFinishMenu(scope);await runSequential("Finishing buildings",async()=>{income();S.gems-=q.cost;for(const r of q.rows){r.b.until=0;await automationYield();}return "Completed "+q.rows.length+" buildings";},()=>{claim();if(scope>=0)empireManage(scope);},q.rows.length);}
 
@@ -1759,18 +1783,19 @@ function build(i,type){if(S.cosmosCarrier)return;
  if(S.plots[i]||!BUILDINGS[type]||type>=5+S.carrier&&BUILDINGS[type][4]!=="capacity")return;
  const cost=BUILDINGS[type][2];
  if(S.units<cost)return toast("Insufficient units");
- S.units-=cost;S.plots[i]={type,lv:1,start:Date.now(),until:Date.now()+15000};
+ S.units-=cost;S.plots[i]={type,lv:1,start:Date.now(),until:packBlessingActive()?0:Date.now()+15000};
  gainXP(15);claim();
 }
 function upgradeBuilding(i){
  const b=S.plots[i];if(!b||b.until>Date.now()||b.lv>=S.carrier+1)return;
  const cost=BUILDINGS[b.type][2]*b.lv;
  if(S.units<cost)return toast("Insufficient units");
- S.units-=cost;b.lv++;b.start=Date.now();b.until=b.start+b.lv*30000;
+ S.units-=cost;b.lv++;b.start=Date.now();b.until=packBlessingActive()?0:b.start+b.lv*30000;
  gainXP(20);claim();
 }
 function skipBuilding(i){
  const b=S.plots[i];if(!b)return;
+ if(packBlessingActive()){b.until=0;claim();return;}
  const cost=Math.max(1,Math.ceil((b.until-Date.now())/60000));
  if(S.gems<cost)return toast("Insufficient gems");
  S.gems-=cost;b.until=0;claim();
@@ -2221,8 +2246,9 @@ async function cloudLoad(user,profile,prefetched=null){
 }
 window.packCloudReady=()=>cloudReady;
 window.packCheckoutSave=async()=>{if(!cloudReady)throw Error('Wait for your cloud save to load');save();if(!(await cloudFlush(true)))throw Error('Wait for your cloud save to finish, then retry checkout');};
-window.packClaimLiveGems=async()=>{if(!cloudReady||!cloudOwner||busy||autoMode)throw Error("Finish your current activity and retry");await window.packCheckoutSave();const owner=cloudOwner;const {data,error}=await db.rpc("pack_credit_receipts");if(error)throw error;if(owner!==cloudOwner)throw Error("Account changed");if(data?.credited>0){S.gems=Number(data.gems);save();header();}return data;};
+window.packClaimLiveGems=async()=>{if(!cloudReady||!cloudOwner||busy||autoMode)throw Error("Finish your current activity and retry");await window.packCheckoutSave();const owner=cloudOwner;const {data,error}=await db.rpc("pack_credit_receipts");if(error)throw error;if(owner!==cloudOwner)throw Error("Account changed");if(data?.credited>0){S.gems=Number(data.gems);save();header();}await packBlessingSync(true);return data;};
 window.packCloudOwner=()=>cloudOwner;
+setInterval(()=>{if(cloudReady&&cloudOwner&&packBlessingOwner!==cloudOwner)packBlessingSync(true);},12000);
 setInterval(()=>{if(!document.hidden&&!document.getElementById("packBoot")&&cloudReady&&!cloudWrite&&(cloudFailures||Date.now()-(window.packLastCloudAttempt||0)>=90000)){window.packLastCloudAttempt=Date.now();cloudFlush();}},5000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();cloudFlush(true);}});window.addEventListener("pagehide",()=>{save();cloudFlush(true);});window.addEventListener("online",()=>{packSaveBlockedUntil=0;if(cloudReady){save();cloudFlush(true);window.packSyncRank?.();}else window.packRetryCloud?.();});
 function finishPackBoot(){window.packCloudBootFinished=true;}
@@ -3010,11 +3036,11 @@ function treasureLuck(){if(S.packLuckDisabled)return 1;const luck=Math.max(0,bon
 function treasureSound(){if(!S.sound)return;try{const c=new (window.AudioContext||window.webkitAudioContext)();[523.25,659.25,783.99,1046.5,1318.51].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*.09;o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.12,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.65);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.7)});setTimeout(()=>c.close(),1500)}catch(e){}}
 function treasureOpen(n){if(busy||autoMode)return;n=Math.min(n,S.treasurePacks||0,100);if(!n)return;S.treasurePacks-=n;const rows=[],l=treasureLuck();for(let i=0;i<n*5;i++){const x=Math.random();let f;if(x<.00000001*l){(S.kaijuCollection||(S.kaijuCollection=[])).push({mega:false,art:rand(6)});S.kaijuOwned=true;rows.push({score:100000,html:kaijuFateCard(S.kaijuCollection[S.kaijuCollection.length-1])});continue;}if(x<.0001*l){f=newObject(117+rand(7),8);}else if(x<.005*l){f=newObject(65+rand(24),rand(9));}else if(x<.005*l+.25){const roll=Math.random(),family=roll<.01*l?3:roll<.2?2:1;pirateOutlaw(family);f=S.fates[S.fates.length-1];f.tier=rand(9);recordFateArchive([f],false);rows.push({score:archiveOrder("fates",f),html:card("fates",f,1,false)});continue;}else{const roll=Math.random();f=roll<.35?newObject(89+rand(28),8):roll<.65?{...newObject(rand(28),8),void:true}:newObject(60+rand(4),8);}S.fates.push(f);recordFateArchive([f],false);rows.push({score:archiveOrder("fates",f),html:card("fates",f,1,false)});} const rewards={units:100000*n,gems:100*n,soulAsh:100*n,starNectar:10*n,atriums:n,voidTokens:n,pirateTokens:n};for(const [k,v] of Object.entries(rewards))S[k]=(S[k]||0)+v;S.pirateTokensFound=(S.pirateTokensFound||0)+n;save();treasureSound();const flash=document.createElement("div");flash.className="treasure-flash";document.body.append(flash);setTimeout(()=>flash.remove(),900);modal('<h2>TREASURE REVEAL · '+n+' PACKS</h2>'+Object.entries(rewards).map(([k,v])=>stat(k,fmt(v))).join("")+(n>33?'<p>TOP 99 OF '+rows.length+' REWARDS · ALL PROCESSED</p>':'')+'<div class="grid">'+rows.slice().sort((a,b)=>b.score-a.score).slice(0,n>33?99:Infinity).map(x=>x.html).join("")+'</div>'+claimButton())}
 </script><script>
-window.packLiveCheckout=async function(n,button){button.disabled=true;try{const {data:{session}}=await window.packDB.auth.getSession();if(!session)throw Error("Sign in to purchase Gems");await window.packCheckoutSave();const {data,error}=await window.packDB.functions.invoke("pack-live-checkout",{body:{action:"checkout",gems:n}});if(error){let detail;try{detail=await error.context?.json()}catch{}throw Error(detail?.error||"Checkout unavailable. No payment taken.");}if(!data?.url?.startsWith("https://checkout.stripe.com/"))throw Error("Checkout unavailable");location.assign(data.url);}catch(e){alert(e.message);button.disabled=false;}};
+window.packLiveCheckout=async function(n,button){button.disabled=true;try{const {data:{session}}=await window.packDB.auth.getSession();if(!session)throw Error("Sign in to purchase Gems");await window.packCheckoutSave();const {data,error}=await window.packDB.functions.invoke("pack-live-checkout",{body:n==="eona_blessing"?{action:"checkout",product:"eona_blessing"}:{action:"checkout",gems:n}});if(error){let detail;try{detail=await error.context?.json()}catch{}throw Error(detail?.error||"Checkout unavailable. No payment taken.");}if(!data?.url?.startsWith("https://checkout.stripe.com/"))throw Error("Checkout unavailable");location.assign(data.url);}catch(e){alert(e.message);button.disabled=false;}};
 window.packTestCheckout=async function(n,button){button.disabled=true;try{const {data:{session}}=await window.packDB.auth.getSession();if(!session)throw Error("Sign in to test checkout");await window.packCheckoutSave();const {data,error}=await window.packDB.functions.invoke("pack-checkout",{body:{action:"checkout",gems:n}});if(error){let detail;try{detail=await error.context?.json()}catch{}throw Error(detail?.error?detail.error+(detail.code?" · "+detail.code:""):"Checkout connection failed: "+error.message);}if(!data?.url)throw Error("Checkout returned no URL");location.assign(data.url);}catch(e){alert(e.message);button.disabled=false;}};
 (async()=>{
  const liveId=new URLSearchParams(location.search).get("pack_live_session");
- if(liveId){try{for(let i=0;i<40;i++){if(window.packCloudReady?.()){const {data,error}=await window.packDB.functions.invoke("pack-live-checkout",{body:{action:"verify",session_id:liveId}});if(!error&&data?.paid){await window.packClaimLiveGems();const u=new URL(location.href);u.searchParams.delete("pack_live_session");history.replaceState(null,"",u);alert("Payment verified. Check your Gem balance.");return;}if(error?.context?.status===403||error?.context?.status===400)throw Error("Payment verification rejected");}await new Promise(r=>setTimeout(r,1500));}throw Error("Payment verification pending. Reload to retry.");}catch(e){alert(e.message);}return;}
+ if(liveId){try{for(let i=0;i<40;i++){if(window.packCloudReady?.()){const {data,error}=await window.packDB.functions.invoke("pack-live-checkout",{body:{action:"verify",session_id:liveId}});if(!error&&data?.paid){await window.packClaimLiveGems();const u=new URL(location.href);u.searchParams.delete("pack_live_session");history.replaceState(null,"",u);await packBlessingSync(true);alert(data.product==="eona_blessing"?"Eona’s Blessing activated! 2,500 Gems credited and construction is instant for 30 days.":"Payment verified. Check your Gem balance.");return;}if(error?.context?.status===403||error?.context?.status===400)throw Error("Payment verification rejected");}await new Promise(r=>setTimeout(r,1500));}throw Error("Payment verification pending. Reload to retry.");}catch(e){alert(e.message);}return;}
  const id=new URLSearchParams(location.search).get("pack_test_session");
  if(!id)return;
  try{
@@ -3074,6 +3100,7 @@ async function deathRiftEnter(){if(!deathRiftUnlocked()||busy||(autoMode&&autoMo
 .eona-buy{width:100%;background:linear-gradient(135deg,#d5d8e1,#969eb3 47%,#ebedf5);color:#101119!important;border:1px solid #f2f4ff;border-radius:5px;font-size:12px;font-weight:900;letter-spacing:.12em;min-height:45px}
 .eona-buy:disabled{opacity:.55}
 .eona-note{color:#aab3c3;text-align:center;font-size:11px;line-height:1.65;margin:17px}
+.eona-blessing .eona-blessing-gems{font-family:Georgia,serif;font-size:clamp(25px,7vw,39px);letter-spacing:.10em;color:#f4e7bc;margin:10px auto;text-shadow:0 0 18px #f6e0b277}.eona-blessing-benefits{max-width:560px;margin:12px auto 3px;line-height:1.7;color:#dce1ee;font-size:12px}.eona-blessing .eona-buy{display:block;width:min(100%,470px);margin:10px auto}.eona-blessing .eona-price{font-size:24px;margin:12px}.eona-legal{display:block;max-width:520px;margin:11px auto 0;line-height:1.6;color:#aeb6c6}.eona-gem-caption{text-align:center;letter-spacing:1px;color:#e6d8a8;font-size:11px;margin:23px 4px 7px}
 </style><script>
 const EONA_BUNDLES=[
 {gems:100,price:"0.99",value:0,label:"STARLIT"},
@@ -3084,6 +3111,17 @@ const EONA_BUNDLES=[
 {gems:20000,price:"99.99",value:100,label:"ETERNAL",flag:"BEST VALUE"}
 ];
 let eonaStatus=null,eonaLoading=false;
+
+const EONA_PORTRAIT="https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/H/F8C54E0E-40F8-497D-84F5-3BC969E2B860.png";
+function eonaBlessingCard(){
+ const b=eonaStatus?.blessing||null;
+ const end=b?.active_until?Date.parse(b.active_until):0,active=end>Date.now();
+ const next=b?.last_purchased_at?Date.parse(b.last_purchased_at)+PACK_BLESSING_MS:0,locked=next>Date.now();
+ const days=active?Math.ceil((end-Date.now())/86400000):0;
+ const status=!eonaStatus?"CONNECT TO CLOUD TO CHECK AVAILABILITY":active?"✦ BLESSING ACTIVE · "+days+" DAYS REMAINING":locked?"AVAILABLE AGAIN "+new Date(next).toLocaleDateString("en-US"):"AVAILABLE · ONE PURCHASE PER 30 DAYS";
+ return '<div class="eona-intro eona-blessing"><img class="eona-portrait" src="'+EONA_PORTRAIT+'" alt="Eona"><small>THE CHROME SANCTUM · PREMIUM BOON</small><h2>EONA’S BLESSING</h2><div class="eona-blessing-gems">✧ 2,500 GEMS ✧</div><p>30 DAYS OF INSTANT CONSTRUCTION</p><div class="eona-blessing-benefits">No construction waiting · No building upgrade cooldowns · All active construction finished instantly</div><div class="eona-pledge">'+status+'</div><div class="eona-price">$9.99 USD</div><button class="eona-buy" '+(!eonaStatus||locked?'disabled':'')+' onclick="packLiveCheckout(&quot;eona_blessing&quot;,this)">'+(locked?"MONTHLY LIMIT REACHED":"PURCHASE EONA’S BLESSING · $9.99")+'</button><small class="eona-legal">One-time purchase; no automatic renewal. Normal construction resources still apply. No double-Gem bonus.</small></div>';
+}
+
 function eonaTreasury(){
  const used=eonaStatus?.purchased||[];
  const cards=EONA_BUNDLES.map(b=>{
@@ -3101,11 +3139,7 @@ function eonaTreasury(){
    +'<button class="eona-buy" onclick="packLiveCheckout('+b.gems+',this)">CLAIM '+count.toLocaleString('en-US')+' GEMS · $'+b.price+'</button>'
    +'</article>';
  }).join('');
- return '<div class="eona-treasury"><div class="eona-intro">'
-  +'<img class="eona-portrait" src="https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/H/F8C54E0E-40F8-497D-84F5-3BC969E2B860.png" alt="Eona">'
-  +'<small>THE CHROME SANCTUM</small><h2>EONA’S TREASURY</h2>'
-  +'<p>Offerings of starlight. Power for your journey beyond the void.</p>'
-  +'<div class="eona-pledge">✧ DOUBLE GEMS on your first purchase of EACH bundle ✧</div></div>'
+ return '<div class="eona-treasury">'+eonaBlessingCard()+'<div class="eona-gem-caption">✧ GEM OFFERINGS · DOUBLE GEMS ON FIRST PURCHASE OF EACH BUNDLE ✧</div>'
   +'<div class="eona-grid">'+cards+'</div>'
   +'<p class="eona-note">Percentage bonuses compare base Gems per dollar against the $0.99 bundle, rounded. Double Gems applies once per account for each tier. Past purchases count. Verified Stripe payments credit Gems securely.</p></div>';
 }
@@ -3113,7 +3147,7 @@ async function eonaLoadStatus(){
 if(eonaLoading||!window.packDB||!window.packCloudReady?.())return;
 eonaLoading=true;try{
 const {data,error}=await window.packDB.functions.invoke("pack-live-checkout",{body:{action:"status"}});
-if(!error&&Array.isArray(data?.purchased)){eonaStatus=data;const el=document.querySelector('[data-market-section="gems"]');if(el&&!el.hidden)el.innerHTML=eonaTreasury();}
+if(!error&&Array.isArray(data?.purchased)){eonaStatus=data;if(data.blessing){packBlessingOwner=window.packCloudOwner?.();packBlessingExpires=data.blessing.active_until?Date.parse(data.blessing.active_until):0;packBlessingFinishBuildings();}const el=document.querySelector('[data-market-section="gems"]');if(el&&!el.hidden)el.innerHTML=eonaTreasury();}
 }catch(e){console.warn("Treasury status unavailable")}finally{eonaLoading=false}
 }
 </script></body>
