@@ -2685,35 +2685,11 @@ async function showLeaderboard(refresh=false){
  return;
  }
  if(refresh&&(!document.getElementById("worldRankLive")||!$("overlay").classList.contains("open")))return;
+ const [members,guilds]=await Promise.all([db.from("pack_guild_members").select("player,guild").in("player",data.map(p=>p.id)).abortSignal(AbortSignal.timeout(10000)),db.from("pack_guilds").select("id,name").abortSignal(AbortSignal.timeout(10000))]);
+ if(refresh&&(!document.getElementById("worldRankLive")||!$("overlay").classList.contains("open")))return;
+ const names=new Map((guilds.data||[]).map(g=>[g.id,g.name])), memberships=new Map((members.data||[]).map(m=>[m.player,m.guild]));
  const scroll=$("modal").scrollTop;
- modal(`
- <h2 id="worldRankLive">WORLD RANKINGS</h2>
- <p>Global beta leaderboard</p>
- ${data.map((p,i)=>{
- const total=p.wins+p.losses;
- const rate=total?
- Math.round(p.wins/total*100):0;
-
- return `
- <div style="
- background:#111216;
- border:1px solid #35363c;
- padding:14px;
- margin:8px 0;
- border-radius:8px;">
- <small>WORLD RANK #${i+1}</small>
- <h3><button class="full" style="display:flex;align-items:center;gap:12px;text-align:left;white-space:normal" onclick="packPlayer('${p.id}')">${window.packRankingAvatar(p)}<span style="min-width:0;overflow-wrap:anywhere"><strong>${esc(p.username)}</strong><small style="display:block;margin-top:4px;color:#c8c3d9;font-size:11px;letter-spacing:1px">${rankEmblem(p.elo)} ${esc(rank(p.elo)).toUpperCase()}</small></span></button></h3>
- ${p.id!==window.packCloudOwner?.()?`<button class="full" onclick="packChallenge('${p.id}').catch(e=>toast(e.message))">BATTLE</button>`:""}
- <strong>${p.elo} ELO</strong>
- <p>LEVEL ${p.id===window.packCloudOwner?.()?S.level:p.level}</p>
- <p>W ${p.wins} / L ${p.losses}</p>
- <p>WIN RATE ${rate}%</p>
- <p>FATES ${p.fate_count}</p>
- <p><small>Tap commander name for team, equipment, fleets and planets.</small></p>
- </div>`;
- }).join("")}
- <button onclick="closeModal()">CLAIM</button>
- `);
+ modal('<h2 id="worldRankLive">WORLD RANKINGS</h2><style>#modal .wr-row{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;margin:3px 0;text-align:left;letter-spacing:0;min-height:46px}#modal .wr-row .ranking-fate-portrait{width:34px!important;height:34px!important;flex:0 0 34px;overflow:hidden}#modal .wr-row .ranking-fate-portrait img{width:34px!important;height:34px!important;object-fit:cover!important;margin:0!important}#modal .wr-info{flex:1;min-width:0}#modal .wr-info strong,#modal .wr-info small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#modal .wr-info small{font-size:10px;color:#bbb}#modal .wr-level{font-size:11px;white-space:nowrap}</style>'+data.map((p,i)=>'<button class="wr-row" onclick="packPlayer(\''+p.id+'\')"><small style="min-width:25px">#'+(i+1)+'</small>'+window.packRankingAvatar(p)+'<span class="wr-info"><strong>'+esc(p.username)+'</strong><small>'+esc(rank(p.elo))+' · '+esc(members.error||guilds.error?"Guild unavailable":names.get(memberships.get(p.id))||"No guild")+'</small></span><span class="wr-level">LV '+fmt(p.id===window.packCloudOwner?.()?S.level:p.level)+'</span></button>').join("")+claimButton());
  if(refresh)$("modal").scrollTop=scroll;
  }finally{worldRankRefreshing=false;}
 }
