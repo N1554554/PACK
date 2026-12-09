@@ -3102,15 +3102,3 @@ if(!error&&Array.isArray(data?.purchased)){eonaStatus=data;const el=document.que
 }
 </script></body>
 </html>
-+b.price+'</button></article>';
-}).join('')+'</div><p class="eona-note">+% values compare base Gems per dollar with the $0.99 pack (rounded). First-purchase 2× bonus applies separately to each tier, once per account, and cannot be combined with future purchases of that tier. Your checkout displays the USD price; verified payment credits Gems securely. Previously purchased tiers do not requalify. Sign in before purchasing.</p></div>';
-}
-async function eonaLoadStatus(){
-if(eonaLoading||!window.packDB||!window.packCloudReady?.())return;
-eonaLoading=true;try{
-const {data,error}=await window.packDB.functions.invoke("pack-live-checkout",{body:{action:"status"}});
-if(!error&&Array.isArray(data?.purchased)){eonaStatus=data;const el=document.querySelector('[data-market-section="gems"]');if(el&&!el.hidden)el.innerHTML=eonaTreasury();}
-}catch(e){console.warn("Treasury status unavailable")}finally{eonaLoading=false}
-}
-</script></body>
-</html>
