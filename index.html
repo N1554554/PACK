@@ -1069,6 +1069,11 @@ function viewFateArt(id){
  if(original&&(f.mega||f.outlaw||f.void||f.tier>=6||f.id>=28))img.style.boxShadow="0 0 32px "+(f.outlaw?"#ff65ba":f.mega?"#ae50ff":COLORS[f.tier]||"#aaa");
  layer.appendChild(img);const close=()=>{layer.remove();document.removeEventListener("keydown",key)};const key=e=>{if(e.key==="Escape")close()};layer.onclick=close;document.addEventListener("keydown",key);document.body.appendChild(layer);
 }
+function disposalMenu(type,id){
+ const f=find(type,id);if(!f||busy||autoMode)return;
+ const modes=[["sell","SELL",objectValue(type,f),"UNITS"],["salvage","SALVAGE",salvageValue(f),"SOUL ASH"],["sacrifice","SACRIFICE",sacrificeValue(type,f),"ATRIUMS"]];
+ modal('<h2>CHOOSE ACTION</h2><p>'+esc(displayDefinition(type,f)[1])+' · Select an available action. Rewards shown per card.</p>'+modes.map(([mode,label,value,currency])=>'<button class="full" '+(disposalOK(type,f,mode)?'':'disabled')+' onclick="copyDisposalPicker(\''+mode+'\',\''+type+'\','+id+')">'+label+' · '+(disposalOK(type,f,mode)?fmt(value)+' '+currency:'UNAVAILABLE')+'</button>').join('')+'<button class="full" onclick="inspect(\''+type+'\','+id+')">BACK</button>');
+}
 function inspect(type,id){
  repairNebulousLevels(S);save();
  const f=find(type,id);if(!f)return;if(type==="fates"&&voidAway(id))return toast("Explorer is in the Forgotten Void");
@@ -1095,8 +1100,7 @@ function inspect(type,id){
  ${f.lv<99?`<button class="full" ${S.level<2||(S[upgradeCurrency(type,f)]||0)<upgradeBatch(f,99,type).cost?"disabled":""} onclick="upgrade('${type}',${id},99)">UPGRADE MAX · LV 99 · ${fmt(upgradeBatch(f,99,type).cost)} ${upgradeLabel(type,f)}</button>`:""}
  <p>Fusion requires an identical card with matching rarity, Void, Mega and Leader status. The consumed duplicate must be unfavorited, undeployed and unequipped. The selected card keeps its equipment and deployment.</p><button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f,type)?" · "+fmt(fusionCost(f,type))+" "+upgradeLabel(type,f):""}</button>
  <button class="full" onclick="favorite('${type}',${id})">${f.fav?"♥ FAVORITED":"♡ FAVORITE"}</button>
- <button class="full" ${protectedObject(type,f)||atriumCard(type,f)?"disabled":""} onclick="sell('${type}',${id})">SELL · ${fmt(objectValue(type,f))} UNITS</button>
- <button class="full" ${protectedObject(type,f)?"disabled":""} onclick="previewDisposal(\'${atriumCard(type,f)?"sacrifice":"salvage"}\',\'${type}\',${id})">${atriumCard(type,f)?"SACRIFICE · "+fmt(sacrificeValue(type,f))+" ATRIUMS":"SALVAGE · "+fmt(salvageValue(f))+" SOUL ASH"}</button>
+ <button class="full" ${protectedObject(type,f)?"disabled":""} onclick="disposalMenu(\'${type}\',${id})">SELL / SALVAGE / SACRIFICE</button>
  ${claimButton()}`);
 }
 function upgradeBatch(f,count=10,type){
