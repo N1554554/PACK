@@ -1324,7 +1324,7 @@ function stopAuto(){autoLossStreak=0;autoMode="";autoToken++;const e=document.ge
 function autoControl(mode){return S.level<40?'<p>Automation unlocks at LV 40</p>':`<button class="full" onclick="beginAuto('${mode}')">AUTO ${mode==="ranked"?"BATTLE":"EXPEDITION"}</button>`;}
 let autoBatchSteps=0;
 function beginAuto(mode){if(mode==="rift"&&!deathRiftUnlocked())return;if(busy||autoMode||S.level<(mode==="nebula"?1000:mode==="dark"?50:40)||!S.team.some(id=>find("fates",id)&&!voidAway(id)))return;autoBatchSteps=0;autoLossStreak=0;autoMode=mode;autoToken++;document.getElementById("autoStop")?.remove();const e=document.createElement("button");e.id="autoStop";e.textContent="STOP AUTO";e.style.cssText="position:fixed;top:90px;right:10px;z-index:300;background:#702a32;color:white;padding:12px";e.onclick=stopAuto;document.body.appendChild(e);autoNext(mode);}
-function autoNext(mode){if(autoMode!==mode)return;if(autoBatchSteps>=1000){stopAuto();toast("1,000 expeditions complete · restart Auto to continue");return;}const token=autoToken;setTimeout(()=>{if(autoMode!==mode||token!==autoToken||busy)return;autoBatchSteps++;if(mode==="ranked"){closeModal();page="battle";rankedBattle();}else if(mode==="dark"){darkExpedition();}else if(mode==="nebula"){closeModal();page="explore";nebulousExpedition();}else if(mode==="rift"){deathRiftEnter();}else if(mode==="treasure"){treasureExpedition(0,true);}else nextExpedition();},900);}
+function autoNext(mode){if(autoMode!==mode)return;if(autoBatchSteps>=1000){stopAuto();toast("1,000 expeditions complete · restart Auto to continue");return;}const token=autoToken;setTimeout(()=>{if(autoMode!==mode||token!==autoToken||busy)return;autoBatchSteps++;if(mode==="ranked"){closeModal();page="battle";rankedBattle();}else if(mode==="dark"){darkExpedition();}else if(mode==="nebula"){closeModal();page="explore";nebulousExpedition();}else if(mode==="rift"){deathRiftEnter();}else if(mode==="treasure"){treasureExpedition(0,true);}else nextExpedition();},Math.max(4,900/animationSpeed()));}
 function equip(id,i){if(!gearUnlocked("items"))return;
  const f=find("fates",id),it=find("items",i);
  if(!f||!it||itemOwner(i)||f.gear.length>=gearCap(f))return;
@@ -1383,7 +1383,7 @@ function stats(f,enemy=false,raw=false){
  Object.keys(s).forEach(k=>s[k]=Math.round(s[k]));
  return s;
 }
-function animationSpeed(){return Math.min(32,Math.max(1,speed));}
+function animationSpeed(){return Math.max(1,Number(speed)||1);}
 function battleHitMultiplier(){return Math.max(1,speed/32);}
 function speedControl(){return `<div class="row"><input aria-label="Battle speed" type="number" min="1" max="${S.level}" step="1" value="${Math.min(speed,S.level)}" onchange="setBattleSpeed(this)" style="width:85px"><button onclick="speed=S.level;document.querySelectorAll('.battle-speed input').forEach(e=>e.value=speed)">MAX ×${S.level}</button></div>`;}
 function setBattleSpeed(e){speed=Math.max(1,Math.min(S.level,Math.floor(Number(e.value)||1)));e.value=speed;}
@@ -1460,7 +1460,7 @@ function updateFighter(f){
  $(f.key+"text").textContent=combatFmt(f.hp)+"/"+combatFmt(f.max)+(f.lives?" · "+(f.lives+1)+" LIVES":"");
  e.classList.toggle("dead",f.hp<=0);
 }
-async function battleTravel(f,target,heal=false){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const a=$(f.key),b=$(target.key);if(!a||!b||!a.animate)return;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),dx=y.left+y.width/2-x.left-x.width/2,dy=y.top+y.height/2-x.top-x.height/2,d=Math.max(48,340/animationSpeed());a.style.zIndex="20";if(speed<=4)sound(heal?"healCast":"dash");const anim=a.animate([{transform:"translate(0,0) scale(1)"},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.52},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.65},{transform:"translate(0,0) scale(1)"}],{duration:d,easing:"ease-in-out"});await wait(d*.52);anim.finished.catch(()=>{}).then(()=>{a.style.zIndex="";});}
+async function battleTravel(f,target,heal=false){if(speed>=32||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const a=$(f.key),b=$(target.key);if(!a||!b||!a.animate)return;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),dx=y.left+y.width/2-x.left-x.width/2,dy=y.top+y.height/2-x.top-x.height/2,d=Math.max(48,340/animationSpeed());a.style.zIndex="20";if(speed<=4)sound(heal?"healCast":"dash");const anim=a.animate([{transform:"translate(0,0) scale(1)"},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.52},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.65},{transform:"translate(0,0) scale(1)"}],{duration:d,easing:"ease-in-out"});await wait(d*.52);anim.finished.catch(()=>{}).then(()=>{a.style.zIndex="";});}
 function effect(f,amount,heal=false){const e=$(f.key);if(!e)return;const face=e.querySelector(".battle-card-face");if(face?.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)face.animate([{filter:"brightness(1)"},{filter:"brightness(1.9)",offset:.25},{filter:"brightness(1)"}],{duration:Math.max(48,220/animationSpeed()),easing:"ease-out"});}
 function alive(a){return a.filter(f=>f.hp>0)}
 async function startBattle(mode,enemies,meta={}){
@@ -1486,7 +1486,7 @@ async function startBattle(mode,enemies,meta={}){
    if(f.hp<=0)continue;
    const own=A.includes(f)?A:B,other=own===A?B:A;
    if(!alive(other).length)break;
-   if(f.kaiju){if(round%10===0){for(const target of alive(other)){const n=Math.min(1e300,f.atk);target.hp=Math.max(0,target.hp-n);updateFighter(target);effect(target,n);}await wait(Math.max(60,350/animationSpeed()));}continue;}
+   if(f.kaiju){if(round%10===0){for(const target of alive(other)){const n=Math.min(1e300,f.atk);target.hp=Math.max(0,target.hp-n);updateFighter(target);effect(target,n);}if(speed<32)await wait(350/animationSpeed());}continue;}
    if(f.role===2&&round%2===0&&(!meta.nebulous||round<=80)){
     const target=alive(own).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
     const n=Math.max(0,Math.min(target.max*(f.id>=28?1.5:1)-target.hp,f.heal*battleHitMultiplier()*roundHealing(round)));
@@ -1500,8 +1500,9 @@ async function startBattle(mode,enemies,meta={}){
     if(speed<=8)sound(target.hp<=0?"death":f.mega?"megaHit":f.role===3?"beast":f.role===1?"guard":"hit");
     $("combatLog").textContent=`ROUND ${round} · ${f.kaiju?"KAIJU":FATES[f.id][0]} dealt ${combatFmt(n)} damage${speed>32?" · ×"+Number(battleHitMultiplier().toFixed(2))+" hits":""}\n`+$("combatLog").textContent.slice(0,500);
    }
-   await wait(Math.max(24,350/animationSpeed()));
+   if(speed<32)await wait(350/animationSpeed());
   }
+  if(speed>=32){const batch=Math.max(1,Math.floor(speed/32));if(round%batch===0)await wait(Math.max(0,350/animationSpeed()));}
   if(round>=60){for(const f of [...A,...B])if(f.hp>0){const n=roundAttrition(f,round);f.hp=Math.max(0,f.hp-n);updateFighter(f);effect(f,n);}}
  }
  const ratio=a=>a.reduce((n,f)=>n+f.hp,0)/a.reduce((n,f)=>n+f.max,0);
