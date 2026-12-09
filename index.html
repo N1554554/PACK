@@ -885,17 +885,19 @@ async function startAutoPacks(){
  if(!confirm("Automatically spend "+(kind==="dark"?"owned Dark packs":galactic?"Soul Ash":superPack?"gems":"units / free packs")+" on "+kind+" packs until stopped or funds run out?"))return;
  autoPackFast=$("autoPackSpeed").value==="fast";autoMode="packs";const token=++autoToken;let total=0;const owner=S;
  const e=document.createElement("button");e.id="autoStop";e.textContent="STOP AUTO";e.style.cssText="position:fixed;top:90px;right:10px;z-index:9999;background:#702a32;color:white;padding:12px";e.onclick=stopAuto;document.body.appendChild(e);
- try{while(total<1000&&autoMode==="packs"&&autoToken===token&&page==="packs"&&S===owner){
- const remaining=1000-total; if(n>remaining)break;
+ try{while(autoMode==="packs"&&autoToken===token&&page==="packs"&&S===owner){
  if(kind==="cosmos"){const count=Math.min(n,S.cosmosPacks||0);if(!count)break;cosmosOpen(count,true);total+=count;await autoRevealWait(token);continue;}if(kind==="pirate"||Object.hasOwn(DARK_BRANCHES,kind)){const count=Math.min(n,kind==="pirate"?S.piratePacks||0:S.branchPacks?.[kind]||0);if(!count)break;if(kind==="pirate")openPiratePacks(count,true);else await openDarkPack(true,kind,count);total+=count;await autoRevealWait(token);continue;}
  if(kind==="consumables"){const affordable=Math.min(n,(S.consumablePacks||0)+Math.floor(S.units/1000));const count=[100,33,9,1].find(v=>v<=affordable);if(!count)break;if(!openConsumables(count,true))break;total+=count;await autoRevealWait(token);continue;}
  if(kind==="charter"){const count=[100,33,9,1].find(v=>v<=n&&S.units>=Math.max(0,v-(S.freeCharterPacks||0))*CHARTER_PRICE);if(!count||!charterOpen(count,true))break;total+=count;await autoRevealWait(token);continue;}
  if(kind==="dark"){const count=Math.min(n,S.darkPacks||0);if(!count)break;await openDarkPack(true,null,count);total+=count;await autoRevealWait(token);continue;}
- const free=type==="fates"&&!superPack?Math.min(S.packs,n):0;
- const cost=p?p[1]*n:galactic?n*100:superPack?(n===33?280:n===9?80:10):Math.ceil((n-free)*(n===33?8400/33:n===9?2400/9:300));
- if((galactic?(S.soulAsh||0):superPack?S.gems:S.units)<cost){toast("Auto opening complete · insufficient funds");break;}
- const before=S[type].length;if(p)await openPremiumPack(premium,n,true,type);else await openPacks(type,n,superPack,galactic,true);
- if(S[type].length===before&&!document.getElementById("autoBatchTop"))break;total+=n;
+ const funds=galactic?(S.soulAsh||0):superPack?S.gems:S.units;
+ const price=count=>p?p[1]*count:galactic?count*100:superPack?(count===33?280:count===9?80:10):Math.ceil((count-(type==="fates"?Math.min(S.packs||0,count):0))*(count===33?8400/33:count===9?2400/9:300));
+ const count=[33,9,1].find(v=>v<=n&&price(v)<=funds);
+ if(!count)break;
+ const before=S[type].length,oldFunds=funds,oldFree=S.packs;
+ if(p)await openPremiumPack(premium,count,true,type);else await openPacks(type,count,superPack,galactic,true);
+ if(S[type].length===before&&(galactic?(S.soulAsh||0):superPack?S.gems:S.units)===oldFunds&&S.packs===oldFree)break;
+ total+=count;
  if(autoMode!=="packs"||autoToken!==token)break;
  await autoRevealWait(token);
  }}finally{if(autoToken===token){autoMode="";autoToken++;e.remove();}if(page==="packs"&&S===owner){busy=false;closeModal();render();toast("Auto opened "+total+" packs");}}
