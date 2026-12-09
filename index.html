@@ -798,12 +798,12 @@ function resetGame(){
 function day(){return new Date().toISOString().slice(0,10)}
 const PRIZES=[
  ["500 U",500,"units"],["3 PACKS",3,"packs"],
- ["5 GEMS",5,"gems"],["1500 U",1500,"units"],
- ["9 PACKS",9,"packs"],["20 GEMS",20,"gems"]
+ ["1500 U",1500,"units"],
+ ["9 PACKS",9,"packs"],
 ];
-const ASCENDED_PRIZES=[["100 GEMS",100,"gems",20],["500 GEMS",500,"gems",10],["2,500 GEMS",2500,"gems",2],["1 DARK PACK",1,"darkPacks",18],["3 DARK PACKS",3,"darkPacks",5],["10K ASH",10000,"soulAsh",20],["100K ASH",100000,"soulAsh",5],["500 NECTAR",500,"starNectar",12],["5K NECTAR",5000,"starNectar",3],["1 ATRIUM",1,"atriums",4],["10 ATRIUMS",10,"atriums",1]];
+const ASCENDED_PRIZES=[["1 DARK PACK",1,"darkPacks",18],["3 DARK PACKS",3,"darkPacks",5],["10K ASH",10000,"soulAsh",20],["100K ASH",100000,"soulAsh",5],["500 NECTAR",500,"starNectar",12],["5K NECTAR",5000,"starNectar",3],["1 ATRIUM",1,"atriums",4],["10 ATRIUMS",10,"atriums",1]];
 let wheelRotation=0;
-function wheelPrice(){return S.level>=1000?100:S.daily===day()?20:0;}
+function wheelPrice(){return S.daily===day()?(S.level>=1000?100:20):0;}
 let orbitDisplayed=[];
 function wheelPrizes(){
  const fates=S.fates||[],best=fates.reduce((n,f)=>Math.max(n,archiveOrder("fates",f)),0);
@@ -811,12 +811,12 @@ function wheelPrizes(){
  const pirate=!!(S.orbitPirateUnlocked||S.piratePacks>0||fates.some(f=>f.outlaw)||charterCards().some(c=>c.pirate));
  if(pirate)S.orbitPirateUnlocked=true;
  const epoch=Math.floor(Date.now()/300000)+(S.orbitSpins||0),scale=1+(epoch%3);
- let pool=(S.level>=1000?ASCENDED_PRIZES:PRIZES).map(p=>[p[0],p[1],p[2],1]);
+ let pool=(S.level>=1000?ASCENDED_PRIZES:PRIZES).filter(p=>p[2]!=="gems").map(p=>[p[0],p[1],p[2],1]);
  if(S.level<1000&&best>=1008)pool=pool.map(p=>p[2]==="units"||p[2]==="packs"?[fmt(p[1]*scale*3)+(p[2]==="units"?" U":" PACKS"),p[1]*scale*3,p[2],1]:p);
  if(dark&&S.level<1000)pool.push([scale+" DARK PACK"+(scale>1?"S":""),scale,"darkPacks",1]);
  if(voidTier||neb){const keys=["aether","jungle","water"],k=keys[epoch%3];pool.push([scale+" "+k.toUpperCase()+" PACK"+(scale>1?"S":""),scale,"branch:"+k,1]);}
  if(pirate)pool.push([(neb?scale:1)+" PIRATE PACK"+(neb&&scale>1?"S":""),neb?scale:1,"piratePacks",1]);
- if(S.level>=1000){const i=epoch%3;pool[i]=[fmt(pool[i][1]*scale)+" GEMS",pool[i][1]*scale,"gems",1];}
+ if(S.level>=1000){pool.push(["10 DARK PACKS",10,"darkPacks",1],["1M ASH",1000000,"soulAsh",1],["25K NECTAR",25000,"starNectar",1]);}
  return pool;
 }
 function wheelButton(){return wheelPrice()?"SPIN · "+wheelPrice()+" GEMS":"FREE DAILY SPIN";}
