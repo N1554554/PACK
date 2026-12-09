@@ -741,6 +741,8 @@ function itemRole(d){return d[2]===-1?"All roles":ROLES[d[2]]+" only";}
 function bonusLabel(k,n){return "+"+fmt(n)+" "+({hp:"HP",atk:"ATK",def:"DEF",heal:"HEAL"}[k]||k);}
 function runeBonus(r){if(r.void)return "+"+fmt(runePower(r))+"% socketed item power";return bonusLabel(RUNES[r.id][2],runePower(r));}
 function itemBonusLines(it){return [ITEMS[it.id][0]+it.lv+" · "+bonusLabel(ITEMS[it.id][5],socketedItemPower(it)),...(it.runes||[]).map(id=>find("runes",id)).filter(Boolean).map(r=>"↳ "+RUNES[r.id][0]+r.lv+" · "+runeBonus(r))];}
+function simpleItemDescription(f){const d=ITEMS[f.id],labels={atk:"Attack",def:"Defense",hp:"Health",heal:"Healing"};return "+"+fmt(socketedItemPower(f))+" "+(labels[d[5]]||d[5])+" · "+itemRole(d);}
+function itemDetailPanel(f){const d=ITEMS[f.id],owner=itemOwner(f.uid),runes=(f.runes||[]).map(id=>find("runes",id)).filter(Boolean);return '<div class="panel"><h3>ITEM DETAILS</h3><p>'+esc(d[4])+'</p>'+stat("Compatible Fates",itemRole(d))+stat("Equipped to",owner?fateDisplayName("fates",owner):"Not equipped")+stat("Base item bonus",bonusLabel(d[5],itemPower(f)))+stat("With socketed amplification",bonusLabel(d[5],socketedItemPower(f)))+stat("Permanent mastery","+"+fmt(f.supplyMastery||0)+"%")+runes.map(r=>stat(RUNES[r.id][1],runeBonus(r))).join("")+'<p>Only compatible equipped items contribute to combat. Pets provide stats to their wearer rather than acting as separate fighters.</p></div>';}
 function cardBonus(type,f){const lines=type==="runes"?[runeBonus(f)]:type==="items"?itemBonusLines(f):(f.gear||[]).map(id=>find("items",id)).filter(Boolean).flatMap(itemBonusLines);return lines.length?'<div class="card-bonuses">'+lines.map(l=>'<div>'+esc(l)+'</div>').join("")+'</div>':"";}
 function forgottenItemDefinition(f){const d=ITEMS[f.id];if(!d||d[3]==="Relic"||!(f.void||f.dark||f.black||f.outlaw||f.nebulous))return d;if(f.id>=10&&f.id<=17)return d;const idx=d[3]==="Pet"?16:d[5]==="heal"?(f.id===6?13:17):d[5]==="hp"?(d[2]===1?11:12):d[5]==="def"?(d[2]===1?11:15):d[2]===3?14:10;return ITEMS[idx];}
 function displayDefinition(type,f){return type==="items"?forgottenItemDefinition(f):definition(type,f);}
@@ -764,7 +766,7 @@ function card(type,f,count=1,click=true){
  <div class="cardName">${fateDisplayName(type,f)} · LV ${f.lv}</div>${type==="fates"&&f.void&&forgottenCount(f)?`<div class="cardMeta">Forgotten${forgottenCount(f)}</div>`:""}
  <div class="cardMeta">${rarity(type,f).toUpperCase()} · ${type==="fates"?(f.leader?"LEADER":ROLES[role]):type==="items"?"ITEM":"RUNE"}</div>
  ${type==="items"?`<div class="cardMeta" style="font-weight:bold;color:#eee">EQUIP: ${itemRole(d)}</div>`:""}
- <div class="equipment">${gear}</div>${type==="fates"?"":cardBonus(type,f)}</div>`;
+ <div class="equipment">${gear}</div>${type==="fates"?"":type==="items"?`<div class="card-bonuses">${esc(bonusLabel(ITEMS[f.id][5],socketedItemPower(f)))}${f.runes.length?`<small style="display:block">${f.runes.length} socketed runes</small>`:""}</div>`:cardBonus(type,f)}</div>`;
 }
 function favorite(type,id){
  const f=find(type,id);if(!f)return;
@@ -1108,7 +1110,7 @@ function inspect(type,id){
   ${f.gear.map(i=>{const it=find("items",i);return it?`<div class="row"><div>${forgottenItemDefinition(it)[0]}${cardBonus("items",it)}<button onclick="inspect('items',${i})">VIEW ITEM</button></div><button onclick="unequip(${id},${i})">REMOVE</button></div>`:""}).join("")}
   <button class="full" ${f.gear.length>=gearCap(f)?"disabled":""} onclick="equipMenu(${id})">EQUIP ITEM</button>`;
  }else if(type==="items"){
-  extra=`<p>${d[4]}</p>${stat("Compatible Fates",itemRole(d))}${stat(d[5].toUpperCase(),itemPower(f))}
+  extra=`<p>${esc(simpleItemDescription(f))}</p>${itemDetailPanel(f)}
   ${equipmentDetails(type,f)}${stat("Rune sockets",f.runes.length+"/"+socketCap(f))}
   ${f.runes.map(i=>{const r=find("runes",i);return r?`<div class="row">${definition("runes",r)[0]}${r.lv} · ${runeBonus(r)}<button onclick="unsocket(${id},${i})">REMOVE</button></div>`:""}).join("")}
   <button class="full" ${f.runes.length>=socketCap(f)?"disabled":""} onclick="runeMenu(${id})">SOCKET RUNE</button>`;
@@ -1288,7 +1290,7 @@ function runeOK(it,r){return !!r.void||(!it.dark&&!it.black&&!it.nebulous)||it.n
 function equipMenu(id){if(!gearUnlocked("items"))return toast("Equipment unlocks at LV 10");
  const f=find("fates",id);if(!f)return;
  const a=S.items.filter(it=>gearOK(f,it)&&!itemOwner(it.uid)).sort((a,b)=>itemPower(b)-itemPower(a)).slice(0,33);
- modal(`<h2>EQUIP ITEM</h2><p>Top 33 compatible, unequipped items · strongest first.</p><div class="grid">${a.map(it=>{const d=ITEMS[it.id],owner=itemOwner(it.uid),ok=gearOK(f,it);return `<div>${card("items",it,1,false)}<p class="bonus-detail">${esc(d[4])}</p><button class="full" ${!ok||owner||f.gear.length>=gearCap(f)?"disabled":""} onclick="equip(${id},${it.uid})">${owner?"EQUIPPED":!ok?"INCOMPATIBLE":f.gear.length>=gearCap(f)?"SLOTS FULL":"EQUIP"}</button></div>`}).join("")||"<p>No items.</p>"}</div>${claimButton()}`);
+ modal(`<h2>EQUIP ITEM</h2><p>Top 33 compatible, unequipped items · strongest first.</p><div class="grid">${a.map(it=>{const d=ITEMS[it.id],owner=itemOwner(it.uid),ok=gearOK(f,it);return `<div>${card("items",it,1,false)}<p class="bonus-detail">${esc(simpleItemDescription(it))}</p><button class="full" onclick="inspect(\'items\',${it.uid})">DETAILS</button><button class="full" ${!ok||owner||f.gear.length>=gearCap(f)?"disabled":""} onclick="equip(${id},${it.uid})">${owner?"EQUIPPED":!ok?"INCOMPATIBLE":f.gear.length>=gearCap(f)?"SLOTS FULL":"EQUIP"}</button></div>`}).join("")||"<p>No items.</p>"}</div>${claimButton()}`);
 }
 async function autoLoadout(mode){
  if(busy||autoMode)return toast("Stop active battles or automation first");
