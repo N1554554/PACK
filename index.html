@@ -3085,13 +3085,29 @@ const EONA_BUNDLES=[
 ];
 let eonaStatus=null,eonaLoading=false;
 function eonaTreasury(){
-const used=eonaStatus?.purchased||[];
-return '<div class="eona-treasury"><div class="eona-intro"><img class="eona-portrait" src="https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/H/F8C54E0E-40F8-497D-84F5-3BC969E2B860.png" alt="Eona, keeper of the Treasury"><small>THE CHROME SANCTUM</small><h2>EONA’S TREASURY</h2><p>Offerings of starlight. Power for your journey beyond the void.</p><div class="eona-pledge">✧ DOUBLE GEMS on your first purchase of EACH bundle ✧</div></div><div class="eona-grid">'+EONA_BUNDLES.map(b=>{
-const eligible=eonaStatus?!used.includes(String(b.gems)):null;
-const total=eligible===false?b.gems:b.gems*2;
-const ribbon=b.flag?'<div class="eona-ribbon">'+b.flag+'</div>':'';
-return '<article class="eona-bundle '+(b.flag==="RECOMMENDED"?'featured ':b.flag==="BEST VALUE"?'best ':'')+'">'+ribbon+'<div class="eona-bundle-title">'+b.label+' OFFERING</div><div class="eona-glyph" aria-hidden="true">◇ ✧ ◇</div><div class="eona-count">'+Number(b.gems).toLocaleString('en-US')+' GEMS</div><div class="eona-rate">+'+b.value+'% MORE GEMS vs $0.99 bundle</div><div class="eona-bonus">'+(eligible===false?'FIRST-PURCHASE BONUS USED':'FIRST PURCHASE: '+Number(b.gems*2).toLocaleString('en-US')+' TOTAL GEMS')+'</div><div class="eona-price">'+b.price+' USD</div><button class="eona-buy" onclick="packLiveCheckout('+b.gems+',this)">CLAIM '+(eligible===false?b.gems.toLocaleString('en-US'):total.toLocaleString('en-US'))+' GEMS · ;
-}).join('')+'</div><p class="eona-note">+% values compare base Gems per dollar with the $0.99 pack (rounded). First-purchase 2× bonus applies separately to each tier, once per account, and cannot be combined with future purchases of that tier. Your checkout displays the USD price; verified payment credits Gems securely. Previously purchased tiers do not requalify. Sign in before purchasing.</p></div>';
+ const used=eonaStatus?.purchased||[];
+ const cards=EONA_BUNDLES.map(b=>{
+  const eligible=eonaStatus?!used.includes(String(b.gems)):null;
+  const count=eligible===false?b.gems:b.gems*2;
+  const label=b.flag?'<div class="eona-ribbon">'+b.flag+'</div>':'';
+  const klass=b.flag==='RECOMMENDED'?'featured':b.flag==='BEST VALUE'?'best':'';
+  return '<article class="eona-bundle '+klass+'">'+label
+   +'<div class="eona-bundle-title">'+b.label+' OFFERING</div>'
+   +'<div class="eona-glyph">◇ ✧ ◇</div>'
+   +'<div class="eona-count">'+b.gems.toLocaleString('en-US')+' GEMS</div>'
+   +'<div class="eona-rate">+'+b.value+'% MORE GEMS vs $0.99 bundle</div>'
+   +'<div class="eona-bonus">'+(eligible===false?'FIRST-PURCHASE BONUS USED':'FIRST PURCHASE: '+(b.gems*2).toLocaleString('en-US')+' TOTAL GEMS')+'</div>'
+   +'<div class="eona-price">$'+b.price+' USD</div>'
+   +'<button class="eona-buy" onclick="packLiveCheckout('+b.gems+',this)">CLAIM '+count.toLocaleString('en-US')+' GEMS · $'+b.price+'</button>'
+   +'</article>';
+ }).join('');
+ return '<div class="eona-treasury"><div class="eona-intro">'
+  +'<img class="eona-portrait" src="https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/H/F8C54E0E-40F8-497D-84F5-3BC969E2B860.png" alt="Eona">'
+  +'<small>THE CHROME SANCTUM</small><h2>EONA’S TREASURY</h2>'
+  +'<p>Offerings of starlight. Power for your journey beyond the void.</p>'
+  +'<div class="eona-pledge">✧ DOUBLE GEMS on your first purchase of EACH bundle ✧</div></div>'
+  +'<div class="eona-grid">'+cards+'</div>'
+  +'<p class="eona-note">Percentage bonuses compare base Gems per dollar against the $0.99 bundle, rounded. Double Gems applies once per account for each tier. Past purchases count. Verified Stripe payments credit Gems securely.</p></div>';
 }
 async function eonaLoadStatus(){
 if(eonaLoading||!window.packDB||!window.packCloudReady?.())return;
