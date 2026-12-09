@@ -1447,7 +1447,7 @@ function makeFighter(f,enemy,index,raw=false){
  if(enemy&&f.galacticStats)Object.assign(s,f.galacticStats);
  if(enemy&&f.snapshot&&["hp","atk","def","heal"].every(k=>Number.isFinite(f.snapshot[k])&&f.snapshot[k]>=0)&&f.snapshot.hp>0)Object.assign(s,f.snapshot);
  return {...s,max:s.hp,lives:!enemy&&(f.gear||[]).some(id=>{const it=find("items",id);return it?.id>=18&&it.id<=21&&gearOK(f,it)})?2:0,id:f.id,tier:f.tier,lv:f.lv,
- pirateCaptain:!!f.pirateCaptain,outlaw:f.outlaw,gear:enemy?[]:(f.gear||[]).slice(),void:!!f.void,nebulous:!!f.nebulous,galacticGear:f.galacticGear,leader:!!f.leader,beast:!!f.beast||!enemy&&S.beastUid===f.uid,mega:!!f.mega,boss:!!f.boss,key:(enemy?"e":"a")+index,role:FATES[f.id][2]};
+ pirateCaptain:!!f.pirateCaptain,outlaw:f.outlaw,gear:enemy?[]:(f.gear||[]).slice(),void:!!f.void,nebulous:!!f.nebulous,galacticGear:f.galacticGear,leader:!!f.leader,beast:!!f.beast||!enemy&&S.beastUid===f.uid,mega:!!f.mega,boss:!!f.boss,key:(enemy?"e":"a")+index,role:definition("fates",f)[2]};
 }
 function fighterHTML(f){
  let visual=f.kaiju?kaijuFateCard(f.kaiju):card("fates",{...f,gear:f.gear||[],leader:f.leader||f.id===64},1,false);if(f.galacticGear?.length){const marks=f.galacticGear.map(it=>"◆"+"·".repeat((it.runes||[]).length)).join(" ");const lines=f.galacticGear.flatMap(it=>[bonusLabel(ITEMS[it.id][5],itemPower(it)),...(it.runes||[]).map(runeBonus)]);visual=visual.replace('<div class="equipment"></div>','<div class="equipment">'+esc(marks)+'</div><div class="card-bonuses">'+lines.map(l=>"<div>"+esc(l)+"</div>").join("")+"</div>");}
@@ -1461,7 +1461,7 @@ function updateFighter(f){
  e.classList.toggle("dead",f.hp<=0);
 }
 async function battleTravel(f,target,heal=false){if(speed>=32||matchMedia("(prefers-reduced-motion: reduce)").matches)return;const a=$(f.key),b=$(target.key);if(!a||!b||!a.animate)return;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),dx=y.left+y.width/2-x.left-x.width/2,dy=y.top+y.height/2-x.top-x.height/2,d=Math.max(48,340/animationSpeed());a.style.zIndex="20";if(speed<=4)sound(heal?"healCast":"dash");const anim=a.animate([{transform:"translate(0,0) scale(1)"},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.52},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.65},{transform:"translate(0,0) scale(1)"}],{duration:d,easing:"ease-in-out"});await wait(d*.52);anim.finished.catch(()=>{}).then(()=>{a.style.zIndex="";});}
-function effect(f,amount,heal=false){const e=$(f.key);if(!e)return;const face=e.querySelector(".battle-card-face");if(face?.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)face.animate([{filter:"brightness(1)"},{filter:"brightness(1.9)",offset:.25},{filter:"brightness(1)"}],{duration:Math.max(48,220/animationSpeed()),easing:"ease-out"});}
+function effect(f,amount,heal=false){const e=$(f.key);if(!e)return;const face=e.querySelector(".battle-card-face");if(speed<32&&face?.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)face.animate([{filter:"brightness(1)"},{filter:"brightness(1.9)",offset:.25},{filter:"brightness(1)"}],{duration:Math.max(48,220/animationSpeed()),easing:"ease-out"});}
 function alive(a){return a.filter(f=>f.hp>0)}
 async function startBattle(mode,enemies,meta={}){
  if(busy)return;
@@ -1498,7 +1498,7 @@ async function startBattle(mode,enemies,meta={}){
     updateFighter(target);effect(target,n);
     
     if(speed<=8)sound(target.hp<=0?"death":f.mega?"megaHit":f.role===3?"beast":f.role===1?"guard":"hit");
-    $("combatLog").textContent=`ROUND ${round} · ${f.kaiju?"KAIJU":FATES[f.id][0]} dealt ${combatFmt(n)} damage${speed>32?" · ×"+Number(battleHitMultiplier().toFixed(2))+" hits":""}\n`+$("combatLog").textContent.slice(0,500);
+    $("combatLog").textContent=`ROUND ${round} · ${f.kaiju?"KAIJU":definition("fates",f)[0]} dealt ${combatFmt(n)} damage${speed>32?" · ×"+Number(battleHitMultiplier().toFixed(2))+" hits":""}\n`+$("combatLog").textContent.slice(0,500);
    }
    if(speed<32)await wait(350/animationSpeed());
   }
@@ -2599,7 +2599,7 @@ function paint(){
  if(typeof FATES==="undefined")return;
 
  document.querySelectorAll(
- "#app .card,#app .fighter,#modal .card"
+ "#app .card,#app .fighter:not(.battle-fate),#modal .card"
  ).forEach(el=>{
  const text=el.querySelector(".cardName")?.textContent || el.querySelector("small")?.textContent || el.textContent.trim();
 
@@ -2612,7 +2612,7 @@ function paint(){
  const fallback=FATES.includes(fate)?"IMG_9911.jpeg":RUNES.includes(fate)?"IMG_9935.jpeg?v=art2":"IMG_9934.jpeg?v=art2";
  const path=outlaw?"../H/IMG_"+el.dataset.artKey.slice(7)+".jpeg":art[fate[0]]||"../"+fallback;
 
- const old=el.querySelector(".portrait,.art,.card-art,.fighter-art");
+ const old=el.querySelector(":scope > .portrait,:scope > .art,:scope > .card-art,:scope > .fighter-art");
 
  if(!old||old.dataset.packArt||old.dataset.artPending||old.querySelector("img")||el.querySelector("img[data-pack-art]"))return;
  old.dataset.artPending="1";
@@ -2633,9 +2633,9 @@ function paint(){
  `;
 
  if(path.includes("Forgotten%20void/")){img.style.objectFit="contain";img.style.objectPosition="center";img.style.background="#000";}
- img.onerror=()=>{const url=base.replace(/Untitled%20folder\/$/,"")+fallback;if(img.src!==url)img.src=url;else {delete old.dataset.artPending;img.onerror=null;}};
+ img.onerror=()=>{const url=base.replace(/Untitled%20folder\/$/,"")+fallback;if(img.src!==url)img.src=url;else {img.onerror=null;old.dataset.artPending="failed";}};
  img.onload=()=>{
- if(old.isConnected)old.replaceWith(img);
+ if(old.isConnected){img.style.aspectRatio="2/3";img.style.height="auto";img.style.minHeight="0";img.style.objectFit="contain";old.replaceWith(img);}
  };
  });
 }
@@ -3317,5 +3317,16 @@ function supplyEligible(k,f){return k==="treat"?FATES[f.id][2]===3:k==="breakfas
 function supplyTarget(k,p=0){const t=k==="whet"?"items":k==="essence"?"runes":"fates",rows=S[t].filter(f=>supplyEligible(k,f)&&(t!=="fates"||!voidAway(f.uid))),pages=Math.max(1,Math.ceil(rows.length/24));p=Math.max(0,Math.min(p,pages-1));modal('<h2>'+esc(consumableName(k))+' · '+(p+1)+'/'+pages+'</h2>'+fmButton("PREVIOUS","supplyTarget('"+k+"',"+(p-1)+")",!p)+fmButton("NEXT","supplyTarget('"+k+"',"+(p+1)+")",p+1>=pages)+'<div class="grid">'+rows.slice(p*24,p*24+24).map(f=>'<div>'+card(t,f,1,false)+fmButton("APPLY","supplyPermanent('"+k+"','"+t+"',"+f.uid+")")+'</div>').join("")+'</div>'+claimButton());}
 function supplyPermanent(k,t,id){const f=find(t,id);if(!f||busy||autoMode||!supplyEligible(k,f))return;const n=Number(prompt("Quantity to use (available "+(consumables()[k]||0)+")","1"));if(!Number.isSafeInteger(n)||n<1||n>consumables()[k])return;if(!confirm("Consume "+n+" "+consumableName(k)+" permanently?"))return;const field={banner:"guildBannerMastery",charm:"charmMastery",whet:"supplyMastery",essence:"supplyMastery",treat:"creatureMastery",breakfast:"leaderMastery",x0:"peltDiscount"}[k];if(field)f[field]=(f[field]||0)+n;else if(k==="x1"){const family=f.outlaw?"pirate":f.id>=117?"cosmos":f.id>=89?"black":f.id>=65?"nebula":f.id>=28?"dark":f.leader?"galactic":"standard";const b=S.packRitualBonus||(S.packRitualBonus={});b[family]=(b[family]||0)+n;}else return;consumables()[k]-=n;save();closeModal();render();}
 function ritualPackMultiplier(k){return 1+(S.packRitualBonus?.[k]||0)/100;}
-</script></body>
+</script><style id="battle-art-layout-repair">
+#app .arena .fighters{display:flex!important;flex-wrap:wrap!important;justify-content:center!important;align-items:stretch!important;gap:6px!important}
+#app .arena .fighters>.battle-fate{flex:0 0 calc((100% - 12px)/3)!important;width:calc((100% - 12px)/3)!important;max-width:180px!important;min-width:0!important;position:relative!important;grid-area:auto!important;margin:0!important;transform:none}
+#app .arena .battle-card-face{display:block!important;flex:1 1 auto!important;min-height:0!important;overflow:hidden!important}
+#app .arena .battle-card-face>.card{display:flex!important;flex-direction:column!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;overflow:hidden!important;transform:none!important}
+#app .arena .battle-card-face>.card>.portrait,#app .arena .battle-card-face>.card>img{display:block!important;position:relative!important;inset:auto!important;flex:0 0 auto!important;width:100%!important;height:auto!important;aspect-ratio:2/3!important;min-height:0!important;max-height:none!important;object-fit:contain!important;margin:0 0 4px!important}
+#app .arena .battle-card-face .portrait svg{display:block;width:100%;height:100%}
+#app .arena .battle-vitals{flex:0 0 auto!important;position:relative!important;min-height:35px}
+#app .arena .battle-vitals small{line-height:1.25;overflow-wrap:anywhere}
+#app .arena .vs{padding:12px 0}
+#app .arena .hp i{transition:none!important}
+</style></body>
 </html>
