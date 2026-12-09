@@ -532,10 +532,13 @@ function toast(text){
  toastTimer=setTimeout(()=>$("toast").style.display="none",2400);
 }
 
+let packUpgradeScroll=null;
+document.addEventListener("click",event=>{const b=event.target.closest?.("button,[onclick]");if(!b)return;const action=b.getAttribute("onclick")||"";if(!/upgrad|levelup|vestigeBuy|cosmosBuild|empireBulk|buildingBatch|kBuild|charterMaxCrew/i.test(action)&&!/^\s*(?:MAX AFFORDABLE|UPGRADE|MAX UPGRADE|LEVEL UP)/i.test(b.textContent))return;const snap={page,y:window.scrollY,modal:$("modal").scrollTop,overlay:$("overlay").scrollTop,open:$("overlay").classList.contains("open"),action};packUpgradeScroll=snap;setTimeout(()=>{if(packUpgradeScroll===snap)packUpgradeScroll=null;},500);},true);
+function restoreUpgradeScroll(){const p=packUpgradeScroll;if(!p||p.page!==page)return;window.scrollTo(0,p.y);if(p.open&&$("overlay").classList.contains("open")){$("modal").scrollTop=p.modal;$("overlay").scrollTop=p.overlay;}}
 function modal(html){
  $("modal").innerHTML=html;
  $("overlay").classList.add("open");
- $("modal").scrollTop=0;$("overlay").scrollTop=0;
+ if(packUpgradeScroll?.open&&packUpgradeScroll.page===page)restoreUpgradeScroll();else{$("modal").scrollTop=0;$("overlay").scrollTop=0;}
 }
 function closeModal(){if(S.pirateDebt)return;$("overlay").classList.remove("open")}
 function claim(){closeModal();render()}
@@ -678,7 +681,7 @@ function render(){if(page!=="merchant"){document.getElementById("merchantBackdro
  }[page]||home)();
  if(page==="home"){if(document.getElementById("packBoot")){const root=$("app");setTimeout(()=>{if(page==="home"&&!document.getElementById("accountRoadmap"))root.insertAdjacentHTML("beforeend",packBackgroundMenu()+accountRoadmap());},700);}else $("app").insertAdjacentHTML("beforeend",packBackgroundMenu()+accountRoadmap());}
  if(["charter","carrier","explore","planets","fleet"].includes(page))$("app").insertAdjacentHTML("afterbegin",charterNavigation());
- save();
+ save();restoreUpgradeScroll();
 }
 
 function portrait(role,type="fates"){
