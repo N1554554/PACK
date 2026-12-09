@@ -760,7 +760,7 @@ function card(type,f,count=1,click=true){
  <div class="cardName">${fateDisplayName(type,f)} · LV ${f.lv}</div>${type==="fates"&&f.void&&forgottenCount(f)?`<div class="cardMeta">Forgotten${forgottenCount(f)}</div>`:""}
  <div class="cardMeta">${rarity(type,f).toUpperCase()} · ${type==="fates"?(f.leader?"LEADER":ROLES[role]):type==="items"?"ITEM":"RUNE"}</div>
  ${type==="items"?`<div class="cardMeta" style="font-weight:bold;color:#eee">EQUIP: ${itemRole(d)}</div>`:""}
- <div class="equipment">${gear}</div>${cardBonus(type,f)}</div>`;
+ <div class="equipment">${gear}</div>${type==="fates"?"":cardBonus(type,f)}</div>`;
 }
 function favorite(type,id){
  const f=find(type,id);if(!f)return;
