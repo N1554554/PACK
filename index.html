@@ -2118,9 +2118,12 @@ const NETWORK_TABS=[
  ["private","PRIVATE",11],["rankings","RANKINGS",12],
  ["raids","RAIDS",15],["guilds","GUILDS",18]
 ];
+function discordCommunityPanel(){return '<section class="panel" style="border-color:#777fce;background:linear-gradient(145deg,#20233c,#101116);text-align:center"><small>OFFICIAL PACK COMMUNITY</small><h3>JOIN OUR DISCORD</h3><p>Meet commanders, share strategies and receive a one-time welcome reward of 100 Gems.</p><a href="https://discord.gg/MwCtPXutZ" target="_blank" rel="noopener noreferrer" onclick="discordInviteOpened()" style="display:block;padding:12px;background:#414a9c;color:white;text-decoration:none;border-radius:4px">JOIN DISCORD</a><button id="discordRewardButton" class="full" style="margin-top:8px" onclick="claimDiscordWelcome()" '+(S.discordWelcomeClaimed||!S.discordInviteOpened?'disabled':'')+'>'+(S.discordWelcomeClaimed?'100 GEMS · CLAIMED':'I JOINED · CLAIM 100 GEMS')+'</button><small>One reward per saved commander. Membership is self-confirmed.</small></section>';}
+function discordInviteOpened(){S.discordInviteOpened=true;save();const b=$("discordRewardButton");if(b&&!S.discordWelcomeClaimed)b.disabled=false;}
+function claimDiscordWelcome(){if(busy||!S.discordInviteOpened||S.discordWelcomeClaimed)return;if(!confirm("Confirm you have joined the official PACK Discord."))return;S.discordWelcomeClaimed=true;S.gems=(Number(S.gems)||0)+100;save();header();const b=$("discordRewardButton");if(b){b.disabled=true;b.textContent="100 GEMS · CLAIMED";}sound("win");toast("Discord welcome reward · +100 Gems");}
 function network(){
  const entry=NETWORK_TABS.find(t=>t[0]===netTab);
- $("app").innerHTML=`<h2>NETWORK</h2>
+ $("app").innerHTML=`<h2>NETWORK</h2>${discordCommunityPanel()}
  <div class="notice">OFFLINE SIMULATION · AI commanders. Messages and rankings are stored locally, not transmitted to other players.</div>
  <div class="grid" style="margin:12px 0">${NETWORK_TABS.map(t=>`<button onclick="netTab='${t[0]}';render()">${t[1]}${S.level<t[2]?" · "+t[2]:""}</button>`).join("")}</div>
  <div id="networkBody"></div>`;
@@ -2389,7 +2392,7 @@ window.packPlayer=async id=>{
 const originalNetwork=network;
 network=function(){
  const g=++generation;
- $('app').innerHTML='<h2>NETWORK / ONLINE</h2><div class="notice">Online social hub · Guild membership applications require leader approval.</div><div id="onlineStatus"></div><div id="onlineBody"></div>';
+ $('app').innerHTML='<h2>NETWORK / ONLINE</h2>'+discordCommunityPanel()+'<div class="notice">Online social hub · Guild membership applications require leader approval.</div><div id="onlineStatus"></div><div id="onlineBody"></div>';
  const root=$('onlineBody');
  if(!db){root.textContent='Network library unavailable. Check your connection.';return}
  const status=t=>{if($('onlineStatus'))$('onlineStatus').textContent=t};
