@@ -3331,5 +3331,7 @@ function ritualPackMultiplier(k){return 1+(S.packRitualBonus?.[k]||0)/100;}
 #app .arena .battle-vitals small{line-height:1.25;overflow-wrap:anywhere}
 #app .arena .vs{padding:12px 0}
 #app .arena .hp i{transition:none!important}
-</style></body>
+</style><script>
+(function(){let shown=false;setInterval(()=>{if(shown||!window.packCloudReady?.()||window.packCloudOwner?.()!=="1c4ecf64-6011-4816-b2d0-8e89999fab53"||busy||autoMode||document.getElementById("packBoot"))return;const a=S.pirateCompensation20261209;if(!a||a.seen)return;shown=true;a.seen=true;save();modal('<h2>RANKED REWARD CORRECTION</h2><p>Pirate Tokens were incorrectly awarded through Ranked battles. Your Pirate Token balance has been reset.</p>'+stat("Pirate Tokens removed",fmt(a.removed))+stat("Compensation","+1,000 Gems")+'<p>Your Gems have already been credited. Thank you for playing PACK.</p>'+claimButton());},2500);})();
+</script></body>
 </html>
