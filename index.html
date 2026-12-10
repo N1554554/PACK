@@ -494,28 +494,16 @@ function save(){
  catch(e){}
 }
 
+let packSoundLast={},packSoundVoices=0;
 function sound(type="click"){
- if(!S.sound)return;
+ if(!S.sound||document.hidden)return;
  try{
-  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
-  if(audio.state==="suspended")audio.resume();
-  const notes={
-   dash:[180,360,240],healCast:[523,784,1047],click:[220],menuTap:[620,310],open:[130,260,520],
-   hit:[160,85,45],guard:[90,180,70],beast:[65,45,30],megaHit:[220,110,55,28],death:[180,90,40],heal:[440,660,880],win:[523,659,784,1047,1319],
-   lose:[196,147,98,55],upgrade:[330,440,660],
-   riftEnter:[48,65,49,82,110],riftLoot:[330,495,660,990],riftEmpty:[110,73,55],riftThreat:[55,58,55,110,58,44],darkPackDing:[1046.5,1568,2093],voidDiscovery:[55,82,110,165,220,330,440,660,880],rare:[440,550,660,880]
-  }[type]||[220];
-  notes.forEach((hz,i)=>{
-   const o=audio.createOscillator(),g=audio.createGain();
-   const t=audio.currentTime+i*(type==="menuTap"?.025:type==="darkPackDing"?.045:.075);
-   o.type=["hit","guard","beast","megaHit","death"].includes(type)?"triangle":"sine";
-   o.frequency.setValueAtTime(hz,t);
-   g.gain.setValueAtTime(.0001,t);
-   g.gain.exponentialRampToValueAtTime(type==="menuTap"?.025:.055,t+.01);
-   g.gain.exponentialRampToValueAtTime(.0001,t+(type==="menuTap"?.055:type==="darkPackDing"?.42:.15));
-   o.connect(g);g.connect(audio.destination);
-   o.start(t);o.stop(t+(type==="menuTap"?.065:type==="darkPackDing"?.43:.16));
-  });
+ audio=audio||new(window.AudioContext||window.webkitAudioContext)();if(audio.state==="suspended")audio.resume().catch(()=>{});
+ const combat=["dash","healCast","hit","guard","beast","megaHit","death","heal","round"].includes(type),now=audio.currentTime,interval=combat?.075:.15;if(now-(packSoundLast[type]??-10)<interval||packSoundVoices>28)return;packSoundLast[type]=now;
+ const notes={dash:[210,95],healCast:[440,660,880],click:[220],menuTap:[620,310],open:[130,260,520],hit:[160,75],guard:[320,180,90],beast:[85,42],megaHit:[180,90,40],death:[160,80,35],heal:[523,659,1047],win:[392,523,659,784,1047,1319],lose:[196,147,98,55],upgrade:[330,440,660],riftEnter:[48,65,49,82,110],riftLoot:[330,495,660,990],riftEmpty:[110,73,55],riftThreat:[55,58,55,110,58,44],darkPackDing:[1046.5,1568,2093],voidDiscovery:[55,82,110,165,220,330,440,660,880],rare:[440,550,660,880],scan:[330,440,660,880],warp:[65,130,260,520],engage:[82,110,165],round:[330,495],boss:[55,58,82,55],loot:[660,880,1320]}[type]||[220];
+ const impact=["hit","guard","beast","megaHit","death"].includes(type),fast=combat&&speed>8,step=fast?.022:impact?.035:type==="menuTap"?.025:.075;
+ notes.forEach((hz,i)=>{if(packSoundVoices>=32)return;const o=audio.createOscillator(),g=audio.createGain(),t=now+i*step,d=fast?.075:impact?.16:["win","loot","darkPackDing","rare"].includes(type)?.32:.15;packSoundVoices++;o.type=impact?"triangle":type==="dash"?"sawtooth":"sine";o.frequency.setValueAtTime(hz,t);if(impact||type==="dash")o.frequency.exponentialRampToValueAtTime(Math.max(25,hz*.42),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(fast?.025:impact?.055:.035,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(audio.destination);o.onended=()=>{packSoundVoices--;o.disconnect();g.disconnect()};o.start(t);o.stop(t+d+.01)});
+ if(impact&&packSoundVoices<28){const d=fast?.035:.085,buf=audio.createBuffer(1,Math.ceil(audio.sampleRate*d),audio.sampleRate),v=buf.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=(Math.random()*2-1)*Math.pow(1-i/v.length,3);const n=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();n.buffer=buf;f.type="lowpass";f.frequency.value=type==="guard"?2400:850;g.gain.value=fast?.025:.07;n.connect(f);f.connect(g);g.connect(audio.destination);packSoundVoices++;n.onended=()=>{packSoundVoices--;n.disconnect();f.disconnect();g.disconnect()};n.start(now);}
  }catch(e){}
 }
 
@@ -1459,7 +1447,7 @@ function updateFighter(f){
  $(f.key+"text").textContent=combatFmt(f.hp)+"/"+combatFmt(f.max)+(f.lives?" · "+(f.lives+1)+" LIVES":"");
  e.classList.toggle("dead",f.hp<=0);
 }
-async function battleTravel(f,target,heal=false){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const a=$(f.key),b=$(target.key);if(!a||!b||!a.animate)return;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),dx=y.left+y.width/2-x.left-x.width/2,dy=y.top+y.height/2-x.top-x.height/2,d=Math.max(72,340/animationSpeed());a.style.zIndex="20";if(speed<=4)sound(heal?"healCast":"dash");const anim=a.animate([{transform:"translate(0,0) scale(1)"},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.52},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.65},{transform:"translate(0,0) scale(1)"}],{duration:d,easing:"ease-in-out"});await wait(d*.52);anim.finished.catch(()=>{}).then(()=>{a.style.zIndex="";});}
+async function battleTravel(f,target,heal=false){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;const a=$(f.key),b=$(target.key);if(!a||!b||!a.animate)return;const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),dx=y.left+y.width/2-x.left-x.width/2,dy=y.top+y.height/2-x.top-x.height/2,d=Math.max(72,340/animationSpeed());a.style.zIndex="20";sound(heal?"healCast":"dash");const anim=a.animate([{transform:"translate(0,0) scale(1)"},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.52},{transform:"translate("+dx*.78+"px,"+dy*.78+"px) scale(1)",offset:.65},{transform:"translate(0,0) scale(1)"}],{duration:d,easing:"ease-in-out"});await wait(d*.52);anim.finished.catch(()=>{}).then(()=>{a.style.zIndex="";});}
 function effect(f,amount,heal=false){const e=$(f.key);if(!e)return;const face=e.querySelector(".battle-card-face");if(face?.animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches)face.animate([{filter:"brightness(1)"},{filter:"brightness(1.9)",offset:.25},{filter:"brightness(1)"}],{duration:Math.max(90,220/animationSpeed()),easing:"ease-out"});}
 function alive(a){return a.filter(f=>f.hp>0)}
 async function startBattle(mode,enemies,meta={}){
@@ -1471,7 +1459,7 @@ async function startBattle(mode,enemies,meta={}){
  const A=team.map((f,i)=>{const a=makeFighter(f,false,i,!!meta.nebulous);if(["guild","guildBattle","conquest","siege"].includes(mode))for(const k of ["hp","max","atk","def","heal"])a[k]=Math.floor(a[k]*(1+(f.guildBannerMastery||0)/100));return a;});
  const ownedKaiju=S.kaijuCollection?.[S.kaijuDeployed];if(ownedKaiju&&["ranked","unranked"].includes(mode)&&meta.nebulous)A.push(makeFighter({kaiju:ownedKaiju},false,A.length,true));const B=enemies.map((f,i)=>makeFighter(f,true,i,!!meta.nebulous));cosmosCombat(A,mode);if(meta.pirate)for(const f of B)for(const k of ["hp","max","atk","def","heal"])f[k]*=pirateStrength();
  for(const side of [A,B])if(!meta.nebulous&&side.some(f=>f.id===64))for(const f of side){const m=f.id>=28?3:2;for(const k of ["hp","max","atk","def","heal"])f[k]*=m;}
- battleState={A,B,mode};
+ battleState={A,B,mode};sound(meta.captain||meta.boss?"boss":["explore","dark","nebula","treasure"].includes(mode)?"warp":"engage");
  $("app").innerHTML=`<h2>${esc(meta.name||mode.toUpperCase())}</h2>
  <div class="row"><small id="roundCounter">ROUND 1</small><div class="battle-speed">${speedControl()}</div></div>
  ${meta.galactic?`<div class="panel"><h3>GALACTIC THREAT</h3>${stat("Enemy carrier level",meta.galactic.carrier)}${stat("Role-specific carrier bonus","+"+meta.galactic.boost+"%")}${stat("Merchant combat elixirs","+"+meta.galactic.merchant+"%")}${stat("Galactic scaling","×"+meta.galactic.scale.toFixed(2))}</div>`:""}<div class="arena"><div class="fighters enemy ${B.length>6?"crowded":""}">${B.map(fighterHTML).join("")}</div>
@@ -1480,7 +1468,7 @@ async function startBattle(mode,enemies,meta={}){
  <div class="log" id="combatLog"></div><div id="battleResult"></div>`;
  let round=0;
  while(alive(A).length&&alive(B).length&&round<(meta.nebulous?160:80)){
-  round++;if($("roundCounter"))$("roundCounter").textContent="ROUND "+round+(round>=60?" · SUDDEN DEATH":round>=40?" · ESCALATION":"");for(const f of [...A,...B])if(f.id>=28&&f.role===3&&f.hp>0){f.atk*=1.08;f.def*=1.04;}
+  round++;if(round===40||round===60)sound("boss");else if(speed<=8||round%5===0)sound("round");if($("roundCounter"))$("roundCounter").textContent="ROUND "+round+(round>=60?" · SUDDEN DEATH":round>=40?" · ESCALATION":"");for(const f of [...A,...B])if(f.id>=28&&f.role===3&&f.hp>0){f.atk*=1.08;f.def*=1.04;}
   for(const f of [...A,...B]){
    if(f.hp<=0)continue;
    const own=A.includes(f)?A:B,other=own===A?B:A;
@@ -1492,11 +1480,11 @@ async function startBattle(mode,enemies,meta={}){
     await battleTravel(f,target,true);target.hp+=n;updateFighter(target);effect(target,n,true);sound("heal");
    }else{
     const pool=alive(other).filter(x=>x.id<65||f.id>=28);if(!pool.length)continue;const target=pool.find(x=>x.role===1)||pick(pool);
-    let n=Math.min(1e300,Math.floor(nebulaHit(f,target,round,!!meta.nebulous)*battleHitMultiplier()));const guard=pool.find(x=>x!==target&&x.id>=28&&x.role===1&&(x.id<65||f.id>=28));if(guard){const share=Math.floor(n*.25);guard.hp=Math.max(0,guard.hp-share);n-=share;updateFighter(guard);effect(guard,share);if(speed<=8)sound("guard");}
+    let n=Math.min(1e300,Math.floor(nebulaHit(f,target,round,!!meta.nebulous)*battleHitMultiplier()));const guard=pool.find(x=>x!==target&&x.id>=28&&x.role===1&&(x.id<65||f.id>=28));if(guard){const share=Math.floor(n*.25);guard.hp=Math.max(0,guard.hp-share);n-=share;updateFighter(guard);effect(guard,share);sound("guard");}
     await battleTravel(f,target);target.hp=Math.max(0,target.hp-n);
     updateFighter(target);effect(target,n);
     
-    if(speed<=8)sound(target.hp<=0?"death":f.mega?"megaHit":f.role===3?"beast":f.role===1?"guard":"hit");
+    sound(target.hp<=0?"death":f.mega?"megaHit":f.role===3?"beast":f.role===1?"guard":"hit");
     $("combatLog").textContent=`ROUND ${round} · ${f.kaiju?"KAIJU":definition("fates",f)[0]} dealt ${combatFmt(n)} damage${speed>32?" · ×"+Number(battleHitMultiplier().toFixed(2))+" hits":""}\n`+$("combatLog").textContent.slice(0,500);
    }
    await wait(Math.max(48,350/animationSpeed()));
@@ -1947,7 +1935,7 @@ async function expedition(){
  if(!S.team.some(id=>find("fates",id)))return toast("Deploy Fates first");
  busy=true;
  const name=pick(["Neryst","Oblivion","Astra","Null","Erebus","Vesper"])+"-"+rand(999);
- $("app").innerHTML=`<div class="panel center"><div class="planet"></div><h2>SCANNING</h2><p>${name}</p></div>`;
+ sound("scan");$("app").innerHTML=`<div class="panel center"><div class="planet"></div><h2>SCANNING</h2><p>${name}</p></div>`;
  sound("open");await wait(Math.max(220,800/animationSpeed()));busy=false;
  if(Math.random()<.7){
   const t=threat();
