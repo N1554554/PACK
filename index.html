@@ -1309,7 +1309,7 @@ function stopAuto(){autoLossStreak=0;autoMode="";autoToken++;const e=document.ge
 function autoControl(mode){return S.level<40?'<p>Automation unlocks at LV 40</p>':`<button class="full" onclick="beginAuto('${mode}')">AUTO ${["ranked","unranked"].includes(mode)?"BATTLE":"EXPEDITION"}</button>`;}
 let autoBatchSteps=0;
 function beginAuto(mode){if(mode==="ranked"&&S.level<50)return;if(mode==="rift"&&!deathRiftUnlocked())return;if(busy||autoMode||S.level<(mode==="nebula"?1000:mode==="dark"?50:40)||!S.team.some(id=>find("fates",id)&&!voidAway(id)))return;autoBatchSteps=0;autoLossStreak=0;autoMode=mode;autoToken++;document.getElementById("autoStop")?.remove();const e=document.createElement("button");e.id="autoStop";e.textContent="STOP AUTO";e.style.cssText="position:fixed;top:90px;right:10px;z-index:300;background:#702a32;color:white;padding:12px";e.onclick=stopAuto;document.body.appendChild(e);autoNext(mode);}
-function autoNext(mode){if(autoMode!==mode)return;if(autoBatchSteps>=1000){stopAuto();toast("1,000 expeditions complete · restart Auto to continue");return;}const token=autoToken;setTimeout(()=>{if(autoMode!==mode||token!==autoToken||busy)return;autoBatchSteps++;if(mode==="unranked"){closeModal();page="battle";unrankedBattle();}else if(mode==="ranked"){closeModal();page="battle";rankedBattle();}else if(mode==="dark"){darkExpedition();}else if(mode==="nebula"){closeModal();page="explore";nebulousExpedition();}else if(mode==="rift"){deathRiftEnter();}else if(mode==="treasure"){treasureExpedition(0,true);}else nextExpedition();},Math.max(300,900/animationSpeed()));}
+function autoNext(mode){if(autoMode!==mode)return;if(autoBatchSteps>=1000){stopAuto();toast("1,000 expeditions complete · restart Auto to continue");return;}const token=autoToken;setTimeout(()=>{if(autoMode!==mode||token!==autoToken)return;if(busy){autoNext(mode);return;}autoBatchSteps++;if(mode==="unranked"){closeModal();page="battle";unrankedBattle();}else if(mode==="ranked"){closeModal();page="battle";rankedBattle();}else if(mode==="dark"){darkExpedition();}else if(mode==="nebula"){closeModal();page="explore";nebulousExpedition();}else if(mode==="rift"){deathRiftEnter();}else if(mode==="treasure"){treasureExpedition(0,true);}else nextExpedition();},Math.max(300,900/animationSpeed()));}
 function equip(id,i){if(!gearUnlocked("items"))return;
  const f=find("fates",id),it=find("items",i);
  if(!f||!it||itemOwner(i)||f.gear.length>=gearCap(f))return;
@@ -1452,6 +1452,7 @@ function effect(f,amount,heal=false){const e=$(f.key);if(!e)return;const face=e.
 function alive(a){return a.filter(f=>f.hp>0)}
 async function startBattle(mode,enemies,meta={}){
  if(busy)return;
+ try{
  const team=activeFateIds().map(id=>find("fates",id)).filter(f=>f&&!voidAway(f.uid));
  if(!team.length)return toast("Deploy Fates first");
  if(meta.captain&&!S.packPopupDisabled?.pirateCaptain){queuePackDiscovery("pirateCaptain");showPackDiscovery();while(document.getElementById("packDiscoveryReveal")||packDiscoveryQueue.some(x=>x.k==="pirateCaptain")){showPackDiscovery();await wait(150);}}
@@ -1485,7 +1486,7 @@ async function startBattle(mode,enemies,meta={}){
     updateFighter(target);effect(target,n);
     
     sound(target.hp<=0?"death":f.mega?"megaHit":f.role===3?"beast":f.role===1?"guard":"hit");
-    $("combatLog").textContent=`ROUND ${round} · ${f.kaiju?"KAIJU":definition("fates",f)[0]} dealt ${combatFmt(n)} damage${speed>32?" · ×"+Number(battleHitMultiplier().toFixed(2))+" hits":""}\n`+$("combatLog").textContent.slice(0,500);
+    if($("combatLog"))$("combatLog").textContent=`ROUND ${round} · ${f.kaiju?"KAIJU":definition("fates",f)[0]} dealt ${combatFmt(n)} damage${speed>32?" · ×"+Number(battleHitMultiplier().toFixed(2))+" hits":""}\n`+$("combatLog").textContent.slice(0,500);
    }
    await wait(Math.max(48,350/animationSpeed()));
   }
@@ -1495,6 +1496,7 @@ async function startBattle(mode,enemies,meta={}){
  const ratio=a=>a.reduce((n,f)=>n+f.hp,0)/a.reduce((n,f)=>n+f.max,0);
  const won=alive(A).length>0&&(!alive(B).length||(!alive(B).some(f=>(f.id>=65&&f.id<89))||alive(A).some(f=>f.id>=28))&&ratio(A)>ratio(B));
  finishBattle(mode,won,meta);
+ }catch(error){combatRecover(error);}
 }
 function pirateCrewLoot(){const n=activeFateIds().map(id=>find("fates",id)).filter(f=>f?.outlaw&&!voidAway(f.uid)).length;if(!n)return "";const units=5000*n,ash=10*n;S.units+=units;S.soulAsh=(S.soulAsh||0)+ash;queueGems(n);let msg=" · OUTLAW LOOT +"+fmt(units)+" Units · +"+ash+" Ash · +"+n+" Gems";if(Math.random()<Math.min(1,.1*n)){S.starNectar=(S.starNectar||0)+1;msg+=" · +1 Nectar";}if(Math.random()<Math.min(1,.001*n*(1+.45*(n-1)))){S.atriums=(S.atriums||0)+1;msg+=" · +1 ATRIUM";}for(const k of ["voidTokens","pirateTokens"])if(Math.random()<.001*n*(k==="pirateTokens"?pirateDecay():1)){S[k]=(S[k]||0)+1;if(k==="pirateTokens")pirateTokenReveal();msg+=" · +1 "+k;}return msg;}
 function expeditionRewardSnapshot(){return {lengths:Object.fromEntries(["fates","items","runes"].map(t=>[t,S[t].length])),packs:{standard:S.packs||0,dark:S.darkPacks||0,cosmos:S.cosmosPacks||0,treasure:S.treasurePacks||0,pirate:S.piratePacks||0,forgotten:S.forgottenPacks||0,kaiju:S.kaijuPacks||0,consumables:S.consumablePacks||0,...Object.fromEntries(["aether","jungle","water"].map(k=>[k,S.branchPacks?.[k]||0]))},supplies:{...consumables()}};}
@@ -1930,8 +1932,10 @@ function darkExpedition(route=darkRoute){if(route==="system")return darkSystemEx
 function bountyFunds(n){return Math.floor(n*(1+potionBoost("bounty")/100));}
 function explorationUnits(){return boostedFunds(bountyFunds(10000+S.explored*5000+threat().lv*2500));}
 function nextExpedition(){if(busy)return;closeModal();page="explore";window.scrollTo(0,0);expedition();}
+function combatRecover(error){console.error("PACK expedition/combat error",error);busy=false;battleState=null;stopAuto();closeModal();try{render();}catch(e){console.error(e);}toast("Combat interrupted · please retry");}
 async function expedition(){
  if(busy||S.level<7)return;
+ try{
  if(!S.team.some(id=>find("fates",id)))return toast("Deploy Fates first");
  busy=true;
  const name=pick(["Neryst","Oblivion","Astra","Null","Erebus","Vesper"])+"-"+rand(999);
@@ -1944,6 +1948,7 @@ async function expedition(){
   const discoveryBefore=expeditionRewardSnapshot(),reward=explorationUnits(),text=exploreReward(name)+(cosmosDrop(!autoMode)?" · COSMOS PACK DISCOVERED":"");S.units+=reward;gainXP(40);save();header();
   modal(`<h2>DISCOVERY</h2><p>${esc(text)}</p><h3>+${fmt(reward)} UNITS</h3>${expeditionRewardCards(discoveryBefore)}<button class="full" onclick="nextExpedition()">NEXT EXPEDITION →</button>${claimButton()}`);if(autoMode==="explore")autoLossStreak=0;autoNext("explore");
  }
+ }catch(error){combatRecover(error);}
 }
 
 const FRUITS=[["Evolution Fruit","Raise eligible Standard, Dark, Black Void or Nebulous Fates, or standard gear, one rarity"],["Genesis Fruit","Make eligible Standard, Dark, Pitch Black or Nebulous Fates Mega"],["Ascension Fruit","Transform level 99 Standard into Dark, or Dark into Pitch Black"],["Lunar Mega Galaxy Fruit","Make a Dark Fate Mega"],["Sovereign Fruit","Make any eligible Fate, including Creatures, a Leader"],["Pitch Black Galaxy Fruit","Transform a Dark Fate into a Pitch Black Fate of the same role"],["Mega Pitch Black Galaxy Fruit","Make a Pitch Black Fate Mega"],["Dark Fate Galaxy Berries","Raise a Dark Fate one rarity"],["Black Void Galaxy Berries","Raise a Black Void Fate one rarity"],["Mega Nebulous Fruit","Make a Nebulous Fate Mega"],["Nebulous Super Galaxy Fruit","Raise a Nebulous Fate one rarity"]];
