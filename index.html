@@ -2305,9 +2305,9 @@ save=function(){
 };
 let packSaveBlockedUntil=0,cloudFailures=0;
 async function cloudFlush(force=false){
- if(Date.now()<packSaveBlockedUntil)return false;
+ if(Date.now()<packSaveBlockedUntil||navigator.onLine===false)return false;
  if(!cloudReady||!cloudOwner)return false;
- if(cloudWrite){const ok=await cloudWrite;if(!force)return ok;if(cloudWrite)return false;}
+ while(cloudWrite){const pending=cloudWrite;const ok=await pending;if(!force)return ok;if(cloudWrite===pending)await Promise.resolve();if(!cloudReady||!cloudOwner)return false;}
  repairNebulousLevels(S);enforceMoneyCap();const owner=cloudOwner,snapshot=JSON.stringify(S);
  if(snapshot===cloudLast){cloudLabel("CLOUD SAVED");return true;}
  cloudLabel("CLOUD SAVING…");
@@ -2316,7 +2316,7 @@ async function cloudFlush(force=false){
  if(error)throw error;
  if(cloudOwner===owner){cloudLast=snapshot;cloudFailures=0;packSaveBlockedUntil=0;if(written?.[0]?.updated_at)localPut("PACK_VERIFIED_STAMP_"+owner,written[0].updated_at);cloudLabel("CLOUD SAVED");}
  return true;
- }catch(e){cloudFailures++;packSaveBlockedUntil=Date.now()+(e.code==="23514"?600000:Math.min(60000,2000*Math.pow(2,Math.min(5,cloudFailures-1))));cloudLabel("CLOUD SAVE FAILED · "+String(e.code||e.message||"CONNECTION").slice(0,80)+" · LOCAL PROGRESS RETAINED");console.warn(e);return false;}})();
+ }catch(e){cloudFailures++;packSaveBlockedUntil=Date.now()+(e.code==="23514"?600000:Math.min(120000,4000*Math.pow(2,Math.min(5,cloudFailures-1)))+Math.floor(Math.random()*1500));cloudLabel("CLOUD SAVE FAILED · "+String(e.code||e.message||"CONNECTION").slice(0,80)+" · LOCAL PROGRESS RETAINED");console.warn(e);return false;}})();
  cloudWrite=task;try{return await task;}finally{if(cloudWrite===task)cloudWrite=null;}
 }
 async function cloudLoad(user,profile,prefetched=null){
@@ -2338,7 +2338,7 @@ async function cloudLoad(user,profile,prefetched=null){
  cloudLabel("RESTORING CLOUD SAVE…"); S=migrateRarities(next);S.name=profile.username;if(S.discoveries?.length>200){try{localStorage.setItem("PACK_DISCOVERY_HISTORY_"+user.id,JSON.stringify(S.discoveries));}catch(e){console.warn("Discovery archive unavailable",e);}S.discoveries=S.discoveries.slice(0,200);}
  for(const t of ["fates","items","runes"])for(const f of S[t])uid=Math.max(uid,f.uid);
  legacyOwner=user.id;localPut("PACK_SAVE_OWNER",user.id);
- cloudLast=originalCloudSnapshot;if(data?.updated_at)localPut("PACK_VERIFIED_STAMP_"+user.id,data.updated_at);
+ cloudLast=originalCloudSnapshot;if(data?.updated_at){localPut("PACK_VERIFIED_STAMP_"+user.id,data.updated_at);if(validSave(data.state))try{localStorage.setItem("PACK_VERIFIED_STATE_"+user.id,JSON.stringify({stamp:data.updated_at,state:data.state}));}catch(e){console.warn("Verified cache unavailable",e);}}
  cloudReady=true;cloudLabel("CLOUD LOADED");header();
  setTimeout(()=>{if(cloudReady&&cloudOwner===user.id){save();}},1500);
  })();
@@ -2349,7 +2349,7 @@ window.packCheckoutSave=async()=>{if(!cloudReady)throw Error('Wait for your clou
 window.packClaimLiveGems=async()=>{if(!cloudReady||!cloudOwner||busy||autoMode)throw Error("Finish your current activity and retry");await window.packCheckoutSave();const owner=cloudOwner;const {data,error}=await db.rpc("pack_credit_receipts");if(error)throw error;if(owner!==cloudOwner)throw Error("Account changed");if(data?.credited>0){S.gems=Number(data.gems);save();header();}await packBlessingSync(true);return data;};
 window.packCloudOwner=()=>cloudOwner;
 setInterval(()=>{if(cloudReady&&cloudOwner&&packBlessingOwner!==cloudOwner)packBlessingSync(true);},12000);
-setInterval(()=>{if(!document.hidden&&!document.getElementById("packBoot")&&cloudReady&&!cloudWrite&&(cloudFailures||Date.now()-(window.packLastCloudAttempt||0)>=90000)){window.packLastCloudAttempt=Date.now();cloudFlush();}},5000);
+setInterval(()=>{if(!document.hidden&&!document.getElementById("packBoot")&&cloudReady&&!cloudWrite&&navigator.onLine!==false&&Date.now()>=packSaveBlockedUntil&&(cloudFailures||Date.now()-(window.packLastCloudAttempt||0)>=90000)){window.packLastCloudAttempt=Date.now();cloudFlush();}},5000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();cloudFlush(true);}});window.addEventListener("pagehide",()=>{save();cloudFlush(true);});window.addEventListener("online",()=>{packSaveBlockedUntil=0;if(cloudReady){save();cloudFlush(true);window.packSyncRank?.();}else window.packRetryCloud?.();});
 function finishPackBoot(){window.packCloudBootFinished=true;}
 async function bootCloud(){
@@ -2371,7 +2371,7 @@ if(cached){
  document.getElementById("packSyncNotice")?.remove();const note=document.createElement("div");note.id="packSyncNotice";note.className="notice";note.textContent="CONNECTING TO CLOUD · ACCOUNT PREVIEW";root?.before(note);
  finishPackBoot();
  }
- const saveRequest=Promise.resolve(db.from("pack_saves").select("state,updated_at").eq("id",u.id).abortSignal(AbortSignal.timeout(cached?30000:90000)).maybeSingle());const [profileResult,initialSave]=await Promise.all([profileRequest,saveRequest]);const {data:p,error}=profileResult;let saveResult=initialSave;
+ const saveRequest=Promise.resolve((async()=>{if(cached){const stamp=localRead("PACK_VERIFIED_STAMP_"+u.id);if(stamp){const meta=await db.from("pack_saves").select("updated_at").eq("id",u.id).abortSignal(AbortSignal.timeout(20000)).maybeSingle();const verifiedCopy=localRead("PACK_VERIFIED_STATE_"+u.id);if(!meta.error&&meta.data?.updated_at===stamp&&validSave(verifiedCopy?.state)&&verifiedCopy.stamp===stamp)return {data:{state:verifiedCopy.state,updated_at:stamp},error:null};}}return db.from("pack_saves").select("state,updated_at").eq("id",u.id).abortSignal(AbortSignal.timeout(60000)).maybeSingle();})());const [profileResult,initialSave]=await Promise.all([profileRequest,saveRequest]);const {data:p,error}=profileResult;let saveResult=initialSave;
  if(error)throw Error("Profile: "+error.message);
  if(saveResult.error)throw Error("Save: "+saveResult.error.message);
  if(p){await cloudLoad(u,p,saveResult);window.packCachedPreview=false;document.getElementById("packSyncNotice")?.remove();document.getElementById("app").inert=false;document.getElementById("nav").inert=false;if(saveResult.data?.updated_at)localPut("PACK_VERIFIED_STAMP_"+u.id,saveResult.data.updated_at);page="home";render();window.scrollTo(0,0);}
