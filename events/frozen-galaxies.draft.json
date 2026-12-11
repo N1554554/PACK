@@ -185,7 +185,7 @@
     "paidSpin": {
       "amount": 1000,
       "currency": "gems",
-      "pendingConfirmation": true
+      "pendingConfirmation": false
     },
     "rewards": [
       {
