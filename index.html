@@ -1074,10 +1074,11 @@ function viewFateArt(id){
  if(original&&(f.mega||f.outlaw||f.void||f.tier>=6||f.id>=28))img.style.boxShadow="0 0 32px "+(f.outlaw?"#ff65ba":f.mega?"#ae50ff":COLORS[f.tier]||"#aaa");
  layer.appendChild(img);const close=()=>{layer.remove();document.removeEventListener("keydown",key)};const key=e=>{if(e.key==="Escape")close()};layer.onclick=close;document.addEventListener("keydown",key);document.body.appendChild(layer);
 }
+function singleCardDisposal(mode,type,id){if(busy||autoMode)return;const f=find(type,id);if(!disposalOK(type,f,mode))return;if(mode!=="sell")return previewDisposal(mode,type,id,true);const value=objectValue(type,f);if(!confirm("Sell this one card for "+fmt(value)+" units?"))return;const current=find(type,id);if(!disposalOK(type,current,mode)||objectValue(type,current)!==value)return toast("Collection changed; reopen preview");S.units+=value;S[type]=S[type].filter(x=>x.uid!==id);save();sound("upgrade");claim();}
 function cardDisposalMenu(type,id){
  const f=find(type,id);if(!f||busy||autoMode)return;
  const modes=[["sell","SELL",objectValue(type,f),"UNITS"],["salvage","SALVAGE",salvageValue(f),"SOUL ASH"],["sacrifice","SACRIFICE",sacrificeValue(type,f),"ATRIUMS"]];
- modal('<h2>CHOOSE ACTION</h2><p>'+esc(displayDefinition(type,f)[1])+' · Select an available action. Rewards shown per card.</p>'+modes.map(([mode,label,value,currency])=>'<button class="full" '+(disposalOK(type,f,mode)?'':'disabled')+' onclick="copyDisposalPicker(\''+mode+'\',\''+type+'\','+id+')">'+label+' · '+(disposalOK(type,f,mode)?fmt(value)+' '+currency:'UNAVAILABLE')+'</button>').join('')+'<button class="full" onclick="inspect(\''+type+'\','+id+')">BACK</button>');
+ modal('<h2>CHOOSE ACTION</h2><p>'+esc(displayDefinition(type,f)[1])+' · Select an available action. Rewards shown per card.</p>'+modes.map(([mode,label,value,currency])=>'<button class="full" '+(disposalOK(type,f,mode)?'':'disabled')+' onclick="singleCardDisposal(\''+mode+'\',\''+type+'\','+id+')">'+label+' · '+(disposalOK(type,f,mode)?fmt(value)+' '+currency:'UNAVAILABLE')+'</button>').join('')+'<button class="full" onclick="inspect(\''+type+'\','+id+')">BACK</button>');
 }
 function inspect(type,id){
  repairNebulousLevels(S);save();
@@ -1103,7 +1104,7 @@ function inspect(type,id){
  <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="cardUpgradeMenu('${type}',${id})">${f.lv>=99?"MAXED":"UPGRADE"}</button>
  ${type==="items"?"":`<p>Fusion requires an identical card with matching rarity, Void, Mega and Leader status. The consumed duplicate must be unfavorited, undeployed and unequipped. The selected card keeps its equipment and deployment.</p>`}<button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f,type)?" · "+fmt(fusionCost(f,type))+" "+upgradeLabel(type,f):""}</button>
  <button class="full" onclick="favorite('${type}',${id})">${f.fav?"♥ FAVORITED":"♡ FAVORITE"}</button>
- <button class="full" ${protectedObject(type,f)?"disabled":""} onclick="disposalMenu(\'${type}\',${id})">SELL / SALVAGE / SACRIFICE</button>
+ <button class="full" ${protectedObject(type,f)?"disabled":""} onclick="cardDisposalMenu(\'${type}\',${id})">SELL / SALVAGE / SACRIFICE</button>
  ${claimButton()}`);
 }
 function winterUpgradeCard(t,f){return t==="fates"?typeof pfWinter==="function"&&pfWinter(f):t==="items"?typeof pfItem==="function"&&pfItem(f):t==="runes"?typeof pfRune==="function"&&pfRune(f):false;}
