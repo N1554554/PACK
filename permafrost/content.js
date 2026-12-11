@@ -1,13 +1,13 @@
 /* PACK / Frozen Galaxies — card integration */
 const PF_FATE_START=FATES.length,PF_ITEM_START=ITEMS.length,PF_RUNE_START=RUNES.length;
-const PF_NAMES=["Snowfang","Frostcrawler","Glacial Cerberus","Ancient Tundra Wyrm","White Abyss Behemoth","Frostveil Horror","Aurora Leviathan","Permafrost Dragon","Winter Star Devourer","The Endless White","Black Ice Wyrm","Frozen Oblivion Leviathan","Forgotten Winter Beast","Nebulous Frost Dragon","Cryotherion, the World Freezer","Saint of the Silent Night","Silent Night"];
+const PF_NAMES=["Snowfang","Frostcrawler","Glacial Wyvern","Ancient Tundra Wyrm","White Abyss Mammoth","Frostveil Hydra","Aurora Phoenix","Permafrost Dragon","Winter Star Devourer","The Endless White","Black Ice Wyrm","Frozen Oblivion Leviathan","Forgotten Winter Dragon","Nebulous Frost Dragon","Cryotherion, the World Freezer","Saint of the Silent Night","Dragon of the Silent Night"];
 const PF_FAMILIES=["Creature","Creature","Creature","Creature","Creature","Creature","Creature","Creature","Creature","Creature","Dark Creature","Black Void Creature","Forgotten Void Creature","Nebulous Creature","Kaiju Creature","Glacier","Glacier"];
 const PF_ITEMS=[["Ice Katana","atk",180,"Ignores 50% of armor and increases damage by 1000%."],["Absolute Zero Aegis","hp",250,"Halves incoming damage and revives once per battle."],["Aurora Crown","hp",90,"Doubles Permafrost Power."],["Glacial Chalice","heal",220,"Healing +500% and overheal up to 200% as glowing frost HP."],["Snowstorm Armor","hp",1000,"Wearer +1000% HP, all other deployed Fates +100% HP."]];
 const PF_RUNES=[["Frost Flame Rune","atk",20,"Burns for 10% of attack damage over the next three actions; weapons only."],["Shatter Rune","atk",20,"Weapon ignores an extra 20% armor."],["Whiteout Rune","def",40,"Can blind enemies for one action."],["Hoarfrost Rune","hp",120,"Restores 10% max HP as frost shielding every three turns."],["Aurora Rune","heal",90,"Doubles healing output."]];
 const PF_FRUITS=["Frozen Evolution Fruit","Frozen Genesis Fruit","Frozen Ascension Fruit","Frozen Sovereign Fruit"];
 const PF_CREW=["Frost Navigator","Glacial Engineer","Winter Warfighter"];
 const PF_PARTS=["Cryogenic Reactor","Permafrost Hull","Aurora Drive","Icebreaker Cannon"];
-const PF_FATE_ART=["0485","0486","0487","0488","0489","0490","0491","0492","0493","0494","0495","0496","0497","0498","0499","../IMG_0519.jpeg","../IMG_0520.jpeg"];
+const PF_FATE_ART=["0485","0486","0487","0488","0489","0490","0491","0492","0493","0494","0498","0496","0497","0499","0495","../IMG_0519.jpeg","../IMG_0520.jpeg"];
 const PF_ITEM_ART=["0505","0506","0507","0508",null],PF_RUNE_ART=["0510","0511","0512","0513",null];
 for(let i=0;i<PF_NAMES.length;i++)FATES.push(["PF"+i,PF_NAMES[i],i===15?2:3,Math.min(8,i)]);
 for(let i=0;i<PF_ITEMS.length;i++)ITEMS.push(["PFI"+i,PF_ITEMS[i][0],-1,"Permafrost",PF_ITEMS[i][3],PF_ITEMS[i][1],PF_ITEMS[i][2]]);
