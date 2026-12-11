@@ -54,3 +54,12 @@ const pfPreviousHome=home;home=function(){if(pfActive())pfStarter();pfPreviousHo
 const pfPreviousWheel=pfWheel;pfWheel=function(){pfStarter();return pfPreviousWheel();};
 setInterval(()=>{const e=document.getElementById("pfModalClock");if(e)e.textContent=pfClock();},1000);
 if(pfActive())pfStarter();
+
+/* Seasonal home wallpaper, independent of selected favorite. */
+function pfHomeWallpaperEnabled(){return pfActive()&&S.pfHomeWallpaper!==false;}
+function pfToggleHomeWallpaper(){S.pfHomeWallpaper=!pfHomeWallpaperEnabled();save();closeModal();render();}
+const pfHomePickerBase=homeFatePicker;
+homeFatePicker=function(){pfHomePickerBase();if(pfActive()){const search=document.getElementById("homeFateSearch");if(search)search.insertAdjacentHTML("beforebegin",'<button class="full" onclick="pfToggleHomeWallpaper()">WINTER WALLPAPER · '+(pfHomeWallpaperEnabled()?"ON · TURN OFF":"OFF · TURN ON")+'</button><p>Silent Night and Saint of the Silent Night alternate until the event ends. Your selected Home Fate is preserved.</p>');}};
+const pfSeasonalHomeBase=home;
+home=function(){pfSeasonalHomeBase();if(!pfHomeWallpaperEnabled())return;const hero=document.querySelector(".home-hero");if(!hero)return;const a=pfAsset(PF_FATE_ART[16]),b=pfAsset(PF_FATE_ART[15]);if(!a||!b)return;hero.querySelectorAll(".home-fate-art").forEach(e=>e.remove());hero.insertAdjacentHTML("afterbegin",'<img class="home-fate-art pf-season-base" src="'+esc(a)+'" alt=""><img class="home-fate-art pf-season-fade" src="'+esc(b)+'" alt="">');};
+(function(){const st=document.createElement("style");st.textContent=".home-hero .pf-season-base{z-index:-3}.home-hero .pf-season-fade{z-index:-2;animation:homeFateBreathe 28s ease-in-out infinite,pfHomeCrossfade 48s ease-in-out infinite;will-change:transform,opacity}@keyframes pfHomeCrossfade{0%,20%,100%{opacity:0}45%,65%{opacity:1}90%{opacity:0}}@media(prefers-reduced-motion:reduce){.home-hero .pf-season-fade{animation:none;opacity:0}.home-hero .pf-season-base{animation:none}}";document.head.appendChild(st);})();
