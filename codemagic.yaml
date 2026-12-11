@@ -22,3 +22,42 @@ workflows:
           xcodebuild -workspace App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$CM_BUILD_DIR/ios-output" IPHONEOS_DEPLOYMENT_TARGET=15.0 CODE_SIGNING_ALLOWED=NO build
     artifacts:
       - ios-output/Build/Products/Debug-iphonesimulator/*.app
+
+  pack-ios-testflight:
+    name: PACK iOS TestFlight
+    max_build_duration: 60
+    integrations:
+      app_store_connect: PACK Codemagic
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.verrevalox.pack
+    scripts:
+      - name: Prepare bundled web application
+        script: |
+          mkdir -p native-build/www
+          git archive HEAD index.html guild-ui.js galaxies events permafrost ash-avarice "PACK STARTUP.wav" IMG_0518.jpeg IMG_0519.jpeg IMG_0520.jpeg | tar -x -C native-build/www
+          cd native-build
+          npm init -y
+          npm install --save-exact @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
+          npx cap init PACK com.verrevalox.pack --web-dir www
+          npx cap add ios
+          npx cap sync ios
+      - name: Configure signing and build number
+        script: |
+          cd native-build/ios/App
+          agvtool new-version -all "$BUILD_NUMBER"
+          xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          cd native-build/ios/App
+          xcode-project build-ipa --workspace App.xcworkspace --scheme App --archive-flags "IPHONEOS_DEPLOYMENT_TARGET=15.0"
+    artifacts:
+      - '**/*.ipa'
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
