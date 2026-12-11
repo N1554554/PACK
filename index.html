@@ -1243,7 +1243,7 @@ function beastPanel(){if(S.level<5000)return "";const f=find("fates",S.beastUid)
 function beastPicker(){if(busy||S.level<5000)return;modal(`<h2>SELECT BEAST</h2><div class="grid">${S.fates.filter(f=>!f.leader&&FATES[f.id][2]===3&&!S.team.includes(f.uid)&&!voidAway(f.uid)).sort((a,b)=>stats(b).atk-stats(a).atk).slice(0,33).map(f=>`<div>${card("fates",f,1,false)}<button class="full" onclick="setBeast(${f.uid})">SELECT</button></div>`).join("")||"<p>No available Creatures</p>"}</div>${claimButton()}`);}
 function setBeast(id){const f=find("fates",id);if(busy||autoMode||S.level<5000||id!==null&&(!f||f.leader||FATES[f.id][2]!==3||voidAway(id)||S.team.includes(id)))return;S.beastUid=id;save();closeModal();render();}
 function teamPanel(){
- return `${leaderPanel()}${beastPanel()}<div class="panel"><h3>DEPLOYED TEAM · ${S.team.length}/3</h3>${S.level>=40?`<button class="full" onclick="fateAutoFillMenu()">AUTO FILL ▾</button>`:"<small>Auto loadout · LV 40</small>"}
+ return `${leaderPanel()}${beastPanel()}<div class="panel"><h3>DEPLOYED TEAM · ${S.team.length}/3</h3>${typeof pfActive==="function"&&pfActive()?`<button class="full" style="background:#17394c;border:1px solid #a8eaff;color:#c9f5ff;box-shadow:0 0 8px #83dfff66" onclick="pfFillFrozen()">AUTO FILL FROZEN GALAXY</button>`:""}${S.level>=40?`<button class="full" onclick="fateAutoFillMenu()">AUTO FILL ▾</button>`:"<small>Auto loadout · LV 40</small>"}
  <div class="grid">${Array.from({length:3},(_,i)=>{const f=find("fates",S.team[i]);return `<div style="min-width:0"><small>SLOT ${i+1}</small>${f?card("fates",f):'<div class="panel center">EMPTY</div>'}<button class="full" onclick="teamPicker(${i})">${f?"SWAP":"ADD"}</button>${f?`<button class="full" onclick="teamRemove(${i})">REMOVE</button>`:""}</div>`}).join("")}</div></div>`;
 }
 function teamRemove(i){if(busy)return;S.team.splice(i,1);save();render();}
@@ -1306,6 +1306,7 @@ async function autoLoadout(mode){
  save();busy=false;render();toast("Optimized "+team.length+" Fates · "+team.reduce((n,f)=>n+(f.gear||[]).length,0)+" items equipped");
  }catch(e){S.team=snapshot.team;S.leaderUid=snapshot.leader;S.beastUid=snapshot.beast;for(const [f,g] of snapshot.gear)f.gear=g;for(const [i,g] of snapshot.runes)i.runes=g;console.error(e);toast("Auto fill failed: "+e.message);}finally{busy=false;}
 }
+function pfFillFrozen(){if(busy||autoMode)return toast("Stop active battles or automation first");const pool=S.fates.filter(f=>FATES[f.id]&&!voidAway(f.uid)&&Number(f.pfPower)>0).sort((a,b)=>Number(b.pfPower)*(pfGear(b,"Aurora Crown")?2:1)-Number(a.pfPower)*(pfGear(a,"Aurora Crown")?2:1));if(!pool.length)return toast("No available Permafrost Fates");const leader=f=>f.leader||f.id===64;const team=pool.filter(f=>!leader(f));if(!team.length)return toast("No available non-leader Permafrost Fates");S.team=team.slice(0,3).map(f=>f.uid);S.leaderUid=S.level>=500?pool.find(leader)?.uid||null:null;S.beastUid=S.level>=5000?team.find(f=>FATES[f.id][2]===3&&!S.team.includes(f.uid))?.uid||null:null;save();render();toast("Frozen Galaxy team equipped");}
 var autoMode="",autoToken=0;
 let autoLossStreak=0;
 function stopAuto(){autoLossStreak=0;autoMode="";autoToken++;const e=document.getElementById("autoStop");if(e)e.remove();toast("Automation stopped");}
