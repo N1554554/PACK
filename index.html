@@ -1112,20 +1112,21 @@ function cardUpgradeCosts(t,f,n){if(!winterUpgradeCard(t,f))return {[upgradeCurr
 function cardCanPay(c,funds=S){return Object.entries(c).every(([k,v])=>(funds[k]||0)>=v);}
 function cardPay(c,funds=S){for(const [k,v] of Object.entries(c))funds[k]-=v;}
 function cardCostText(c){const labels={units:"UNITS",soulAsh:"SOUL ASH",starNectar:"STAR NECTAR",atriums:"ATRIUMS"};return Object.entries(c).map(([k,v])=>fmt(v)+" "+(labels[k]||k)).join(" · ");}
-function cardUpgradeMenu(type,id){const f=find(type,id);if(!f)return;modal('<h2>UPGRADE · LV '+f.lv+'</h2>'+[1,10,99].map(n=>{const count=Math.min(n,99-f.lv),c=cardUpgradeCosts(type,f,n);return '<button class="full" '+(!count||S.level<2||!cardCanPay(c)?'disabled':'')+' onclick="upgrade(\''+type+'\','+id+','+n+')">'+(n===99?'MAX · LV 99':'+'+count+' LEVELS')+'<small style="display:block">'+cardCostText(c)+'</small></button>';}).join("")+'<button class="full" onclick="inspect(\''+type+'\','+id+')">BACK</button>');}
+function affordableUpgrade(type,f,limit){let n=0;for(let i=1;i<=Math.min(limit,99-f.lv);i++){if(!cardCanPay(cardUpgradeCosts(type,f,i)))break;n=i;}return n;}
+function cardUpgradeMenu(type,id){const f=find(type,id);if(!f)return;modal('<h2>UPGRADE · LV '+f.lv+'</h2>'+[1,10,99].map(limit=>{const n=affordableUpgrade(type,f,limit),c=cardUpgradeCosts(type,f,n||1);return '<button class="full" '+(!n||S.level<2?'disabled':'')+' onclick="upgrade(\''+type+'\','+id+','+limit+')">'+(limit===99?'MAX AFFORDABLE · ':'')+'+'+n+' LEVELS<small style="display:block">'+cardCostText(c)+'</small></button>';}).join("")+'<button class="full" onclick="inspect(\''+type+'\','+id+')">BACK</button>');}
 function upgradeBatch(f,count=10,type){
  const n=Math.max(0,Math.min(count,99-f.lv));let cost=0;
  for(let i=0;i<n;i++)cost+=upgradeCost({...f,lv:f.lv+i},type);
  return {n,cost};
 }
 function upgrade(type,id,count=1){
- const f=find(type,id);if(busy||autoMode||!f||f.lv>=99||S.level<2)return;
- const {n,cost}=upgradeBatch(f,count===99?99:count===10?10:1,type);
- const prices=cardUpgradeCosts(type,f,n);if(!cardCanPay(prices))return toast("Insufficient upgrade currencies");
+ const f=find(type,id);if(!f)return toast("Card unavailable");if(f.lv>=99)return toast("Maximum level reached");if(S.level<2)return toast("Upgrades unlock at level 2");if(busy||autoMode)return toast("Pause active combat or auto-opening before upgrading");
+ const n=affordableUpgrade(type,f,count===99?99:count===10?10:1);
+ if(!n)return toast("Need "+cardCostText(cardUpgradeCosts(type,f,1)));
+ const prices=cardUpgradeCosts(type,f,n);if(!cardCanPay(prices))return toast("Need "+cardCostText(prices));
  cardPay(prices);f.lv=Math.min(99,f.lv+n);if(type==='fates')directiveAdd('upgrade',n);
- if(type==="items")S.itemUpgrades=Math.max(S.itemUpgrades,f.lv-1);
- gainXP(n*10);sound("upgrade");header();inspect(type,id);
- if(n>1)toast("+"+n+" levels");
+ if(type==="items")S.itemUpgrades=Math.max(S.itemUpgrades||0,f.lv-1);
+ save();gainXP(n*10);sound("upgrade");header();cardUpgradeMenu(type,id);toast("+"+n+" levels");
 }
 function fusionPartner(type,f){
  if(f.tier>=8||type==="fates"&&voidAway(f.uid))return null;
