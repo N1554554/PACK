@@ -2294,13 +2294,15 @@ const packLocalProgress=new Map();function keepStrongest(key,state){let old=pack
 function cloudLabel(t){cloudStatus=t;const e=document.getElementById("packCloudStatus");if(e)e.textContent=t;const b=document.getElementById("packBootStatus");if(b)b.textContent=t;const retry=document.getElementById("packBootRetry");if(retry)retry.hidden=!t.includes("FAILED");}
 const oldHeader=header;
 header=function(){oldHeader();$("account").insertAdjacentHTML("beforeend",'<small id="packCloudStatus">'+esc(cloudStatus)+'</small>');};
+let packQuickSaveTimer=0,packQuickSaveFirst=0;
+function packQueueQuickSave(){if(!cloudReady||!cloudOwner||navigator.onLine===false)return;const now=Date.now();if(!packQuickSaveFirst)packQuickSaveFirst=now;clearTimeout(packQuickSaveTimer);packQuickSaveTimer=setTimeout(async()=>{packQuickSaveFirst=0;if(!cloudReady||!cloudOwner||window.packCachedPreview)return;if(cloudWrite){packQueueQuickSave();return;}if(Date.now()<packSaveBlockedUntil)return;window.packLastCloudAttempt=Date.now();await cloudFlush();},Math.max(0,Math.min(1500,5000-(now-packQuickSaveFirst))));}
 save=function(){
  if(window.packCachedPreview)return;
  recordFateArchive();
  syncNebulousTheme();
  repairNebulousLevels(S);
  enforceMoneyCap();
- if(cloudOwner&&cloudReady){keepStrongest("PACK_SAVE_"+cloudOwner,S);}
+ if(cloudOwner&&cloudReady){keepStrongest("PACK_SAVE_"+cloudOwner,S);packQueueQuickSave();}
  else if(!cloudReady&&!legacyOwner){keepStrongest("PACK_STANDALONE_1",S);legacy=S;}
 };
 let packSaveBlockedUntil=0,cloudFailures=0;
