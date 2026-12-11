@@ -7,18 +7,6 @@
   },
   "fates": {
     "standard": [
-      "Hollow Snowman",
-      "Frostbound Sentinel",
-      "Winter Huntress",
-      "Glacial Executioner",
-      "Queen of the White Abyss",
-      "Emperor of Eternal Winter",
-      "Saint of Frozen Stars",
-      "Aurora Seraph",
-      "Mother of the Endless Blizzard",
-      "God of Absolute Zero"
-    ],
-    "creature": [
       "Snowfang",
       "Frostcrawler",
       "Glacial Cerberus",
@@ -31,16 +19,21 @@
       "The Endless White"
     ],
     "special": [
-      "Black Ice Revenant",
-      "Frozen Oblivion",
-      "The Forgotten Winter",
-      "Empress of the Frozen Cosmos",
-      "The Last Winter Signal",
+      "Black Ice Wyrm",
+      "Frozen Oblivion Leviathan",
+      "Forgotten Winter Beast",
+      "Nebulous Frost Dragon",
       "Cryotherion, the World Freezer"
     ],
-    "limited": [
-      "Saint of the Silent Night",
-      "The Crimson Giftbringer"
+    "glacier": [
+      {
+        "name": "Saint of the Silent Night",
+        "role": "female snow-lightning deity"
+      },
+      {
+        "name": "Silent Night",
+        "role": "snow-lightning Kaiju"
+      }
     ]
   },
   "items": [
@@ -51,7 +44,9 @@
     },
     {
       "name": "Absolute Zero Aegis",
-      "damageReduction": 0.5
+      "damageReduction": 0.5,
+      "resurrectionsPerBattle": 1,
+      "restoredAfterBattle": true
     },
     {
       "name": "Aurora Crown",
@@ -59,11 +54,14 @@
     },
     {
       "name": "Glacial Chalice",
-      "healingBonus": 5
+      "healingBonus": 5,
+      "overheal": true,
+      "overhealAppearance": "glowing light blue frost HP"
     },
     {
-      "name": "Winterheart Armor",
-      "hpBonus": 10
+      "name": "Snowstorm Armor",
+      "hpBonus": 10,
+      "otherDeployedHpBonus": 1
     }
   ],
   "runes": [
@@ -148,5 +146,9 @@
     "Set pack odds and permafrost combat scaling",
     "Map special family variants to current game data",
     "Implement and test all mechanics before enabling"
-  ]
+  ],
+  "glacier": {
+    "above": "Merchant",
+    "limited": true
+  }
 }
