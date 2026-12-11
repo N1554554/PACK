@@ -9,7 +9,8 @@ workflows:
       - name: Prepare bundled web application
         script: |
           mkdir -p native-build/www
-          git archive HEAD index.html guild-ui.js galaxies events permafrost ash-avarice "PACK STARTUP.wav" IMG_0518.jpeg IMG_0519.jpeg IMG_0520.jpeg | tar -x -C native-build/www
+          git fetch origin main
+          git archive FETCH_HEAD index.html guild-ui.js galaxies events permafrost ash-avarice "PACK STARTUP.wav" IMG_0518.jpeg IMG_0519.jpeg IMG_0520.jpeg | tar -x -C native-build/www
           cd native-build
           npm init -y
           npm install --save-exact @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
@@ -71,7 +72,8 @@ workflows:
       - name: Prepare bundled web application
         script: |
           mkdir -p native-build/www
-          git archive HEAD index.html guild-ui.js galaxies events permafrost ash-avarice "PACK STARTUP.wav" IMG_0518.jpeg IMG_0519.jpeg IMG_0520.jpeg | tar -x -C native-build/www
+          git fetch origin main
+          git archive FETCH_HEAD index.html guild-ui.js galaxies events permafrost ash-avarice "PACK STARTUP.wav" IMG_0518.jpeg IMG_0519.jpeg IMG_0520.jpeg | tar -x -C native-build/www
           cd native-build
           npm init -y
           npm install --save-exact @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
