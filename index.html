@@ -935,7 +935,7 @@ function showPackDiscovery(){if(busy||S.pirateDebt||!packDiscoveryQueue.length||
 setInterval(()=>{if(!window.packCachedPreview&&!document.getElementById("packBoot"))showPackDiscovery();},350);
 let darkBatchUltra=0;
 async function openDarkPack(automatic=false,k=null,n=1){if(busy||(!automatic&&autoMode)||automatic&&autoMode!=="packs"||k&&!Object.hasOwn(DARK_BRANCHES,k))return;const owned=k?S.branchPacks?.[k]||0:S.darkPacks||0;n=Math.min(1000+packBatchBonus(),Math.floor(n),owned);if(!Number.isFinite(n)||n<1)return;busy=true;recordPackOpened(k?"dark:"+k:"dark",n);const results=[];let ultras=0;for(let j=0;j<n;j++){const odds=k?branchOdds(k):.0001;if(k){S.branchPacks[k]--;const c=S.branchOpened||(S.branchOpened={});c[k]=(c[k]||0)+1;}else S.darkPacks--;const ultra=Math.random()<.01;if(ultra)ultras++;const a=Array.from({length:3},()=>{if(ultra)return ultraDarkFate();let t=Math.min(8,Math.floor(-Math.log(Math.max(1e-12,Math.random()))/1.35));const roll=Math.random(),neb=roll<odds,black=!neb&&roll<odds+.01;const id=neb?65+rand(24):black?89+rand(28):t===8&&Math.random()<.1?64:28+t*4+rand(4),f=newObject(id,neb?0:black?FATES[id][3]:t);f.leader=id===64;f.mega=Math.random()<Math.min(1,.01*supplyBoost("almanac"));return f;});results.push(...a);}beaconAcquire("fates",results);queuePackDiscovery("ultraDark",ultras);queuePackDiscovery("pitch",results.filter(f=>f.id>=89&&!f.mega).length);queuePackDiscovery("megaPitch",results.filter(f=>f.id>=89&&f.mega).length);queuePackDiscovery("neb",results.filter(f=>f.id>=65&&f.id<89).length);save();header();if(automatic){autoTopThree("fates",results,n);busy=false;return;}darkBatchUltra=ultras;modal(ultras?'<h2>ULTRA DARK PACK DISCOVERED ×'+ultras+'</h2>'+packAppearance("ultraDark"):'<h2>UNSEALING '+n+' DARK PACKS</h2>'+packAppearance(k||"dark"));sound("rare");await wait(650);darkBatchResults=results.slice().sort((a,b)=>packRevealScore("fates",b)-packRevealScore("fates",a));darkBatchView();busy=false;}
-function darkPortrait(id){if(id>=117)return merchantFatePortrait(id);return `<div class="portrait dark-placeholder" data-dark-art="${FATES[id][0]}" style="background:linear-gradient(155deg,#657585,#242b38 55%,#10141c);position:relative;overflow:hidden">${portrait(FATES[id][2])}<small style="position:absolute;bottom:2px;left:0;right:0;text-align:center;color:#ddd;font-size:8px">${FATES[id][0]} · ART PENDING</small></div>`;}
+function darkPortrait(id){if(id>=117)return merchantFatePortrait(id);if(["CaSe","DrKn"].includes(FATES[id]?.[0])&&typeof window.packArtURL==="function"){const key=FATES[id][0];return `<img class="replacement-fate-art" data-pack-art="1" src="${window.packArtURL(key)}" alt="${esc(FATES[id][1])}" style="width:100%;aspect-ratio:2/3;object-fit:contain;display:block">`;}return `<div class="portrait dark-placeholder" data-dark-art="${FATES[id][0]}" style="background:linear-gradient(155deg,#657585,#242b38 55%,#10141c);position:relative;overflow:hidden">${portrait(FATES[id][2])}<small style="position:absolute;bottom:2px;left:0;right:0;text-align:center;color:#ddd;font-size:8px">${FATES[id][0]} · ART PENDING</small></div>`;}
 function darkRole(f){return f.id>=89?"Black Void "+ROLES[FATES[f.id][2]]:(f.id>=65&&f.id<89)?"Nebulous":f.id===64&&f.leader!==false?"Dark Leader":"Dark "+ROLES[FATES[f.id][2]];}
 let packCategory="";
 function packSection(id,title,desc,content){return `<section class="pack-category"><button class="pack-category-bar" aria-expanded="${packCategory===id}" onclick="togglePackCategory('${id}')"><span><strong>${title}</strong><small>${desc}</small></span><span class="pack-chevron">${packCategory===id?"−":"+"}</span></button>${packCategory===id?'<div class="pack-category-content">'+content()+'</div>':""}</section>`;}
@@ -2540,9 +2540,9 @@ const art={
   "SiBu": "IMG_9745.jpeg",
   "IrRe": "IMG_9746.jpeg",
   "MoNu": "IMG_9747.jpeg",
-  "CaSe": "IMG_9750.jpeg",
+  "CaSe": "IMG_9750.jpeg?v=20261211portrait2",
   "NiEx": "IMG_9749.jpeg",
-  "DrKn": "IMG_9748.jpeg",
+  "DrKn": "IMG_9748.jpeg?v=20261211portrait2",
   "PaOr": "IMG_9751.jpeg",
   "EcMa": "IMG_9752.jpeg",
   "CrHe": "IMG_9753.jpeg",
