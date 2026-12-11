@@ -1,8 +1,8 @@
 {
-  "enabled": false,
+  "enabled": true,
   "season": {
-    "start": "12-10",
-    "end": "12-31",
+    "start": "2026-12-10T00:00:00Z",
+    "endExclusive": "2027-01-01T00:00:00Z",
     "timezone": "UTC"
   },
   "fates": {
@@ -118,7 +118,7 @@
     "fruitRestriction": true,
     "dailyGalaxy": 1,
     "completionUnlock": 10,
-    "infiniteScaling": "slow endless scaling",
+    "infiniteScaling": "4% enemy strength per stage plus level growth",
     "giftCurrencyFraction": [
       0.11,
       0.2
@@ -135,15 +135,14 @@
       "consumables",
       "materials"
     ],
-    "artRequired": true
+    "artRequired": true,
+    "bootstrappedShip": "One Frozen Galaxy Ship per player plus 3 starter Permafrost Packs",
+    "artworkSource": "permafrost/ in main GitHub repository"
   },
   "unresolved": [
-    "Bootstrap first frozen ship without circular pack access",
-    "Define maximum currency for uncapped currencies",
-    "Define extra galaxy rewards versus daily entry limit",
-    "Set pack odds and permafrost combat scaling",
-    "Map special family variants to current game data",
-    "Implement and test all mechanics before enabling"
+    "Verify final artwork-to-character mapping in the mobile UI",
+    "Cross-device daily spin integrity relies on existing cloud-save synchronization rather than a server-authoritative wheel ledger",
+    "Production mobile end-to-end verification"
   ],
   "glacier": {
     "above": "Merchant",
@@ -215,5 +214,30 @@
       }
     ],
     "showOdds": true
+  },
+  "status": "active_2026",
+  "dropRates": {
+    "permafrostPack": {
+      "dropsPerPack": 3,
+      "fate": 0.57,
+      "item": 0.16,
+      "rune": 0.15,
+      "frozenFruit": 0.07,
+      "materialOrRitual": 0.025,
+      "shipCrewOrPart": 0.025
+    },
+    "fateRoll": {
+      "glacier": 0.0002,
+      "special": 0.0178,
+      "standard": 0.982
+    },
+    "specialDistribution": {
+      "dark": 0.5,
+      "blackVoid": 0.25,
+      "forgottenVoid": 0.15,
+      "nebulous": 0.09,
+      "kaiju": 0.01
+    },
+    "glacierPerPackApprox": 0.000342
   }
 }
