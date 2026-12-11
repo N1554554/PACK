@@ -1258,7 +1258,7 @@ function teamPicker(i,role="all",sort="power",incoming=null){
  }
  modal(`<h2>${current?"SWAP":"FILL"} SLOT ${i+1}</h2>${current?`<p>Current: ${esc(FATES[current.id][1])} · LV ${current.lv}</p>`:""}
  <div class="row"><select onchange="teamPicker(${i},this.value,'${sort}')">${["all",...ROLES].map(v=>`<option value="${v}" ${role===v?"selected":""}>${v==="all"?"ALL ROLES":v}</option>`).join("")}</select><select onchange="teamPicker(${i},'${role}',this.value)">${["power","rarity","level"].map(v=>`<option ${sort===v?"selected":""} value="${v}">${v.toUpperCase()}</option>`).join("")}</select></div>
- <p>Showing top ${Math.min(33,list.length)} of ${list.length} eligible Fates</p><div class="grid">${list.slice(0,33).map(f=>`<div>${card("fates",f,1,false)}<small>HP ${stats(f).hp} · ATK ${stats(f).atk}</small><button class="full" onclick="teamAssign(${i},${f.uid})">SELECT</button></div>`).join("")||"<p>No available Fates.</p>"}</div>${claimButton()}`);
+ <p>Showing top ${Math.min(9,list.length)} of ${list.length} eligible Fates</p><div class="grid">${list.slice(0,9).map(f=>`<div>${card("fates",f,1,false)}<small>HP ${stats(f).hp} · ATK ${stats(f).atk}</small><button class="full" onclick="teamAssign(${i},${f.uid})">SELECT</button></div>`).join("")||"<p>No available Fates.</p>"}</div>${claimButton()}`);
 }
 function teamAssign(i,id){
  if(busy||voidAway(id)||!find("fates",id)||find("fates",id).leader||activeFateIds().includes(id)||i<0||i>2)return;
