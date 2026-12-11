@@ -1479,8 +1479,8 @@ async function startBattle(mode,enemies,meta={}){
     const n=Math.max(0,Math.min(target.max*(f.pfOverheal?2:f.id>=28?1.5:1)-target.hp,f.heal*battleHitMultiplier()*roundHealing(pressureRound(round))));
     await battleTravel(f,target,true);target.hp+=n;updateFighter(target);effect(target,n,true);sound("heal");
    }else{
-    const pool=alive(other).filter(x=>x.id<65||f.id>=28);if(!pool.length)continue;const target=pool.find(x=>x.role===1)||pick(pool);
-    let n=Math.min(1e300,Math.floor(nebulaHit(f,target,pressureRound(round),!!meta.nebulous)*battleHitMultiplier()));const guard=pool.find(x=>x!==target&&x.id>=28&&x.role===1&&(x.id<65||f.id>=28));if(guard){const share=Math.floor(n*.25);guard.hp=Math.max(0,guard.hp-share);n-=share;updateFighter(guard);effect(guard,share);sound("guard");}
+    const pool=alive(other).filter(x=>x.id<65||f.id>=28||(x.pfEnemy&&f.pfPower>0));if(!pool.length)continue;const target=pool.find(x=>x.role===1)||pick(pool);
+    let n=Math.min(1e300,Math.floor(nebulaHit(f,target,pressureRound(round),!!meta.nebulous)*battleHitMultiplier()));const guard=pool.find(x=>x!==target&&x.id>=28&&x.role===1&&(x.id<65||f.id>=28||(x.pfEnemy&&f.pfPower>0)));if(guard){const share=Math.floor(n*.25);guard.hp=Math.max(0,guard.hp-share);n-=share;updateFighter(guard);effect(guard,share);sound("guard");}
     await battleTravel(f,target);target.hp=Math.max(0,target.hp-n);
     updateFighter(target);effect(target,n);
     
