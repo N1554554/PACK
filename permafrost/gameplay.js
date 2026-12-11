@@ -46,7 +46,7 @@ const pfPreviousSave=save;save=function(){const s=pfStore();for(const k of ["uni
 const pfPreviousReadUpdate=readUpdate;readUpdate=function(){S.pfUpdateRead=true;save();modal('<div class="pf-event"><h2>PACK · PERMAFROST UPDATE</h2><p>DECEMBER 10, 2026</p><p>17 winter Fates, two Glacier exclusives, Permafrost Packs, gifts, fruits, powerful winter items, new runes, Frozen Galaxy Ship, crew and parts, daily and Infinite Frozen Galaxies, combat effects, snow and new sound effects.</p>'+fmButton("FROZEN GALAXIES","pfHub()")+fmButton("OLDER UPDATES","pfPreviousReadUpdate()")+claimButton()+'</div>');};
 const pfOriginalUpdatePanel=updatePanel;updatePanel=function(){return '<button class="full '+(S.pfUpdateRead?"":"update-flash")+'" onclick="readUpdate()">UPDATES'+(S.pfUpdateRead?"":" · FROZEN GALAXIES")+'</button>';};
 if(Array.isArray(PACK_UPDATE_HISTORY)&&!PACK_UPDATE_HISTORY.some(x=>x.includes("Frozen Galaxies")))PACK_UPDATE_HISTORY.unshift("December 10 · Frozen Galaxies · Permafrost event, Fates, Glacier, wheel, ships, packs, gifts and endless frozen exploration.");
-const pfPreviousHome=home;home=function(){pfStarter();pfPreviousHome();if(pfActive())document.getElementById("pfCountdown")?.closest(".pf-event")?.classList.add("pf-aurora");};
+const pfPreviousHome=home;home=function(){if(pfActive())pfStarter();pfPreviousHome();if(pfActive())document.getElementById("pfCountdown")?.closest(".pf-event")?.classList.add("pf-aurora");};
 const pfPreviousWheel=pfWheel;pfWheel=function(){pfStarter();return pfPreviousWheel();};
 setInterval(()=>{const e=document.getElementById("pfModalClock");if(e)e.textContent=pfClock();},1000);
 if(pfActive())pfStarter();
