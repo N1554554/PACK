@@ -1,0 +1,152 @@
+{
+  "enabled": false,
+  "season": {
+    "start": "12-10",
+    "end": "12-31",
+    "timezone": "UTC"
+  },
+  "fates": {
+    "standard": [
+      "Hollow Snowman",
+      "Frostbound Sentinel",
+      "Winter Huntress",
+      "Glacial Executioner",
+      "Queen of the White Abyss",
+      "Emperor of Eternal Winter",
+      "Saint of Frozen Stars",
+      "Aurora Seraph",
+      "Mother of the Endless Blizzard",
+      "God of Absolute Zero"
+    ],
+    "creature": [
+      "Snowfang",
+      "Frostcrawler",
+      "Glacial Cerberus",
+      "Ancient Tundra Wyrm",
+      "White Abyss Behemoth",
+      "Frostveil Horror",
+      "Aurora Leviathan",
+      "Permafrost Dragon",
+      "Winter Star Devourer",
+      "The Endless White"
+    ],
+    "special": [
+      "Black Ice Revenant",
+      "Frozen Oblivion",
+      "The Forgotten Winter",
+      "Empress of the Frozen Cosmos",
+      "The Last Winter Signal",
+      "Cryotherion, the World Freezer"
+    ],
+    "limited": [
+      "Saint of the Silent Night",
+      "The Crimson Giftbringer"
+    ]
+  },
+  "items": [
+    {
+      "name": "Ice Katana",
+      "armorIgnore": 0.5,
+      "damageBonus": 10
+    },
+    {
+      "name": "Absolute Zero Aegis",
+      "damageReduction": 0.5
+    },
+    {
+      "name": "Aurora Crown",
+      "permafrostMultiplier": 2
+    },
+    {
+      "name": "Glacial Chalice",
+      "healingBonus": 5
+    },
+    {
+      "name": "Winterheart Armor",
+      "hpBonus": 10
+    }
+  ],
+  "runes": [
+    {
+      "name": "Frost Flame Rune",
+      "weaponOnly": true,
+      "burnTotal": 0.1,
+      "actions": 3
+    },
+    {
+      "name": "Shatter Rune",
+      "weaponOnly": true,
+      "armorIgnore": 0.2
+    },
+    {
+      "name": "Whiteout Rune",
+      "effect": "Reduce target accuracy for one action"
+    },
+    {
+      "name": "Hoarfrost Rune",
+      "effect": "Shield wearer for 10% maximum HP every three actions"
+    },
+    {
+      "name": "Aurora Rune",
+      "effect": "Increase healing by 100%"
+    }
+  ],
+  "consumables": [
+    "Permafrost Ritual Dagger",
+    "Frozen Evolution Fruit",
+    "Frozen Genesis Fruit",
+    "Frozen Ascension Fruit",
+    "Frozen Sovereign Fruit",
+    "Wrapped Gift"
+  ],
+  "ships": [
+    "Glacial Ark",
+    "White Abyss Dreadnought",
+    "Aurora Voyager"
+  ],
+  "crew": [
+    "Frost Navigator",
+    "Glacial Engineer",
+    "Winter Warfighter"
+  ],
+  "parts": [
+    "Cryogenic Reactor",
+    "Permafrost Hull",
+    "Aurora Drive",
+    "Icebreaker Cannon"
+  ],
+  "rules": {
+    "naturalPermafrost": "winter Fates only",
+    "ritualTransfer": 0.1,
+    "ritualSameRarity": true,
+    "fruitRestriction": true,
+    "dailyGalaxy": 1,
+    "completionUnlock": 10,
+    "infiniteScaling": "slow endless scaling",
+    "giftCurrencyFraction": [
+      0.11,
+      0.2
+    ],
+    "giftPacks": [
+      3,
+      9
+    ],
+    "shipRestriction": true,
+    "inventoryTabs": [
+      "fates",
+      "items",
+      "runes",
+      "consumables",
+      "materials"
+    ],
+    "artRequired": true
+  },
+  "unresolved": [
+    "Bootstrap first frozen ship without circular pack access",
+    "Define maximum currency for uncapped currencies",
+    "Define extra galaxy rewards versus daily entry limit",
+    "Set pack odds and permafrost combat scaling",
+    "Map special family variants to current game data",
+    "Implement and test all mechanics before enabling"
+  ]
+}
