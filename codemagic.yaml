@@ -16,6 +16,10 @@ workflows:
           npx cap init PACK com.verrevalox.pack --web-dir www
           npx cap add ios
           npx cap sync ios
+          ICON_DIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          mkdir -p "$ICON_DIR"
+          sips -s format png -z 1024 1024 ../PACK-AppIcon.png --out "$ICON_DIR/PACK-AppIcon.png"
+          printf '%s\n' '{"images":[{"filename":"PACK-AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$ICON_DIR/Contents.json"
           python3 - <<'PY'
           import plistlib
           from pathlib import Path
@@ -74,6 +78,10 @@ workflows:
           npx cap init PACK com.verrevalox.pack --web-dir www
           npx cap add ios
           npx cap sync ios
+          ICON_DIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          mkdir -p "$ICON_DIR"
+          sips -s format png -z 1024 1024 ../PACK-AppIcon.png --out "$ICON_DIR/PACK-AppIcon.png"
+          printf '%s\n' '{"images":[{"filename":"PACK-AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$ICON_DIR/Contents.json"
           python3 - <<'PY'
           import plistlib
           from pathlib import Path
