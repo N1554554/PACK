@@ -162,8 +162,6 @@ nav .active{color:white;background:#23242a}
  transition:transform 3s cubic-bezier(.1,.6,.1,1)
 }
 .wheelLabel{position:absolute;font-size:11px;font-weight:bold;transform:translate(-50%,-50%)}
-.chat{height:230px;overflow:auto;border:1px solid #333;padding:10px}
-.chat p{border-bottom:1px solid #333;padding:7px;overflow-wrap:anywhere}
 .notice{font-size:10px;line-height:1.6;border:1px solid #444;padding:10px;color:#999}
 @keyframes appear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @keyframes float{50%{transform:translateY(-7px)}}
@@ -417,7 +415,7 @@ const BUILDINGS=[
  ["Vault","Increases sale value",2000,5,"sale"],["Bank","Increases Units storage capacity",1000000,100000000,"capacity"],["Ash Reliquary","Increases Soul Ash storage capacity",2000000,100000,"ashCapacity"],["Weapons Bay","Expedition damage",10000,5,"shipAtk"],["Shield Core","Expedition defense",10000,5,"shipDef"],["Med Bay","Expedition healing",10000,5,"shipHeal"],["Item Scanner","Item discovery",15000,3,"shipItem"],["Rune Scanner","Rune discovery",15000,3,"shipRune"],["Star Chart","Planet discovery",20000,2,"shipPlanet"]
 ];
 
-const UNLOCKS=[[2,"Card upgrades"],[3,"Command home and gem claims"],[5,"Daily Orbit"],[10,"Items and equipment"],[16,"Rune socketing and rune packs"],[20,"Carrier construction"],[3,"Nine packs"],[4,"Merchant, potions and Void Fruit exchange"],[5,"Bulk and Super Fusion"],[6,"Bulk selling"],[7,"Exploration, consumables, consumable packs and pirate encounters"],[8,"Friends"],[9,"Public chat"],[10,"Friend battles"],[11,"Private chat"],[12,"Leaderboards"],[15,"Carrier raids"],[18,"Guild membership"],[20,"Merchant Rare stock"],[30,"Epic packs"],[32,"Maximum battle speed ×32"],[40,"Auto battles, expeditions, packs and loadouts"],[50,"Dark Galaxy I, Galactic and Mythic packs, dark worlds and Legendary merchant stock"],[70,"33 packs and Celestial packs"],[90,"Infinite packs"],[100,"Mythic merchant stock"],[500,"Leader slot and Celestial merchant stock"],[1000,"Charter, fleet, planetary chart, guild creation, Conquest, carrier fields, Nebulous expeditions, Black Market and Ascended Orbit"],[5000,"Beast slot"]];
+const UNLOCKS=[[2,"Card upgrades"],[3,"Command home and gem claims"],[5,"Daily Orbit"],[10,"Items and equipment"],[16,"Rune socketing and rune packs"],[20,"Carrier construction"],[3,"Nine packs"],[4,"Merchant, potions and Void Fruit exchange"],[5,"Bulk and Super Fusion"],[6,"Bulk selling"],[7,"Exploration, consumables, consumable packs and pirate encounters"],[8,"Friends"],[10,"Friend battles"],[12,"Leaderboards"],[15,"Carrier raids"],[18,"Guild membership"],[20,"Merchant Rare stock"],[30,"Epic packs"],[32,"Maximum battle speed ×32"],[40,"Auto battles, expeditions, packs and loadouts"],[50,"Dark Galaxy I, Galactic and Mythic packs, dark worlds and Legendary merchant stock"],[70,"33 packs and Celestial packs"],[90,"Infinite packs"],[100,"Mythic merchant stock"],[500,"Leader slot and Celestial merchant stock"],[1000,"Charter, fleet, planetary chart, guild creation, Conquest, carrier fields, Nebulous expeditions, Black Market and Ascended Orbit"],[5000,"Beast slot"]];
 
 let page="home",tab="fates",netTab="friends";
 let activeFriend=null,busy=false,speed=1;
@@ -2135,23 +2133,23 @@ function buyPotion(i,price,n=1){
 function refreshBoostUI(){const now=Date.now(),el=$("activePotions");if(el)el.innerHTML=POTIONS.map((p,i)=>{if(p[1]==="xp"&&S.level>1500)return "";const active=(S.potions||[]).filter(x=>x.id===i&&x.until>now);return active.length?stat(p[0],"+"+active.reduce((n,x)=>n+(x.count||1),0)*p[2]+"% · "+active.reduce((n,x)=>n+(x.count||1),0)+" active · next expiry "+Math.ceil(active.reduce((m,x)=>Math.min(m,x.until),Infinity)/1000-now/1000)+"s"):""}).join("")||"<p>No active potions.</p>";const nc=$("nebMarketClock");if(nc){const left=Math.ceil((3600000-now%3600000)/1000);nc.textContent=Math.floor(left/60)+"m "+left%60+"s";const h=Math.floor(now/3600000);if(nc.dataset.hour&&nc.dataset.hour!==String(h)&&!busy&&!autoMode){const bm=document.querySelector(".black-market");if(bm)bm.outerHTML=endgameMerchant();}else nc.dataset.hour=String(h);}const clock=$("merchantClock");if(clock){clock.textContent="Hourly merchant restock · "+Math.ceil((3600000-merchantTime()%3600000)/1000)+"s";const h=$("marketHourClock");if(h)h.textContent="Hourly stock · "+Math.floor((3600000-now%3600000)/60000)+"m "+Math.floor((3600000-now%3600000)/1000)%60+"s";if(page==="merchant"&&!busy&&!autoMode&&!document.activeElement?.matches("input")&&(merchantEpoch!==Math.floor(merchantTime()/3600000)||merchantHour!==Math.floor(now/3600000))){merchant();return;}}const odds=$("liveOdds");if(odds)stableMarkup(odds,oddsPanel());document.querySelectorAll(".live-pack-odds").forEach(el=>stableMarkup(el,oddsText(el.dataset.kind)));}
 setInterval(()=>{if(!document.hidden)refreshBoostUI();},2000);
 const NETWORK_TABS=[
- ["friends","FRIENDS",8],["public","CHAT",9],
- ["private","PRIVATE",11],["rankings","RANKINGS",12],
+ ["friends","FRIENDS",8],
+ ["rankings","RANKINGS",12],
  ["raids","RAIDS",15],["guilds","GUILDS",18]
 ];
 function discordCommunityPanel(){if(S.discordWelcomeClaimed)return "";return '<section id="discordCommunityPanel" class="panel" style="border-color:#777fce;background:linear-gradient(145deg,#20233c,#101116);text-align:center"><small>OFFICIAL PACK COMMUNITY</small><h3>JOIN OUR DISCORD</h3><p>Meet commanders, share strategies and receive a one-time welcome reward of 100 Gems.</p><a href="https://discord.gg/MwCtPXutZ" target="_blank" rel="noopener noreferrer" onclick="discordInviteOpened()" style="display:block;padding:12px;background:#414a9c;color:white;text-decoration:none;border-radius:4px">JOIN DISCORD</a><button id="discordRewardButton" class="full" style="margin-top:8px" onclick="claimDiscordWelcome()" '+(S.discordWelcomeClaimed||!S.discordInviteOpened?'disabled':'')+'>'+(S.discordWelcomeClaimed?'100 GEMS · CLAIMED':'I JOINED · CLAIM 100 GEMS')+'</button><small>One reward per saved commander. Membership is self-confirmed.</small></section>';}
 function discordInviteOpened(){S.discordInviteOpened=true;save();const b=$("discordRewardButton");if(b&&!S.discordWelcomeClaimed)b.disabled=false;}
 function claimDiscordWelcome(){if(busy||!S.discordInviteOpened||S.discordWelcomeClaimed)return;if(!confirm("Confirm you have joined the official PACK Discord."))return;S.discordWelcomeClaimed=true;S.gems=(Number(S.gems)||0)+100;save();header();const b=$("discordRewardButton");if(b)b.disabled=true;$("discordCommunityPanel")?.remove();sound("win");toast("Discord welcome reward · +100 Gems");}
 function network(){
+ if(!NETWORK_TABS.some(t=>t[0]===netTab))netTab="friends";
  const entry=NETWORK_TABS.find(t=>t[0]===netTab);
  $("app").innerHTML=`<h2>NETWORK</h2>${discordCommunityPanel()}
- <div class="notice">OFFLINE SIMULATION · AI commanders. Messages and rankings are stored locally, not transmitted to other players.</div>
+ <div class="notice">OFFLINE SIMULATION · AI commanders. Rankings are stored locally, not transmitted to other players.</div>
  <div class="grid" style="margin:12px 0">${NETWORK_TABS.map(t=>`<button onclick="netTab='${t[0]}';render()">${t[1]}${S.level<t[2]?" · "+t[2]:""}</button>`).join("")}</div>
  <div id="networkBody"></div>`;
  if(S.level<entry[2]){$("networkBody").innerHTML=locked(entry[2],entry[1]);return}
  ({
- friends:friendsPage,public:()=>chatPage(false),
- private:()=>chatPage(true),rankings:rankings,
+ friends:friendsPage,rankings:rankings,
  raids:raids,guilds:guilds
  }[netTab])();
 }
@@ -2194,42 +2192,12 @@ function profile(id){
  <div class="grid">${opponentTeam(o).map(f=>card("fates",f,1,false)).join("")}</div>
  <button class="full" onclick="toggleFriend(${id})">${S.friends.includes(id)?"REMOVE FRIEND":"ADD FRIEND"}</button>
  <button class="full" ${S.level<10||!S.friends.includes(id)?"disabled":""} onclick="friendBattle(${id})">BATTLE FRIEND</button>
- <button class="full" ${S.level<11||!S.friends.includes(id)?"disabled":""} onclick="openPrivate(${id})">PRIVATE CHAT</button>
  <button class="full" ${S.level<15?"disabled":""} onclick="scout(${id})">VIEW CARRIER</button>${claimButton()}`);
 }
 function friendBattle(id){
  const o=S.opponents.find(x=>x.id===id);
  if(S.level<10||!S.friends.includes(id)||!o)return;
  startBattle("friendly",opponentTeam(o),{name:o.name});
-}
-function openPrivate(id){
- if(S.level<11||!S.friends.includes(id))return;
- activeFriend=id;netTab="private";closeModal();render();
-}
-function chatPage(privateMode){
- if(privateMode&&activeFriend===null){
-  $("networkBody").innerHTML=S.opponents.filter(o=>S.friends.includes(o.id)).map(o=>
-  `<button class="full" onclick="openPrivate(${o.id})">${esc(o.name)}</button>`).join("")||"<p>No friends available.</p>";
-  return;
- }
- const a=privateMode?(S.privateChat[activeFriend]||[]):S.chat;
- $("networkBody").innerHTML=`<div class="panel"><h3>${privateMode?"PRIVATE CHANNEL":"PUBLIC CHANNEL"}</h3>
- <div class="chat">${a.map(m=>`<p><small>${esc(m.name)}</small><br>${esc(m.text)}</p>`).join("")}</div>
- <input id="chatInput" maxlength="240" placeholder="Transmission">
- <button class="full" onclick="sendChat(${privateMode})">SEND</button></div>`;
-}
-function sendChat(privateMode){
- const text=$("chatInput").value.trim();if(!text)return;
- const m={name:S.name,text};
- if(privateMode){
-  if(S.level<11||!S.friends.includes(activeFriend))return;
-  const a=S.privateChat[activeFriend]||[];
-  a.push(m);S.privateChat[activeFriend]=a.slice(-100);
- }else{
-  if(S.level<9)return;
-  S.chat.push(m);S.chat=S.chat.slice(-100);
- }
- save();network();
 }
 function rankings(){
  const a=[...S.opponents,{name:S.name,elo:S.elo}].sort((a,b)=>b.elo-a.elo);
@@ -2428,7 +2396,7 @@ network=function(){
  me=await result(db.from('pack_profiles').select('*').eq('id',user.id).maybeSingle());if(g!==generation||page!=='network')return;
  if(!me){root.innerHTML='<div class="panel"><h3>CHOOSE USERNAME</h3><input id="onName" maxlength="24" placeholder="Unique commander name">'+button('CREATE PROFILE','profile')+button('SIGN OUT','logout')+'</div>';return}
  await cloudLoad(user,me);if(g!==generation||page!=='network')return;
- root.innerHTML='<div class="panel"><h3>'+h(me.username)+'</h3>'+button('SIGN OUT','logout')+'</div><div class="row">'+['friends','public','private','rankings','guilds'].map(v=>`<button data-action="view:${v}">${v.toUpperCase()}</button>`).join('')+'</div><div id="onContent"></div>';
+ root.innerHTML='<div class="panel"><h3>'+h(me.username)+'</h3>'+button('SIGN OUT','logout')+'</div><div class="row">'+['friends','rankings','guilds'].map(v=>`<button data-action="view:${v}">${v.toUpperCase()}</button>`).join('')+'</div><div id="onContent"></div>';
  const out=$('onContent');
  const profiles=await result(db.from('pack_profiles').select('id,username,level,elo,wins,losses,fate_count,dossier').order('elo',{ascending:false}).limit(100));
  const names=new Map(profiles.map(p=>[p.id,p.username]));const avatars=new Map(profiles.map(p=>[p.id,p.dossier?.avatar]));const playerLabel=(id,label)=>window.packAvatar(avatars.get(id))+'<span>'+h(label)+'</span>';
@@ -2443,13 +2411,6 @@ network=function(){
  if(g!==generation||!out.isConnected)return;
  out.innerHTML='<div class="panel"><h2>GUILDS</h2><button class="full" onclick="go(\'conquest\')">MANAGE ONLINE GUILD</button><p>Shared online guilds · Galactic Empire and Conquest use the same membership. Unlocks at level 1000.</p>'+guildList.map(g=>'<button class="full" onclick="packGuildView(\''+g.id+'\')">'+h(g.name)+' · '+members.filter(m=>m.guild===g.id).length+' MEMBERS · VIEW</button>').join('')+(guildList.length?'':'<p>No online guilds yet.</p>')+'</div>';
  }
- if(view==='private'&&!accepted.includes(peer)){out.innerHTML='<div class="panel"><h3>CHOOSE FRIEND</h3>'+accepted.map(id=>button(h(names.get(id)||id),'peer:'+id)).join('')+'</div>';return}
- if(view==='public'||view==='private'){
- let q=db.from('pack_messages').select('sender,recipient,body,created_at').order('created_at',{ascending:false}).limit(50);
- q=view==='public'?q.is('recipient',null):q.or(`and(sender.eq.${user.id},recipient.eq.${peer}),and(sender.eq.${peer},recipient.eq.${user.id})`);
- const messages=await result(q);if(g!==generation||!out.isConnected)return;
- out.innerHTML='<div class="panel"><h3>'+ (view==='public'?'PUBLIC CHAT':h(names.get(peer)||'PRIVATE CHAT'))+'</h3><div class="chat">'+messages.reverse().map(m=>'<p>'+button(playerLabel(m.sender,names.get(m.sender)||'Commander'),'player:'+m.sender)+'<br>'+h(m.body)+'</p>').join('')+'</div><input id="onMessage" maxlength="240" placeholder="Transmission">'+button('SEND','send')+button('REFRESH','refresh')+'</div>';
- }
  };
  root.onclick=e=>{const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;act(async()=>{
  const [cmd,x,y]=a.split(':');
@@ -2457,14 +2418,12 @@ network=function(){
  if(cmd==='register'||cmd==='login'){if(authPending)return;const credentials={email:$('onEmail').value.trim(),password:$('onPass').value};if(!credentials.email||!credentials.password)throw Error('Enter your email and password.');if(navigator.onLine===false)throw Error('You are offline. Reconnect and try again.');document.activeElement?.blur();authPending=true;const buttons=[...root.querySelectorAll('[data-action="login"],[data-action="register"]')];buttons.forEach(b=>b.disabled=true);status(cmd==='login'?'SIGNING IN…':'CREATING ACCOUNT…');let timer;try{const request=result(cmd==='register'?db.auth.signUp(credentials):db.auth.signInWithPassword(credentials));const r=await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Account server is taking too long. Wait a moment and try again.')),30000);})]);if(!r.session){status('Check your email to confirm your account, then sign in.');return}status('SIGNED IN · LOADING ACCOUNT…');await window.packRetryCloud();return;}finally{clearTimeout(timer);authPending=false;buttons.forEach(b=>b.disabled=false);}}
  else if(cmd==='profile'){save();await result(db.from('pack_profiles').insert({id:user.id,username:$('onName').value.trim(),level:!legacyOwner?Math.max(1,S.level||1):1}));}
  else if(cmd==='logout'){if(busy)throw Error('Finish your current operation first');if(cloudReady&&!(await cloudFlush(true)))throw Error('Cloud save failed. Retry before signing out.');await result(db.auth.signOut());window.packMenuAuthenticated=false;drawMobileNav();cloudReady=false;cloudOwner=null;cloudLast='';S=fresh();cloudLabel('LOCAL SAVE · SIGN IN TO SYNC');header();peer=null;view='friends'}
- else if(cmd==='view')view=x;
- else if(cmd==='peer')peer=x;
+ else if(cmd==='view'&&['friends','rankings','guilds'].includes(x))view=x;
  else if(cmd==='add'){const n=$('onFriend').value.trim();const p=await result(db.from('pack_profiles').select('id').eq('username',n).maybeSingle());if(!p||p.id===user.id)throw Error('Commander not found or invalid');await result(db.from('pack_friends').insert({sender:user.id,recipient:p.id}))}
  else if(cmd==='battle'){await window.packChallenge(x);return;}
  else if(cmd==='player'){await window.packPlayer(x);return;}
  else if(cmd==='accept')await result(db.from('pack_friends').update({accepted:true}).eq('sender',x).eq('recipient',user.id));
  else if(cmd==='remove')await result(db.from('pack_friends').delete().eq('sender',x).eq('recipient',y));
- else if(cmd==='send')await result(db.from('pack_messages').insert({sender:user.id,recipient:view==='private'?peer:null,body:$('onMessage').value.trim()}));
  status('');await draw();
  })};
  act(draw);
