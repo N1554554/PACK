@@ -7,13 +7,13 @@ const PF_RUNES=[["Frost Flame Rune","atk",20,"Burns for 10% of attack damage ove
 const PF_FRUITS=["Frozen Evolution Fruit","Frozen Genesis Fruit","Frozen Ascension Fruit","Frozen Sovereign Fruit"];
 const PF_CREW=["Frost Navigator","Glacial Engineer","Winter Warfighter"];
 const PF_PARTS=["Cryogenic Reactor","Permafrost Hull","Aurora Drive","Icebreaker Cannon"];
-const PF_FATE_ART=["0485","0486","0487","0488","0489","0490","0491","0492","0493","0494","0495","0496","0497","0498","0499","0500",null];
-const PF_ITEM_ART=["0505","0506","0507","0508","0511"],PF_RUNE_ART=["0512","0513","0514","0515","0508"];
+const PF_FATE_ART=["0485","0486","0487","0488","0489","0490","0491","0492","0493","0494","0495","0496","0497","0498","0499","../IMG_0519.jpeg","../IMG_0520.jpeg"];
+const PF_ITEM_ART=["0505","0506","0507","0508",null],PF_RUNE_ART=["0510","0511","0512","0513",null];
 for(let i=0;i<PF_NAMES.length;i++)FATES.push(["PF"+i,PF_NAMES[i],i===15?2:3,Math.min(8,i)]);
 for(let i=0;i<PF_ITEMS.length;i++)ITEMS.push(["PFI"+i,PF_ITEMS[i][0],-1,"Permafrost",PF_ITEMS[i][3],PF_ITEMS[i][1],PF_ITEMS[i][2]]);
 for(let i=0;i<PF_RUNES.length;i++)RUNES.push(["PFR"+i,PF_RUNES[i][0],PF_RUNES[i][1],PF_RUNES[i][2]]);
 function pfStore(){const s=pfState();for(const k of ["materials","consumables","crew","parts","highwater"])s[k]=s[k]||{};s.equippedCrew=s.equippedCrew||[];s.equippedParts=s.equippedParts||[];return s;}
-function pfAsset(n){return n?"permafrost/IMG_"+n+".jpeg":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 240 320%27%3E%3Crect width=%27240%27 height=%27320%27 fill=%27%23071020%27/%3E%3Ctext x=%27120%27 y=%27160%27 fill=%27white%27 text-anchor=%27middle%27 font-size=%2714%27%3EArt pending%3C/text%3E%3C/svg%3E";}
+function pfAsset(n){return n?(n.startsWith("../")?n.slice(3):"permafrost/IMG_"+n+".jpeg"):"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 240 320%27%3E%3Crect width=%27240%27 height=%27320%27 fill=%27%23071020%27/%3E%3Ctext x=%27120%27 y=%27160%27 fill=%27white%27 text-anchor=%27middle%27 font-size=%2714%27%3EArt pending%3C/text%3E%3C/svg%3E";}
 function pfWinter(f){return !!f&&Number.isInteger(f.id)&&f.id>=PF_FATE_START&&f.id<PF_FATE_START+PF_NAMES.length;}
 function pfItem(f){return !!f&&Number.isInteger(f.id)&&f.id>=PF_ITEM_START&&f.id<PF_ITEM_START+PF_ITEMS.length;}
 function pfRune(f){return !!f&&Number.isInteger(f.id)&&f.id>=PF_RUNE_START&&f.id<PF_RUNE_START+PF_RUNES.length;}
