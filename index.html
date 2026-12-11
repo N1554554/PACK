@@ -1484,7 +1484,7 @@ async function startBattle(mode,enemies,meta={}){
    if(typeof pfBurnTick==="function")pfBurnTick(f);if(f.hp<=0)continue;
    const own=A.includes(f)?A:B,other=own===A?B:A;
    if(!alive(other).length)break;
-   if(f.kaiju){if(round%10===0){for(const target of alive(other)){const n=Math.min(1e300,f.atk);target.hp=Math.max(0,target.hp-n);updateFighter(target);effect(target,n);}await wait(Math.max(48,350/animationSpeed()));}continue;}
+   if(f.kaiju){const pvp=["ranked","unranked"].includes(mode);if(pvp?(round-1)%10===0:round%10===0){const targets=alive(other);if(targets.length){await battleTravel(f,targets[0]);let total=0;for(const target of targets){const n=Math.min(1e300,f.atk);target.hp=Math.max(0,target.hp-n);updateFighter(target);effect(target,n);total=Math.min(1e300,total+n);}sound("beast");if($("combatLog"))$("combatLog").textContent="ROUND "+round+" · KAIJU SHOCKWAVE · "+combatFmt(total)+" total damage\n"+$("combatLog").textContent.slice(0,500);await wait(Math.max(48,350/animationSpeed()));}}continue;}
    if(f.role===2&&round%2===0&&(!meta.nebulous||round<=80)){
     const target=alive(own).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
     const n=Math.max(0,Math.min(target.max*(f.pfOverheal?2:f.id>=28?1.5:1)-target.hp,f.heal*battleHitMultiplier()*roundHealing(pressureRound(round))));
