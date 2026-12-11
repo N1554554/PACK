@@ -17,6 +17,14 @@ workflows:
           npx cap init PACK com.verrevalox.pack --web-dir www
           npx cap add ios
           npx cap sync ios
+          python3 - <<'DEVICE'
+          import re
+          from pathlib import Path
+          p = Path("ios/App/App.xcodeproj/project.pbxproj")
+          s, count = re.subn(r'TARGETED_DEVICE_FAMILY\s*=\s*[^;]+;', 'TARGETED_DEVICE_FAMILY = 1;', p.read_text())
+          assert count > 0, "No device family settings found"
+          p.write_text(s)
+          DEVICE
           ICON_DIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
           mkdir -p "$ICON_DIR"
           sips -s format png -z 1024 1024 ../PACK-AppIcon.png --out "$ICON_DIR/PACK-AppIcon.png"
@@ -80,6 +88,14 @@ workflows:
           npx cap init PACK com.verrevalox.pack --web-dir www
           npx cap add ios
           npx cap sync ios
+          python3 - <<'DEVICE'
+          import re
+          from pathlib import Path
+          p = Path("ios/App/App.xcodeproj/project.pbxproj")
+          s, count = re.subn(r'TARGETED_DEVICE_FAMILY\s*=\s*[^;]+;', 'TARGETED_DEVICE_FAMILY = 1;', p.read_text())
+          assert count > 0, "No device family settings found"
+          p.write_text(s)
+          DEVICE
           ICON_DIR=ios/App/App/Assets.xcassets/AppIcon.appiconset
           mkdir -p "$ICON_DIR"
           sips -s format png -z 1024 1024 ../PACK-AppIcon.png --out "$ICON_DIR/PACK-AppIcon.png"
