@@ -98,9 +98,7 @@
     "Wrapped Gift"
   ],
   "ships": [
-    "Glacial Ark",
-    "White Abyss Dreadnought",
-    "Aurora Voyager"
+    "Frozen Galaxy Ship"
   ],
   "crew": [
     "Frost Navigator",
@@ -150,5 +148,72 @@
   "glacier": {
     "above": "Merchant",
     "limited": true
+  },
+  "interface": {
+    "announcement": {
+      "oncePerAccountPerSeason": true,
+      "dismissible": true,
+      "guide": true
+    },
+    "countdown": {
+      "home": true,
+      "endExclusive": "2027-01-01T00:00:00Z",
+      "refreshSeconds": 1
+    },
+    "effects": [
+      "snowfall",
+      "ice cracks",
+      "blue lightning",
+      "frost fog"
+    ],
+    "audio": {
+      "effects": [
+        "ice chime",
+        "pack crack",
+        "wheel tick",
+        "wheel stop",
+        "gift reveal",
+        "glacier reveal"
+      ],
+      "respectMute": true,
+      "reduceMotion": true
+    }
+  },
+  "wheel": {
+    "separateFromDaily": true,
+    "freeSpinsPerUtcDay": 1,
+    "paidSpin": {
+      "amount": 1000,
+      "currency": "gems",
+      "pendingConfirmation": true
+    },
+    "rewards": [
+      {
+        "type": "permafrostPack",
+        "quantity": 1,
+        "weight": 35
+      },
+      {
+        "type": "permafrostPack",
+        "quantity": 3,
+        "weight": 25
+      },
+      {
+        "type": "permafrostPack",
+        "quantity": 5,
+        "weight": 15
+      },
+      {
+        "type": "wrappedGift",
+        "quantity": 1,
+        "weight": 20
+      },
+      {
+        "type": "wrappedGift",
+        "quantity": 3,
+        "weight": 5
+      }
+    ],
+    "showOdds": true
   }
 }
