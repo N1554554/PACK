@@ -1,0 +1,30 @@
+name: PACK unsigned iOS compile check
+on:
+  push:
+    branches: [pack/apple-iap-ios]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: macos-15
+    timeout-minutes: 18
+    env:
+      CM_BRANCH: pack/apple-iap-ios
+      CM_BUILD_DIR: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Compile the unsigned simulator app
+        run: |
+          python3 -m venv /tmp/pack-ci-venv
+          /tmp/pack-ci-venv/bin/pip -q install PyYAML==6.0.2
+          /tmp/pack-ci-venv/bin/python - <<'PY'
+          from pathlib import Path
+          import subprocess, yaml
+          workflow=yaml.safe_load(Path("codemagic.yaml").read_text())["workflows"]["pack-ios-preview"]
+          for step in workflow["scripts"]:
+              print(step["name"], flush=True)
+              subprocess.run(["bash", "-e", "-o", "pipefail", "-c", step["script"]], check=True)
+          PY
