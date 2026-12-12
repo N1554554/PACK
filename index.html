@@ -1153,7 +1153,7 @@ function inspect(type,id){
   const s=stats(f);
   extra=`<div class="panel" style="border-color:${activeFateIds().includes(id)?"#65e5a0":"#666"}"><strong>${S.beastUid===id?"ACTIVE · BEAST":S.leaderUid===id?"ACTIVE · LEADER":S.team.includes(id)?"ACTIVE · TEAM SLOT "+(S.team.indexOf(id)+1):"INACTIVE · RESERVE"}</strong></div>`+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0">'+[["♥","HEALTH",s.hp,"#a5e5bd"],["⚔","DAMAGE",s.atk,"#e8a5ae"],["◇","DEFENSE",s.def,"#a5c8ef"],["✦","HEALING",s.heal,"#d5b7f4"]].map(([icon,label,v,color])=>'<div style="background:linear-gradient(135deg,#20242c,#0b0c10);border:1px solid #414650;border-radius:8px;padding:10px;min-width:0"><small style="color:'+color+'">'+icon+' '+label+'</small><strong style="display:block;font-size:20px;overflow-wrap:anywhere">'+combatFmt(v)+'</strong></div>').join("")+'</div>'+
   `<button class="full" onclick="deploy(${id})">${activeFateIds().includes(id)?"REMOVE FROM TEAM":S.team.length>=3?"SWAP INTO TEAM":"DEPLOY"}</button>
-  ${S.level>=5000&&!f.leader&&FATES[f.id][2]===3&&!S.team.includes(id)&&S.beastUid!==id?`<button class="full" onclick="setBeast(${id})">DEPLOY AS BEAST</button>`:""}${gearUnlocked("items")?`<h3>EQUIPMENT · ${f.gear.length}/${gearCap(f)}</h3>
+  ${S.level>=5000&&!f.leader&&FATES[f.id][2]===3&&!S.team.includes(id)&&S.beastUid!==id?`<button class="full" onclick="setBeast(${id});inspect('fates',${id})">DEPLOY AS BEAST</button>`:""}${gearUnlocked("items")?`<h3>EQUIPMENT · ${f.gear.length}/${gearCap(f)}</h3>
   ${f.gear.map(i=>{const it=find("items",i);return it?`<div class="row"><div>${forgottenItemDefinition(it)[0]}${cardBonus("items",it)}<button onclick="inspect('items',${i})">VIEW ITEM</button></div><button onclick="unequip(${id},${i})">REMOVE</button></div>`:""}).join("")}
   <button class="full" ${f.gear.length>=gearCap(f)?"disabled":""} onclick="equipMenu(${id})">EQUIP ITEM</button>`:""}`;
  }else if(type==="items"){
@@ -1162,7 +1162,7 @@ function inspect(type,id){
   ${f.runes.map(i=>{const r=find("runes",i);return r?`<div class="row">${definition("runes",r)[0]}${r.lv} · ${runeBonus(r)}<button onclick="unsocket(${id},${i})">REMOVE</button></div>`:""}).join("")}
   <button class="full" ${f.runes.length>=socketCap(f)?"disabled":""} onclick="runeMenu(${id})">SOCKET RUNE</button>`;
  }else extra=equipmentDetails(type,f);
- modal(`${type==="fates"?'<div class="fate-compact-menu">':""}${type==="fates"?`<div style="text-align:right"><button style="font-size:10px;padding:5px 9px" onclick="viewFateArt(${id})">VIEW ART</button></div>`:""}${type==="fates"?`<div class="fate-inspect-hero"><div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0"><strong style="font-size:14px;font-weight:800;letter-spacing:.08em;text-align:center;margin-bottom:5px;color:#f2f2f2">${esc(fateClass(f).toUpperCase())}</strong>${fateSynergyTriangle(f)}</div><div class="fate-inspect-art">${card(type,f,1,false)}</div></div>`:`<div style="width:130px;margin:auto">${card(type,f,1,false)}</div>`}
+ modal(`${type==="fates"?'<div class="fate-compact-menu">':""}${type==="fates"?`<div style="text-align:right"><button style="font-size:10px;padding:5px 9px" onclick="viewFateArt(${id})">VIEW ART</button></div>`:""}${type==="fates"?`<div class="fate-inspect-hero"><div class="fate-triangle-compare"><div><strong>CURRENT TEAM</strong>${fateSynergyTriangle()}</div><div><strong>${esc(fateClass(f).toUpperCase())}</strong>${fateSynergyTriangle(f)}</div></div><div class="fate-inspect-art">${card(type,f,1,false)}</div></div>`:`<div style="width:130px;margin:auto">${card(type,f,1,false)}</div>`}
  <h2 class="center">${f.leader?"LEADER · ":""}${type==="items"?esc(displayDefinition(type,f)[1]):type==="fates"?fateDisplayName(type,f):displayDefinition(type,f)[0]} · LV ${f.lv}</h2>${type==="items"||type==="fates"?"":`<p class="center">${displayDefinition(type,f)[1]}</p>`}
  ${extra}${type==="fates"&&f.void?`<div class="panel"><h3>FORGET · ${forgottenCount(f)}/99</h3><p>At LV 99, reset to LV 1 while retaining power. Future upgrades cost twice as much.</p><button class="full" ${f.lv!==99||forgottenCount(f)>=99?"disabled":""} onclick="forgetFate(${id})">${forgottenCount(f)>=99?"MAXED":"FORGET"}</button></div>`:""}
  <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="cardUpgradeMenu('${type}',${id})">${f.lv>=99?"MAXED":"UPGRADE"}</button>
@@ -1338,11 +1338,11 @@ function teamPicker(i,role="all",sort="power",incoming=null){
 function teamAssign(i,id){
  if(busy||voidAway(id)||!find("fates",id)||find("fates",id).leader||activeFateIds().includes(id)||i<0||i>2)return;
  if(i<S.team.length)S.team[i]=id;else if(S.team.length<3)S.team.push(id);
- save();closeModal();render();toast("Team updated");
+ save();closeModal();render();inspect("fates",id);toast("Team updated");
 }
 function deploy(id){
- if(busy||voidAway(id))return;if(find("fates",id)?.leader){if(S.level<500)return toast("Leader position unlocks at LV 500");return setLeader(S.leaderUid===id?null:id);}
- if(S.beastUid===id)return setBeast(null);
+ if(busy||voidAway(id))return;if(find("fates",id)?.leader){if(S.level<500)return toast("Leader position unlocks at LV 500");setLeader(S.leaderUid===id?null:id);return inspect("fates",id);}
+ if(S.beastUid===id){setBeast(null);return inspect("fates",id);}
  if(S.team.includes(id))S.team=S.team.filter(x=>x!==id);
  else{if(S.team.length>=3)return teamPicker(0,"all","power",id);S.team.push(id);}
  save();inspect("fates",id);
@@ -3775,5 +3775,5 @@ body:has(#app .pack-cinema-preview):not(:has(#app .pack-cinema-preview details[o
 #app:has(.pack-cinema-preview details[open]) .pack-cinema-cover{flex:none!important;height:32dvh;container-type:size}
 </style><script>
 (()=>{const app=document.getElementById("app");if(!app)return;const fit=()=>{if(app.querySelector(".pack-cinema-preview"))app.style.setProperty("--pack-screen-top",Math.max(0,app.getBoundingClientRect().top)+"px");};new MutationObserver(fit).observe(app,{childList:true});window.addEventListener("resize",fit);window.visualViewport?.addEventListener("resize",fit);fit();})();
-</script></body>
+</script><style id="fate-triangle-compare-css">.fate-triangle-compare{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;width:100%}.fate-triangle-compare>div{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0}.fate-triangle-compare strong{font-size:11px;font-weight:800;letter-spacing:.07em;text-align:center;color:#f2f2f2}.fate-compact-menu .fate-triangle-compare .fate-synergy{display:block;width:min(100%,125px);height:auto;max-height:12dvh!important;margin:0!important}.fate-compact-menu .fate-inspect-hero{align-items:center}</style></body>
 </html>
