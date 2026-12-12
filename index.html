@@ -10,8 +10,22 @@ function packNativeIOS(){
   if(document.querySelector('meta[name="pack-native-ios"][content="true"]'))return true;
   try{return window.Capacitor?.getPlatform?.()==="ios"||location.protocol==="capacitor:";}catch{return location.protocol==="capacitor:";}
 }
+// The iPhone app uses a fixed game layout. Keep normal pinch zoom available on the web.
+if(packNativeIOS()){
+ const viewport=document.querySelector('meta[name="viewport"]');
+ viewport.content+=",maximum-scale=1,user-scalable=no";
+}
 </script>
 <style>
+/* WebKit zooms to focus undersized editable controls, including those added later. */
+@media (any-pointer:coarse){
+ input:where(:not([type=button],[type=submit],[type=reset],[type=checkbox],[type=radio],[type=range],[type=file],[type=color],[type=image])),
+ textarea,select,[contenteditable]:not([contenteditable="false"]){
+  font-size:max(16px,1em)!important;
+ }
+ /* Suppress double-tap zoom on game surfaces, without interfering with scroll or pinch. */
+ html,body,main,nav,button,a,input,textarea,select{touch-action:manipulation;}
+}
 :root{
  --bg:#08090b;
  --panel:#111216;
