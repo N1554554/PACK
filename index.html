@@ -526,7 +526,7 @@ let S;
 try{
  if(!localStorage.getItem("PACK_SAVE_OWNER"))S=JSON.parse(localStorage.getItem("PACK_STANDALONE_1"));
 }catch(e){}
-if(!S||!Array.isArray(S.fates))S=fresh();
+if(!S||!Array.isArray(S.fates)||S.rebirthVersion!==PACK_REBIRTH_VERSION)S=fresh();
 migrateRarities(S);
 
 for(const t of ["fates","items","runes"]){
@@ -650,7 +650,7 @@ function packOdds(superPack=false){
  const base=adjusted.map(v=>v/sum*rest).concat(u),m2=packLuckMultiplier(),weights=base.map((v,i)=>v*(i?m2:1)),total=weights.reduce((a,b)=>a+b,0);return weights.map(v=>v/total);
 }
 function premiumOdds(p){const m=luckFactor(),w=p[3].map((v,j)=>v*Math.pow(m,j)*(j?packLuckMultiplier():1)),sum=w.reduce((a,b)=>a+b,0);return RARITIES.map((_,i)=>i<p[2]?0:(w[i-p[2]]||0)/sum);}
-function oddsFor(kind){if(kind==="galactic"){const a=packOdds(true);a[4]+=a.slice(0,4).reduce((x,y)=>x+y,0);a.fill(0,0,4);return a;}const p=PREMIUM_PACKS.find(p=>p[0]===kind);return p?premiumOdds(p):packOdds(kind==="super");}
+function oddsFor(kind){if(kind==="standard")return [1,0,0,0,0,0,0,0,0];if(kind==="galactic"){const a=packOdds(true);a[4]+=a.slice(0,4).reduce((x,y)=>x+y,0);a.fill(0,0,4);return a;}const p=PREMIUM_PACKS.find(p=>p[0]===kind);return p?premiumOdds(p):packOdds(kind==="super");}
 function variantOdds(m,l){return '<div class="clean-pack-rates variant-rates"><h4>VARIANTS · PER CARD</h4>'+stat("Mega (incl. Mega Leader)",chancePercent(m))+stat("Leader (incl. Mega Leader)",chancePercent(l))+stat("Mega Leader",chancePercent(m*l))+'</div>';}
 function normalVariantOdds(kind){if(["items","runes"].includes(kind))return '<p>Mega / Leader: not available</p>';const g=kind==="galactic",premium=PREMIUM_PACKS.some(p=>p[0]===kind),c=premium?0:kind==="creature"?1:(g||S.explored>=10)?Math.min(1,(g?.05:.01)*supplyBoost("treat")):0,m=(1-c)*Math.min(1,megaChance(false,g)*supplyBoost("almanac"))+c*Math.min(1,megaChance(true,g)*supplyBoost("almanac"));return variantOdds(m,g?Math.min(1,.0001*supplyBoost("breakfast")):0);}
 function darkVariantOdds(k){const m=Math.min(1,.01*supplyBoost("almanac")),l=(.99-(k?branchOdds(k):.0001))*Math.exp(-1.35*8)*.1;return '<p>Normal pack variants · per card</p>'+variantOdds(m,l)+'<p>Ultra Dark variants: Mega 54.9% · Leader 5% · Mega Leader 0% (per Ultra card).</p>';}
@@ -987,7 +987,7 @@ function togglePackCategory(id){if(busy||autoMode)return;packCategory=packCatego
 function gearPackSection(type){return `<div class="panel center"><p>Upgrade a single item five times to unlock.</p>${stat("Progress",Math.min(5,S.itemUpgrades)+"/5")}${[type].map(t=>`${packAppearance(t)}<h3>${t==="items"?"ITEM":"RUNE"} PACKS</h3>${packOddsBlock(t)}<button class="full" ${S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',1,false)">OPEN 1 · ${fmt(packInflation("standard:"+t,300,1))} UNITS</button><button class="full" ${S.itemUpgrades<5||S.level<3?"disabled":""} onclick="openPacks('${t}',9,false)">${S.level<3?"NINE PACKS · LV 3":"OPEN 9 · "+fmt(packInflation("standard:"+(typeof t==="string"?t:"fates"),2400/9,Math.max(0,9-(typeof t==="string"&&t!=="fates"?0:S.packs||0))))+" UNITS"}</button><button class="full" ${S.level<70||S.itemUpgrades<5?"disabled":""} onclick="openPacks('${t}',33,false)">${S.level<70?"33 PACKS · LV 70":"OPEN 33 · "+fmt(packInflation("standard:"+(typeof t==="string"?t:"fates"),8400/33,Math.max(0,33-(typeof t==="string"&&t!=="fates"?0:S.packs||0))))+" UNITS"}</button><button class="full" onclick="autoPackShortcut('${t}')">AUTO OPEN</button>`).join("")}</div>${premiumPackPanel(type)}`;}
 
 function fateArchiveKey(f){return (f.outlaw?"outlaw"+f.outlaw:f.void?"void":"base")+":"+f.id;}
-function fateArchiveGroups(){const groups={};const add=(g,f)=> (groups[g]||(groups[g]=[])).push(f);for(let id=0;id<9;id++){const d=FATES[id],g=id>=117?"Merchant":id>=89?"Black Void":id>=65?"Nebulous":id>=28?"Dark":d[2]===3?"Creature":"Standard";add(g,{id,tier:d[3],lv:1,gear:[]});}for(let id=0;id<0;id++)add("Forgotten Void",{id,tier:0,lv:1,gear:[],void:true});[].forEach((id,i)=>add("Outlaw",{id,tier:i>=4?0:8,lv:1,gear:[],outlaw:1+Math.floor(i/2)}));return groups;}
+function fateArchiveGroups(){const groups={};const add=(g,f)=> (groups[g]||(groups[g]=[])).push(f);for(let id=0;id<9;id++){const d=FATES[id],g=id>=117?"Merchant":id>=89?"Black Void":id>=65?"Nebulous":id>=28?"Dark":d[2]===3?"Creature":"Standard";add(g,{id,tier:0,lv:1,gear:[]});}for(let id=0;id<0;id++)add("Forgotten Void",{id,tier:0,lv:1,gear:[],void:true});[].forEach((id,i)=>add("Outlaw",{id,tier:i>=4?0:8,lv:1,gear:[],outlaw:1+Math.floor(i/2)}));return groups;}
 function recordFateArchive(rows=[],award=true){if(!S||!Array.isArray(S.fates))return;const seen=S.fateArchiveSeen||(S.fateArchiveSeen={}),col=S.collectionSeen||(S.collectionSeen={});for(const list of [S.fates,rows])for(const f of list){const k=fateArchiveKey(f),c=k+":"+Number(!!f.mega)+":"+Number(!!f.leader);seen[k]=true;col[c+(f.completeTier?":"+f.tier:"")]=true;col[c+":"+f.tier]=true;}if(!award||S.level<3500||S.archiveMonarchAwarded)return;if(S.fates.some(f=>f.id===124)){S.archiveMonarchAwarded=true;return;}if(false&&Object.values(fateArchiveGroups()).flat().every(f=>seen[fateArchiveKey(f)])){S.archiveMonarchAwarded=true;const f=newObject(124,8);f.fav=true;S.fates.push(f);seen[fateArchiveKey(f)]=true;(S.notices||(S.notices=[])).push("Eona · Archive Monarch has joined your Fates.");}}
 function collectionKey(f){return fateArchiveKey(f)+":"+Number(!!f.mega)+":"+Number(!!f.leader)+(f.completeTier?":"+f.tier:"");}
 function collectionGroups(){const out={};for(const [family,rows] of Object.entries(fateArchiveGroups())){const sets=family==="Outlaw"?[1,2,3].map(n=>[["Dark Outlaw","Black Void Outlaw","Nebulous Outlaw"][n-1],rows.filter(f=>f.outlaw===n)]):[[family,rows]];for(const [name,list] of sets){for(const [label,mega,leader] of [["",false,false],["Mega ",true,false],["Leader ",false,true],["Mega Leader ",true,true]]){if(name==="Merchant"&&(mega||leader))continue;const eligible=list.filter(f=>f.id!==64||leader);if(eligible.length){const base=eligible.map(f=>({...f,mega,leader}));out[label+name]=base;out[label+name+" Complete"]=base.flatMap(f=>Array.from({length:Math.max(1,9-f.tier)},(_,i)=>({...f,tier:f.tier+i,completeTier:true})));}}}}if(typeof PF_NAMES!=="undefined")out["Winter Fates"]=PF_NAMES.map((n,i)=>({id:PF_FATE_START+i,tier:FATES[PF_FATE_START+i][3],lv:1,gear:[]}));out["Archive Monarch"]=[{id:124,tier:8,lv:1,gear:[]}];return out;}
@@ -1453,11 +1453,7 @@ function battlePage(){if(!battleSelection||battleSelection==="ranked"&&S.level<5
  ${[["NEBULOUS RANKS",r=>r[0].startsWith("Nebulous "),"Raw card power · no combat potion or building buffs"],["GALACTIC RANKS",r=>r[0].startsWith("Galactic "),"Mega Fates · socketed gear · carrier and merchant bonuses"],["STANDARD RANKS",r=>!r[0].startsWith("Galactic ")&&!r[0].startsWith("Nebulous "),"Standard competitive progression"]].map(([title,filter,desc])=>`<div class="panel"><h3>${title}</h3><p>${desc}</p>${RANKS.filter(filter).slice().reverse().map(r=>`<div class="row" style="align-items:center;gap:8px;${S.placements>=5&&rank(S.elo)===r[0]?"border:1px solid #bda3ed;padding:8px;border-radius:6px":""}">${rankEmblem(r[1])}<span style="flex:1">${esc(r[0])}</span><strong>${fmt(r[1])} ELO</strong></div>`).join("")}</div>`).join("")}`;
 }
 function enemyTeam(level,tier,count=3,creature=false){
- return Array.from({length:count},(_,i)=>{
-  const role=creature?3:i%3;
-  const pool=FATES.map((f,id)=>({f,id})).filter(x=>x.id<28&&x.f[2]===role&&x.f[3]===Math.min(6,tier));
-  return {id:pick(pool).id,tier,lv:clamp(level+rand(3)-1,1,99),gear:[]};
- });
+ return Array.from({length:count},(_,i)=>({id:rand(9),tier:0,lv:clamp(level+rand(3)-1,1,99),gear:[]}));
 }
 function nextRankedMatch(){
  if(busy)return;
@@ -2488,7 +2484,7 @@ async function cloudLoad(user,profile,prefetched=null){
   let next=validSave(data?.state)&&data.state.rebirthVersion===PACK_REBIRTH_VERSION?data.state:fresh();
  if(next?.rebirthVersion!==PACK_REBIRTH_VERSION){next=fresh();next.name=profile.username;}
  next={...next,level:Math.max(1,Number(next.level)||1)};
- cloudLabel("RESTORING CLOUD SAVE…"); S=migrateRarities(next);S.name=profile.username;if(S.discoveries?.length>200){try{localStorage.setItem("PACK_DISCOVERY_HISTORY_"+user.id,JSON.stringify(S.discoveries));}catch(e){console.warn("Discovery archive unavailable",e);}S.discoveries=S.discoveries.slice(0,200);}
+ cloudLabel("RESTORING CLOUD SAVE…"); S=migrateRarities({...fresh(),...next});S.name=profile.username;if(S.discoveries?.length>200){try{localStorage.setItem("PACK_DISCOVERY_HISTORY_"+user.id,JSON.stringify(S.discoveries));}catch(e){console.warn("Discovery archive unavailable",e);}S.discoveries=S.discoveries.slice(0,200);}
  for(const t of ["fates","items","runes"])for(const f of S[t])uid=Math.max(uid,f.uid);
  legacyOwner=user.id;localPut("PACK_SAVE_OWNER",user.id);
   cloudLast=originalCloudSnapshot;cloudBaseStamp=stamp;packPendingCached=null;packPendingSource=null;
