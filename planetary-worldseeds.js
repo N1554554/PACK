@@ -59,18 +59,27 @@ window.save=function(){
  if(S&&!S.planetaryResetVersion&&!S.empireAssets?.some(a=>a?.kind==="planet"))ready();
  return originalSave();
 };
+function preserveRefundOverflow(currency,cap,ceilingKey){
+ // Existing refund overflow remains spendable; ordinary income cannot raise its ceiling.
+ let value=Math.max(0,Number(S[currency])||0),upper=Number(S[ceilingKey]);
+ if(!Number.isFinite(upper)||upper<0)upper=Math.max(cap,value);
+ if(value<upper)upper=Math.max(cap,value);
+ S[currency]=Math.min(value,Math.max(cap,upper));
+ S[ceilingKey]=Math.max(cap,upper);
+}
 window.enforceMoneyCap=function(){
  if(S?.planetaryResetVersion===REV&&S.planetRefundV1){
-  // One-time refunds are exempt from normal caps. Never throw away refunded overflow.
-  S.units=Math.max(0,Number(S.units)||0);
-  S.soulAsh=Math.max(0,Number(S.soulAsh)||0);
+  S.bankMigration=1;
+  preserveRefundOverflow("units",moneyCap(),"planetRefundUnitCeiling");
+  enforceAshCap();
   return;
  }
  return olderMoneyCap();
 };
 window.enforceAshCap=function(){
  if(S?.planetaryResetVersion===REV&&S.planetRefundV1){
-  S.soulAsh=Math.max(0,Number(S.soulAsh)||0);
+  S.ashCapMigration=true;
+  preserveRefundOverflow("soulAsh",ashCap(),"planetRefundAshCeiling");
   return;
  }
  return olderAshCap();
