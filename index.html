@@ -1108,11 +1108,11 @@ function viewFateArt(id){
  if(original&&(f.mega||f.outlaw||f.void||f.tier>=6||f.id>=28))img.style.boxShadow="0 0 32px "+(f.outlaw?"#ff65ba":f.mega?"#ae50ff":COLORS[f.tier]||"#aaa");
  layer.appendChild(img);const close=()=>{layer.remove();document.removeEventListener("keydown",key)};const key=e=>{if(e.key==="Escape")close()};layer.onclick=close;document.addEventListener("keydown",key);document.body.appendChild(layer);
 }
-function singleCardDisposal(mode,type,id){if(busy||autoMode)return;const f=find(type,id);if(!disposalOK(type,f,mode))return;if(mode!=="sell")return previewDisposal(mode,type,id,true);const value=objectValue(type,f);if(!confirm("Sell this one card for "+fmt(value)+" units?"))return;const current=find(type,id);if(!disposalOK(type,current,mode)||objectValue(type,current)!==value)return toast("Collection changed; reopen preview");S.units+=value;S[type]=S[type].filter(x=>x.uid!==id);save();sound("upgrade");claim();}
+function singleCardDisposal(mode,type,id){if(busy||autoMode)return;const f=find(type,id);if(equippedDisposal(type,f))return equippedDisposalConfirm(mode,type,id);if(!disposalOK(type,f,mode))return;if(mode!=="sell")return previewDisposal(mode,type,id,true);const value=objectValue(type,f);if(!confirm("Sell this one card for "+fmt(value)+" units?"))return;const current=find(type,id);if(!disposalOK(type,current,mode)||objectValue(type,current)!==value)return toast("Collection changed; reopen preview");S.units+=value;S[type]=S[type].filter(x=>x.uid!==id);save();sound("upgrade");claim();}
 function cardDisposalMenu(type,id){
  const f=find(type,id);if(!f||busy||autoMode)return;
  const modes=[["sell","SELL",objectValue(type,f),"UNITS"],["salvage","SALVAGE",salvageValue(f),"SOUL ASH"],["sacrifice","SACRIFICE",sacrificeValue(type,f),"ATRIUMS"]];
- modal('<h2>CHOOSE ACTION</h2><p>'+esc(displayDefinition(type,f)[1])+' · Select an available action. Rewards shown per card.</p>'+modes.map(([mode,label,value,currency])=>'<button class="full" '+(disposalOK(type,f,mode)?'':'disabled')+' onclick="singleCardDisposal(\''+mode+'\',\''+type+'\','+id+')">'+label+' · '+(disposalOK(type,f,mode)?fmt(value)+' '+currency:'UNAVAILABLE')+'</button>').join('')+'<button class="full" onclick="inspect(\''+type+'\','+id+')">BACK</button>');
+ modal('<h2>CHOOSE ACTION</h2><p>'+esc(displayDefinition(type,f)[1])+' · Select an available action. Rewards shown per card.</p>'+modes.map(([mode,label,value,currency])=>'<button class="full" '+(directDisposalOK(type,f,mode)?'':'disabled')+' onclick="singleCardDisposal(\''+mode+'\',\''+type+'\','+id+')">'+label+' · '+(directDisposalOK(type,f,mode)?fmt(value)+' '+currency:'UNAVAILABLE')+'</button>').join('')+'<button class="full" onclick="inspect(\''+type+'\','+id+')">BACK</button>');
 }
 function inspect(type,id){
  repairNebulousLevels(S);save();
@@ -1138,7 +1138,7 @@ function inspect(type,id){
  <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="cardUpgradeMenu('${type}',${id})">${f.lv>=99?"MAXED":"UPGRADE"}</button>
  ${type==="items"?"":`<p>Fusion requires an identical card with matching rarity, Void, Mega and Leader status. The consumed duplicate must be unfavorited, undeployed and unequipped. The selected card keeps its equipment and deployment.</p>`}<button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f,type)?" · "+fmt(fusionCost(f,type))+" "+upgradeLabel(type,f):""}</button>
  <button class="full" onclick="favorite('${type}',${id})">${f.fav?"♥ FAVORITED":"♡ FAVORITE"}</button>
- <button class="full" ${protectedObject(type,f)?"disabled":""} onclick="cardDisposalMenu(\'${type}\',${id})">SELL / SALVAGE / SACRIFICE</button>
+ <button class="full" ${directDisposalProtected(type,f)?"disabled":""} onclick="cardDisposalMenu(\'${type}\',${id})">SELL / SALVAGE / SACRIFICE</button>
  ${claimButton()}`);
 }
 function winterUpgradeCard(t,f){return t==="fates"?typeof pfWinter==="function"&&pfWinter(f):t==="items"?typeof pfItem==="function"&&pfItem(f):t==="runes"?typeof pfRune==="function"&&pfRune(f):false;}
@@ -1202,6 +1202,10 @@ async function superFuseItems(){if(busy||(autoMode&&autoMode!=="packs")||S.level
 function atriumCard(type,f){return upgradeCurrency(type,f)!=="units";}
 function salvageValue(f){return Math.floor(([1,3,10,35,120,400,1000,2000,3000][f.tier]||0)*(f.mega?3:1)*(1+(f.charmMastery||0)/100));}
 function sacrificeValue(type,f){return Math.floor((upgradeCurrency(type,f)==="atriums"?100:f.tier+1)*(1+(type==="fates"?f.charmMastery||0:0)/100));}
+function equippedDisposal(type,f){return !!f&&(type==="items"?(!!itemOwner(f.uid)||!!f.runes?.length):type==="runes"?!!runeOwner(f.uid):false);}
+function directDisposalProtected(type,f){if(!f)return true;if(!equippedDisposal(type,f))return protectedObject(type,f);return !!(f.fav||Object.values(f.relicBoosts||{}).some(Boolean)||f.supplyMastery||f.creatureMastery||f.leaderMastery||f.peltDiscount||(type==="items"&&f.id>=18&&f.id<=21));}
+function equippedDisposalConfirm(mode,type,id){if(busy||autoMode)return;const f=find(type,id);if(!equippedDisposal(type,f)||directDisposalProtected(type,f)||(mode==="sacrifice"?!atriumCard(type,f):atriumCard(type,f)))return;const value=copyDisposalReward(mode,type,f);if(mode==="salvage"&&value>ashCap()-(S.soulAsh||0))return toast("Insufficient Ash storage");if(!confirm("Are you sure? This item is currently equipped or has socketed runes. "+mode.toUpperCase()+" will unequip and permanently remove it. Socketed runes will be returned to inventory."))return;if(type==="items"){for(const owner of S.fates)owner.gear=(owner.gear||[]).filter(x=>x!==id);f.runes=[];}else for(const owner of S.items)owner.runes=(owner.runes||[]).filter(x=>x!==id);const currency=mode==="sell"?"units":mode==="sacrifice"?"atriums":"soulAsh";S[currency]=(S[currency]||0)+value;S[type]=S[type].filter(x=>x.uid!==id);save();sound("upgrade");claim();}
+function directDisposalOK(type,f,mode){return !!f&&!directDisposalProtected(type,f)&&(mode==="sacrifice"?atriumCard(type,f):!atriumCard(type,f));}
 function disposalOK(type,f,mode){return !!f&&!protectedObject(type,f)&&(mode==="sacrifice"?atriumCard(type,f):!atriumCard(type,f));}
 let pendingDisposal=null;
 
