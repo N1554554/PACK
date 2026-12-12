@@ -1486,8 +1486,9 @@ const battleSpeedUnlock={1:1,2:2,3:5,6:15,12:30};
 function maxBattleSpeed(){return battleSpeedChoices.filter(n=>S.level>=battleSpeedUnlock[n]).pop()||1;}
 function animationSpeed(){return battleSpeedChoices.filter(n=>n<=Math.min(maxBattleSpeed(),Number(speed)||1)).pop()||1;}
 function battleHitMultiplier(){return 1;}
-function speedControl(){return '<div class="row battle-speed-buttons">'+battleSpeedChoices.map(n=>'<button data-battle-speed="'+n+'" aria-pressed="'+(animationSpeed()===n)+'" '+(S.level<battleSpeedUnlock[n]?'disabled title="Unlocks at level '+battleSpeedUnlock[n]+'"':'')+' onclick="setBattleSpeed('+n+')">×'+n+(S.level<battleSpeedUnlock[n]?'<small style="display:block;font-size:9px">LV '+battleSpeedUnlock[n]+'</small>':'')+'</button>').join("")+'</div>';}
-function setBattleSpeed(n){if(!battleSpeedChoices.includes(n)||S.level<battleSpeedUnlock[n])return;speed=n;document.querySelectorAll("[data-battle-speed]").forEach(e=>e.setAttribute("aria-pressed",String(Number(e.dataset.battleSpeed)===n)));}
+function speedControl(){return '<div class="row battle-speed-buttons"><button data-speed-cycle style="min-width:90px;flex:0 0 auto" onclick="cycleBattleSpeed()">×'+animationSpeed()+'</button></div>';}
+function setBattleSpeed(n){if(!battleSpeedChoices.includes(n)||S.level<battleSpeedUnlock[n])return;speed=n;document.querySelectorAll("[data-speed-cycle]").forEach(e=>e.textContent="×"+n);}
+function cycleBattleSpeed(){const i=battleSpeedChoices.indexOf(animationSpeed()),next=battleSpeedChoices[i+1];if(next===undefined){setBattleSpeed(1);return;}if(S.level<battleSpeedUnlock[next]){setBattleSpeed(1);toast("×"+next+" unlocks at level "+battleSpeedUnlock[next]);return;}setBattleSpeed(next);}
 function fleeBattle(){if(!busy||battleFleeRequested)return;if(!confirm("Flee this battle? Counts as a defeat, including ranked rating loss or applicable Kaiju defeat penalties."))return;battleFleeRequested=true;if(autoMode)stopAuto();document.querySelectorAll(".battle-flee").forEach(b=>{b.disabled=true;b.textContent="FLEEING…"});}
 function fleeControl(){return '<button class="battle-flee" onclick="fleeBattle()">FLEE</button>';}
 let battleSelection="";
