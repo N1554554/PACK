@@ -1168,7 +1168,7 @@ function inspect(type,id){
  <div class="card-inspect-title"> <h2 class="center">${f.leader?"LEADER · ":""}${type==="items"?esc(displayDefinition(type,f)[1]):type==="fates"?fateDisplayName(type,f):displayDefinition(type,f)[0]} · LV ${f.lv}</h2> <button class="card-inspect-sell" onclick="${allDisposalsUnlocked()?"cardDisposalMenu":"singleCardDisposal"}(${allDisposalsUnlocked()?"":"'sell',"}'${type}',${id})">SELL</button></div>${type==="items"||type==="fates"?"":`<p class="center">${displayDefinition(type,f)[1]}</p>`}
  ${extra}${type==="fates"&&f.void?`<div class="panel"><h3>FORGET · ${forgottenCount(f)}/99</h3><p>At LV 99, reset to LV 1 while retaining power. Future upgrades cost twice as much.</p><button class="full" ${f.lv!==99||forgottenCount(f)>=99?"disabled":""} onclick="forgetFate(${id})">${forgottenCount(f)>=99?"MAXED":"FORGET"}</button></div>`:""}
  <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="cardUpgradeMenu('${type}',${id})">${f.lv>=99?"MAXED":"UPGRADE"}</button>
- <button class="full fuse-copy-pulse" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f,type)?" · "+fmt(fusionCost(f,type))+" "+upgradeLabel(type,f):""}</button>
+ <button class="full fuse-copy-pulse" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">${type==="fates"&&!fusionPartner(type,f)?"REQUIRES TWO LEVEL 99 COPIES":"FUSE TWO COPIES"}${fusionCost(f,type)?" · "+fmt(fusionCost(f,type))+" "+upgradeLabel(type,f):""}</button>
  <button class="full" onclick="favorite('${type}',${id})">${f.fav?"♥ FAVORITED":"♡ FAVORITE"}</button>
 
  ${claimButton()}${type==="fates"?"</div>":""}`);
@@ -1198,20 +1198,20 @@ function upgrade(type,id,count=1){
  save();gainXP(n*10);sound("upgrade");header();cardUpgradeMenu(type,id);toast("+"+n+" levels");
 }
 function fusionPartners(type,f){
- if(f.tier>=8||type==="fates"&&voidAway(f.uid))return [];
- return S[type].filter(x=>x.uid!==f.uid&&x.id===f.id&&(x.outlaw||0)===(f.outlaw||0)&&x.tier===f.tier&&!!x.mega===!!f.mega&&!!x.leader===!!f.leader&&!!x.void===!!f.void&&(!f.void||forgottenCount(x)===forgottenCount(f))&&!!x.dark===!!f.dark&&!!x.nebulous===!!f.nebulous&&!protectedObject(type,x));
+ if(f.tier>=8||type==="fates"&&(f.lv!==99||voidAway(f.uid)))return [];
+ return S[type].filter(x=>(type!=="fates"||x.lv===99)&&x.uid!==f.uid&&x.id===f.id&&(x.outlaw||0)===(f.outlaw||0)&&x.tier===f.tier&&!!x.mega===!!f.mega&&!!x.leader===!!f.leader&&!!x.void===!!f.void&&(!f.void||forgottenCount(x)===forgottenCount(f))&&!!x.dark===!!f.dark&&!!x.nebulous===!!f.nebulous&&!protectedObject(type,x));
 }
 function fusionPartner(type,f){return fusionPartners(type,f)[0]||null;}
 function fusionCost(f,type){if(type&&upgradeCurrency(type,f)==="atriums")return 10*Math.pow(2,f.tier);return [0,0,0,0,0,1000000,100000000,10000000000][f.tier]||0;}
 function fuseCore(type,f){
  const b=fusionPartner(type,f),cost=fusionCost(f,type),currency=upgradeCurrency(type,f);if(!b||(S[currency]||0)<cost)return false;
- if(type==="fates"){directiveAdd('fusion');collectionSeen([f,b]);}if(cost)S[currency]-=cost;f.tier++;if(type==="fates")collectionSeen([f]);f.lv=Math.min(99,Math.max(f.lv,b.lv));
+ if(type==="fates"){directiveAdd('fusion');collectionSeen([f,b]);}if(cost)S[currency]-=cost;f.tier++;if(type==="fates")collectionSeen([f]);f.lv=type==="fates"?1:Math.min(99,Math.max(f.lv,b.lv));
  S[type]=S[type].filter(x=>x.uid!==b.uid);
  return true;
 }
 function fuseSingle(type,id){
  const f=find(type,id);
- if(!f||!fusionPartner(type,f))return toast("No eligible duplicate");
+ if(!f||!fusionPartner(type,f))return toast(type==="fates"?"Requires two Level 99 copies":"No eligible duplicate");
  if((S[upgradeCurrency(type,f)]||0)<fusionCost(f,type))return toast("Need "+fmt(fusionCost(f,type))+" "+upgradeLabel(type,f));
  if(fusionCost(f,type)&&!confirm("Fuse for "+fmt(fusionCost(f,type))+" "+upgradeLabel(type,f)+"?"))return;
  const remaining=fusionPartners(type,f).slice(1);
@@ -1222,7 +1222,7 @@ function fuseSingle(type,id){
 }
 function fusePairLimit(type,f){const cost=fusionCost(f,type),funds=S[upgradeCurrency(type,f)]||0;return Math.min(Math.floor((1+fusionPartners(type,f).length)/2),cost?Math.floor(funds/cost):Infinity);}
 function fuse(type,id){if(busy||autoMode)return;return fuseSingle(type,id);}
-function commitFusePairs(type,id,n){if(busy||autoMode||!Number.isSafeInteger(n)||n<1)return;const f=find(type,id);if(!f||n>fusePairLimit(type,f))return toast("Copies or funds changed");const copies=[f,...fusionPartners(type,f)].slice(0,n*2);let done=0;for(let i=0;i<copies.length;i+=2){const a=copies[i],b=copies[i+1];if(!find(type,a.uid)||!fusionPartners(type,a).some(x=>x.uid===b.uid))break;const cost=fusionCost(a,type),currency=upgradeCurrency(type,a);if((S[currency]||0)<cost)break;if(type==="fates"){directiveAdd("fusion");collectionSeen([a,b]);}if(cost)S[currency]-=cost;a.tier++;a.lv=Math.min(99,Math.max(a.lv,b.lv));if(type==="fates")collectionSeen([a]);S[type]=S[type].filter(x=>x.uid!==b.uid);gainXP(15);done++;}save();sound("upgrade");inspect(type,id);header();toast(done+" FUSIONS COMPLETE");}
+function commitFusePairs(type,id,n){if(busy||autoMode||!Number.isSafeInteger(n)||n<1)return;const f=find(type,id);if(!f||n>fusePairLimit(type,f))return toast("Copies or funds changed");const copies=[f,...fusionPartners(type,f)].slice(0,n*2);let done=0;for(let i=0;i<copies.length;i+=2){const a=copies[i],b=copies[i+1];if(!find(type,a.uid)||!fusionPartners(type,a).some(x=>x.uid===b.uid))break;const cost=fusionCost(a,type),currency=upgradeCurrency(type,a);if((S[currency]||0)<cost)break;if(type==="fates"){directiveAdd("fusion");collectionSeen([a,b]);}if(cost)S[currency]-=cost;a.tier++;a.lv=type==="fates"?1:Math.min(99,Math.max(a.lv,b.lv));if(type==="fates")collectionSeen([a]);S[type]=S[type].filter(x=>x.uid!==b.uid);gainXP(15);done++;}save();sound("upgrade");inspect(type,id);header();toast(done+" FUSIONS COMPLETE");}
 function bulkFuse(){return;if(busy||autoMode||S.level<5)return;modal(`<h2>BULK FUSION</h2><select id="fuseType"><option value="all">All Fate categories</option><option value="fates">Fates</option><option value="items">Items</option><option value="runes">Runes</option></select><select id="fuseMax">${RARITIES.slice(1).map((r,i)=>`<option value="${i+1}" ${i===4?"selected":""}>Through ${r}</option>`).join("")}</select>${bulkFilters()}<button class="full" onclick="runBulkFuse()">FUSE MATCHING SPARES</button>${claimButton()}`);restoreBulkOptions("fusion",["fuseType","fuseMax"]);}
 async function runBulkFuse(){return;
  if(busy||(autoMode&&autoMode!=="packs")||S.level<5)return;const t=$("fuseType").value,max=Number($("fuseMax").value);if(!confirm("Fuse matching unprotected duplicates through "+RARITIES[max]+"? Existing fusion costs apply."))return;
