@@ -1092,7 +1092,7 @@ function collection(){if(!gearUnlocked(tab))tab="fates";
  $("app").innerHTML=`<h2>ARCHIVE</h2>
  <div class="row">${["fates","items","runes","consumables"].filter(gearUnlocked).map(t=>`<button onclick="tab='${t}';render()">${t.toUpperCase()}</button>`).join("")}</div>
  ${tab==="fates"?collectionFormation()+kaijuFateInventory():collectionLoadouts(tab)+section("inventory-equipped",tab==="items"?"EQUIPPED ON RESERVE FATES":"SOCKETED OUTSIDE DEPLOYED TEAM",equipped.filter(a=>{const gear=new Set(activeFateIds().flatMap(id=>find("fates",id)?.gear||[]));return tab==="items"?!gear.has(a[0].uid):!Array.from(gear).some(id=>(find("items",id)?.runes||[]).includes(a[0].uid));}))}
- <div class="panel">${stat("Owned",S[tab].length)}${tab!=="fates"&&S.level>=40?fmButton("AUTO FILL ▾","fateAutoFillMenu()"):""}${stat("Atriums",fmt(S.atriums||0))}</div>
+ <div class="panel">${stat("Owned",S[tab].length)}${tab!=="fates"&&S.level>=40?fmButton("AUTO FILL ▾","fateAutoFillMenu()"):""}${tab!=="fates"?stat("Atriums",fmt(S.atriums||0)):""}</div>
  ${section("inventory-spare",tab==="fates"?"UNDEPLOYED FATES":tab==="items"?"UNEQUIPPED ITEMS":"UNSOCKETED RUNES",spare)}`;
 
 }
