@@ -128,10 +128,14 @@ window.planetaryChart=function(){
  const picker=systems.slice(pageIndex*8,pageIndex*8+8).map((sys,j)=>
  '<button class="ws-system-tab '+(sys===cur?'active':'')+'" onclick="starmapSelectSystem('+(pageIndex*8+j)+')">'+esc(sys.name)+
  '<small>'+sys.planets.filter(p=>p.seedUid).length+'/8 COLONIES</small></button>').join("");
- const planets=cur.planets.map((p,i)=>
- '<button class="ws-planet '+(p.darkWorld?'dark':'')+'" onclick="planetWorldView('+si+','+i+')">'+
- '<span class="ws-orb" style="--orb:'+((p.surface||0)*35+10)+'deg"></span><strong>'+esc(p.name)+'</strong>'+
- '<small>'+(p.seedUid?'COLONIZED · LV '+(empireAssets()[worldAsset(p)]?.lv||1):'UNCOLONIZED')+'</small></button>').join("");
+ const stars=Array.from({length:110},(_,i)=>'<circle cx="'+((i*137.51)%360)+'" cy="'+((i*i*17.13+13)%400)+'" r="'+(i%9===0?.8:.35)+'" fill="#b7d6e8" opacity="'+(.15+(i%5)*.13)+'"/>').join("");
+ const rings=cur.planets.map((p,i)=>'<ellipse cx="180" cy="200" rx="'+(25+i*20)+'" ry="'+(31+i*23)+'" fill="none" stroke="'+(p.darkWorld?'#85519d':'#547b98')+'" stroke-width=".65" opacity=".58"/>').join("");
+ const planets=cur.planets.map((p,i)=>{
+ const angles=[-1.57,.28,2.5,-.85,1.35,3.35,-1.1,.62],a=angles[i],x=180+(25+i*20)*Math.cos(a),y=200+(31+i*23)*Math.sin(a);
+ const owned=!!p.seedUid,label=p.name.split(" ").pop();
+ return '<button class="ws-orbit-planet '+(p.darkWorld?'dark ':'')+(owned?'owned':'')+'" style="left:'+(x/3.6)+'%;top:'+(y/4)+'%;--orb:'+((p.surface||0)*35+10)+'deg;--planet-size:'+(17+(i%3)*3)+'px" onclick="planetWorldView('+si+','+i+')" aria-label="'+esc(p.name)+' · '+(owned?'Colonized':'Uncolonized')+'"><span class="ws-orb"></span><span class="ws-orbit-label">'+esc(label)+(owned?' ◆':'')+'</span></button>';
+ }).join("");
+ const orbit='<div class="ws-orbit-map"><svg viewBox="0 0 360 400" preserveAspectRatio="none" aria-hidden="true">'+stars+rings+'</svg><span class="ws-sun" aria-hidden="true"></span>'+planets+'</div><div class="ws-orbit-legend">○ UNCOLONIZED &nbsp; ◆ COLONIZED · TAP A PLANET</div>';
  document.getElementById("app").innerHTML='<div class="ws-map">'+
  '<h2>STARMAP</h2><p>WORLD SEEDS · PERMANENT COLONIES</p>'+
  '<div class="ws-metrics">'+stat("Systems",systems.length+"/99")+stat("Colonies",n.length+"/792")+stat("Unbound Seeds",seedList().length)+'</div>'+
@@ -140,7 +144,7 @@ window.planetaryChart=function(){
  '<button onclick="starmapSelectSystem('+(Math.min(systems.length-1,(pageIndex+1)*8))+')" '+((pageIndex+1)*8>=systems.length?'disabled':'')+'>▶</button></div>'+
  '<div class="ws-system-tabs">'+picker+'</div>'+
  '<div class="ws-selected"><h3>✦ '+esc(cur.name)+'</h3><small>8 PLANETARY POSITIONS · '+cur.planets.filter(p=>p.seedUid).length+' COLONIZED</small>'+
- '<div class="ws-planets">'+planets+'</div></div>'+
+ orbit+'</div>'+
  '<div class="panel"><h3>COLONY MANAGEMENT</h3>'+
  '<p>Tap a planet to see its surface, then bind a World Seed to colonize it. Worlds cannot be sold, reassigned or colonized without a card.</p>'+
  (n.length?'<button class="full" onclick="planetBulkHub()">BULK COLONY UPGRADES</button>':'')+
@@ -218,5 +222,6 @@ window.planetRoster=function(dark,p){
 };
 const css=document.createElement("style");
 css.textContent='.ws-map>h2{text-align:center;letter-spacing:.22em}.ws-map>p{text-align:center;color:#9ea7bb;letter-spacing:.14em;font-size:10px}.ws-metrics{padding:8px;background:#0a0c15;border:1px solid #455166;border-radius:9px}.ws-system-select{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;letter-spacing:.1em;margin:16px 0 8px}.ws-system-select button{min-width:42px}.ws-system-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ws-system-tab{min-width:0;white-space:normal;text-align:left;padding:10px;font-size:11px;background:#0f1520;border:1px solid #3e4c64}.ws-system-tab.active{border-color:#c1cce9;background:#252738}.ws-system-tab small{display:block;margin-top:5px;font-size:9px}.ws-selected{background:radial-gradient(ellipse at 40% 8%,#273b54,#080a10 65%);border:1px solid #485b74;border-radius:10px;padding:13px;margin:14px 0}.ws-selected h3{font-size:15px;color:#e3e8f8}.ws-planets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:15px}.ws-planet{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:134px;padding:12px 5px;background:#0a0f1a;border:1px solid #3b4c65;border-radius:9px;white-space:normal}.ws-planet.dark{background:#180e24;border-color:#684482}.ws-planet strong{font-size:11px;line-height:1.25;overflow-wrap:anywhere}.ws-planet small{font-size:9px;color:#9aabc6}.ws-orb{display:block;width:61px;height:61px;border-radius:50%;background:repeating-linear-gradient(calc(var(--orb)),#4b7d95 0,#84bec8 7px,#1a354c 15px);box-shadow:inset -19px -12px 15px #000e,0 0 17px #8acaff50}.ws-planet.dark .ws-orb{background:repeating-linear-gradient(calc(var(--orb)),#402758 0,#7d409b 7px,#17102b 15px);box-shadow:inset -19px -12px 15px #000e,0 0 17px #e286ff45}.ws-landscape{position:relative;margin:12px 0;border:1px solid #52627a;border-radius:8px;overflow:hidden;background:#080a13}.ws-landscape svg{width:100%;display:block;aspect-ratio:5/2}.ws-surface-tag{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.12em;padding:7px;background:#03050aa8;color:#c9dafa}.ws-colonize{background:linear-gradient(100deg,#423352,#162f42);border-color:#a7b9ef;font-weight:bold;letter-spacing:.14em;min-height:56px}';
+css.textContent+='.ws-orbit-map{position:relative;width:100%;aspect-ratio:9/10;overflow:hidden;background:radial-gradient(ellipse at center,#142332 0%,#080f19 48%,#03060b 100%);border:1px solid #344858;border-radius:8px;margin-top:12px}.ws-orbit-map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.ws-sun{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border-radius:50%;background:#fff1ba;box-shadow:0 0 8px 4px #ffad45,0 0 28px 9px #e57a2855}.ws-orbit-planet{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:0;min-height:0;padding:0;border:0;background:transparent;overflow:visible;z-index:2}.ws-orbit-planet .ws-orb{width:var(--planet-size);height:var(--planet-size);flex:none;box-shadow:inset -5px -3px 5px #000b,0 0 7px #8acaff60}.ws-orbit-planet.dark .ws-orb{background:linear-gradient(135deg,#a363c5,#27113f);box-shadow:inset -5px -3px 5px #000b,0 0 8px #b66cff80}.ws-orbit-planet.owned .ws-orb{outline:1px solid #8df5d5;outline-offset:3px}.ws-orbit-label{position:absolute;top:35px;left:50%;transform:translateX(-50%);font-size:9px;letter-spacing:.08em;color:#c4d7e6;white-space:nowrap;text-shadow:0 1px 4px #000}.ws-orbit-legend{text-align:center;font-size:9px;letter-spacing:.06em;color:#9fb6c8;margin-top:10px}';
 document.head.appendChild(css);
 })();
