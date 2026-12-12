@@ -1,5 +1,5 @@
-/* PACK World Seeds / Star Systems — 2026-12-12.
- * Colony ownership requires a permanently bound World Seed.
+/* PACK Planet Fates / Star Systems — 2026-12-12.
+ * Colony ownership requires a permanently bound Planet Fate.
  * The one-time player refund/reset is performed by the matching Supabase migration.
  */
 (function(){
@@ -75,28 +75,28 @@ window.discoverColony=function(dark){
  save();return true;
 };
 window.colonyQuote=function(){return {count:0,cost:0,currency:"worldSeeds"};};
-window.bulkColonize=function(){toast("Colonization requires a World Seed. Open a planet in STARMAP.");};
+window.bulkColonize=function(){toast("Colonization requires a Planet Fate. Open a planet in STARMAP.");};
 window.colonizePlanet=window.bulkColonize;
 window.colonizeDarkWorld=window.bulkColonize;
-window.sellPlanet=function(){toast("Bound World Seeds and their colonies are permanent.");};
+window.sellPlanet=function(){toast("Bound Planet Fates and their colonies are permanent.");};
 window.planetDiscoveryPanel=function(){
  if(!ready())return '<div class="panel">Reconnect to receive the planetary reset.</div>';
  return '<div class="panel"><h3>STAR SYSTEM DISCOVERY</h3>'+
  stat("Star systems",S.starSystems.length+" / 99")+
  stat("Potential colonies",S.starSystems.length*8+" / 792")+
- stat("World Seeds available",seedList().length)+
- '<p>Exploration can reveal entire star systems. Colonization requires a World Seed; Dark discoveries reveal Dark star systems.</p>'+
+ stat("Planet Fates available",seedList().length)+
+ '<p>Exploration can reveal entire star systems. Colonization requires a Planet Fate; Dark discoveries reveal Dark star systems.</p>'+
  '<button class="full" onclick="go(\'planets\')">OPEN STARMAP</button></div>';
 };
 window.planetCountPanel=function(){
  if(!ready())return '<div class="panel">Reconnect to receive the planetary reset.</div>';
  const n=allBound(),systems=allSystems();
- return '<div class="panel"><h3>PLANETARY COMMAND · WORLD SEEDS</h3>'+
+ return '<div class="panel"><h3>PLANETARY COMMAND · PLANET FATES</h3>'+
  stat("Star systems",systems.length+" / 99")+
  stat("Colonies",n.length+" / 792")+
  stat("Dark colonies",n.filter(a=>a.darkWorld).length)+
- stat("Unbound World Seeds",seedList().length)+
- '<p>One World Seed per planet. Binding is permanent. No purchasing colonies with Units or Soul Ash.</p>'+
+ stat("Unbound Planet Fates",seedList().length)+
+ '<p>One Planet Fate per planet. Binding is permanent. No purchasing colonies with Units or Soul Ash.</p>'+
  '<button class="full" onclick="go(\'planets\')">EXPLORE STAR SYSTEMS</button>'+
  (n.length?'<button class="full" onclick="planetBulkHub()">MANAGE COLONY UPGRADES</button>':'')+'</div>';
 };
@@ -123,15 +123,15 @@ window.planetaryChart=function(){
  document.getElementById("app").innerHTML='<div class="ws-map">'+
  '<h2>STARMAP</h2>'+ '<div class="ws-selected"><h3>✦ '+esc(cur.name)+'</h3><small>8 PLANETARY POSITIONS · '+cur.planets.filter(p=>p.seedUid).length+' COLONIZED</small>'+
  orbit+'</div>'+
- '<p>WORLD SEEDS · PERMANENT COLONIES</p>'+
- '<div class="ws-metrics">'+stat("Systems",systems.length+"/99")+stat("Colonies",n.length+"/792")+stat("Unbound Seeds",seedList().length)+'</div>'+
+ '<p>PLANET FATES · PERMANENT COLONIES</p>'+
+ '<div class="ws-metrics">'+stat("Systems",systems.length+"/99")+stat("Colonies",n.length+"/792")+stat("Unbound Planet Fates",seedList().length)+'</div>'+
  '<div class="ws-system-select"><button onclick="starmapSelectSystem('+(Math.max(0,(pageIndex-1)*8))+')" '+(!pageIndex?'disabled':'')+'>◀</button>'+
  '<span>STAR SYSTEMS · PAGE '+(pageIndex+1)+' / '+Math.ceil(systems.length/8)+'</span>'+
  '<button onclick="starmapSelectSystem('+(Math.min(systems.length-1,(pageIndex+1)*8))+')" '+((pageIndex+1)*8>=systems.length?'disabled':'')+'>▶</button></div>'+
  '<div class="ws-system-tabs">'+picker+'</div>'+
 
  '<div class="panel"><h3>COLONY MANAGEMENT</h3>'+
- '<p>Tap a planet to see its surface, then bind a World Seed to colonize it. Worlds cannot be sold, reassigned or colonized without a card.</p>'+
+ '<p>Tap a planet to see its surface, then bind a Planet Fate to colonize it. Worlds cannot be sold, reassigned or colonized without a card.</p>'+
  (n.length?'<button class="full" onclick="planetBulkHub()">BULK COLONY UPGRADES</button>':'')+
  '<button class="full" onclick="planetRoster(false,0)">OWNED COLONIES</button></div></div>';
  save();
@@ -143,30 +143,30 @@ window.planetWorldView=function(si,pi){
  modal('<h2>'+esc(w.name)+'</h2>'+surface(w)+
  stat("System",esc(allSystems()[si].name))+stat("World type",w.darkWorld?"Dark Planet":"Normal Planet")+
  stat("Colonization","Unclaimed")+
- '<p>This world requires one World Seed. Once bound, the card cannot be moved or recovered.</p>'+
+ '<p>This world requires one Planet Fate. Once bound, the card cannot be moved or recovered.</p>'+
  '<button class="full ws-colonize" onclick="worldSeedPicker('+si+','+pi+')">COLONIZE</button>'+
  '<button class="full" onclick="closeModal()">BACK TO STARMAP</button>');
 };
 window.worldSeedPicker=function(si,pi){
  const w=worldAt(si,pi);if(!w||w.seedUid)return;
  const seeds=seedList();
- modal('<h2>CHOOSE A WORLD SEED</h2>'+surface(w)+
- '<p>Select a Planet Fate / World Seed to permanently bind to '+esc(w.name)+'.</p>'+
- (!seeds.length?'<div class="panel center"><h3>NO WORLD SEEDS AVAILABLE</h3><p>World Seed cards have not been released. This planet will remain uncolonized.</p></div>':
- seeds.map((f,i)=>'<button class="full" onclick="bindWorldSeed('+si+','+pi+','+i+')">'+esc(f.name||"World Seed")+
+ modal('<h2>CHOOSE A PLANET FATE</h2>'+surface(w)+
+ '<p>Select a Planet Fate to permanently bind to '+esc(w.name)+'.</p>'+
+ (!seeds.length?'<div class="panel center"><h3>NO PLANET FATES AVAILABLE</h3><p>Planet Fate cards have not been released. This planet will remain uncolonized.</p></div>':
+ seeds.map((f,i)=>'<button class="full" onclick="bindWorldSeed('+si+','+pi+','+i+')">'+esc(f.name||"Planet Fate")+
  ' · '+esc(f.rarity||"UNCLASSIFIED")+'</button>').join(""))+
  '<button class="full" onclick="planetWorldView('+si+','+pi+')">BACK</button>');
 };
 window.bindWorldSeed=function(si,pi,seedIndex){
  if(!ready()||busy||autoMode)return;
  const w=worldAt(si,pi),seed=seedList()[seedIndex];
- if(!w||w.seedUid||!seed||seed.uid==null)return toast("World Seed unavailable");
+ if(!w||w.seedUid||!seed||seed.uid==null)return toast("Planet Fate unavailable");
  if(empireAssets().filter(a=>a?.kind==="planet").length>=MAX_SYSTEMS*SLOTS)return toast("Colony capacity reached");
- if(!confirm("Permanently bind "+(seed.name||"World Seed")+" to "+w.name+"? This cannot be undone."))return;
+ if(!confirm("Permanently bind "+(seed.name||"Planet Fate")+" to "+w.name+"? This cannot be undone."))return;
  const id=String(seed.uid);
- if(empireAssets().some(a=>a.worldSeedUid===id))return toast("World Seed already bound");
+ if(empireAssets().some(a=>a.worldSeedUid===id))return toast("Planet Fate already bound");
  S.worldSeeds.splice(seedIndex,1);
- w.seedUid=id;w.seedName=seed.name||"World Seed";w.boundAt=Date.now();
+ w.seedUid=id;w.seedName=seed.name||"Planet Fate";w.boundAt=Date.now();
  empireAssets().push({kind:"planet",name:w.name,planetId:w.id,systemId:allSystems()[si].id,
   worldSeedUid:id,worldSeedName:w.seedName,darkWorld:!!w.darkWorld,lv:1,plots:Array(6).fill(null)});
  save();planetDashboard(empireAssets().length-1);
@@ -178,7 +178,7 @@ window.planetDashboard=function(i){
  const displayWorld=w||{name:a.name,darkWorld:a.darkWorld,surface:0};
  const research=a.kaijuResearch||0;
  modal('<h2>'+esc(a.name)+'</h2>'+surface(displayWorld)+
- stat("World Seed",esc(a.worldSeedName||"Bound World Seed"))+
+ stat("Planet Fate",esc(a.worldSeedName||"Bound Planet Fate"))+
  stat("Colony level",(a.lv||1)+"/99")+
  stat("Type",a.darkWorld?"DARK":"NORMAL")+
  '<div class="panel">'+planetIndicator(a)+'</div>'+
@@ -202,7 +202,7 @@ window.planetRoster=function(dark,p){
  '<span>PAGE '+(p+1)+' / '+pages+'</span><button '+(p+1>=pages?'disabled':'')+' onclick="planetRoster(false,'+(p+1)+')">NEXT</button></div>'+
  rows.slice(p*8,p*8+8).map(({a,i})=>'<button class="full" onclick="planetDashboard('+i+')">'+
  esc(a.name)+' · LV '+a.lv+(a.darkWorld?' · DARK':'')+'</button>').join("")+
- (!rows.length?'<p>No colonies. You need a World Seed to establish one.</p>':'')+
+ (!rows.length?'<p>No colonies. You need a Planet Fate to establish one.</p>':'')+
  '<button class="full" onclick="closeModal()">CLOSE</button>');
 };
 const css=document.createElement("style");
