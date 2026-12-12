@@ -474,7 +474,7 @@ function migrateRarities(state){
 }
 let S;
 try{
- S=JSON.parse(localStorage.getItem("PACK_STANDALONE_1"));
+ if(!localStorage.getItem("PACK_SAVE_OWNER"))S=JSON.parse(localStorage.getItem("PACK_STANDALONE_1"));
 }catch(e){}
 if(!S||!Array.isArray(S.fates))S=fresh();
 migrateRarities(S);
@@ -495,7 +495,7 @@ function fateSerialKey(f){return [f.id,f.tier,!!f.mega,!!f.leader,!!f.void,f.out
  repairNebulousLevels(S);
  syncNebulousTheme();
  enforceMoneyCap();
- try{localStorage.setItem("PACK_STANDALONE_1",JSON.stringify(S))}
+ try{if(!localStorage.getItem("PACK_SAVE_OWNER"))localStorage.setItem("PACK_STANDALONE_1",JSON.stringify(S))}
  catch(e){}
 }
 
@@ -1667,7 +1667,9 @@ function fleetFight(team,enemies,raw,a){const A=team.map((f,i)=>makeFighter(f,fa
 function fleetExtra(a){const c=charterFind(a.charter),parts=(c?.slots||[]).map(charterFind).filter(x=>x?.kind==="part"),p=i=>parts.filter(x=>x.id===i).reduce((n,x)=>n+charterPower(x)*3,0);if(Math.random()<Math.min(.8,(fleetBonus(a,"shipItem")+p(3))/100))S.items.push(newObject(rand(10),threat().tier));if(Math.random()<Math.min(.8,(fleetBonus(a,"shipRune")+p(3))/100))S.runes.push(newObject(rand(6),threat().tier));if(Math.random()<Math.min(.8,(fleetBonus(a,"shipPlanet")+p(2))/100))discoverColony(false);}
 let fleetLatestAction="",fleetLatestOwner=null;
 function fleetRecordAction(log){fleetLatestOwner=S;fleetLatestAction=String(log||"").replace(/<[^>]*>/g,"").replace(/ · ×\d+$/,"").trim();}
-function fleetTicker(){let e=$("fleetTicker");if(S.hideStarshipStatus){e?.remove();return;}const active=fleetShips().filter(a=>a.mission&&charterReady(charterFind(a.charter)));if(!active.length){e?.remove();return;}if(!e){e=document.createElement("div");e.id="fleetTicker";e.style.cssText="position:fixed;left:8px;top:calc(env(safe-area-inset-top, 0px) + 65px);z-index:90;pointer-events:none;background:#17141ee8;border:1px solid #75618d;padding:5px 7px;border-radius:6px;font-size:10px;max-width:42%;overflow:hidden";e.append(document.createElement("strong"),document.createElement("div"));document.body.appendChild(e);}const phase=Math.floor(Date.now()/3000)%3,latest=fleetLatestOwner===S?fleetLatestAction:"",fighting=active.filter(a=>(a.missionNext||0)-Date.now()<=2000).length;const status=phase===0&&latest?latest:phase===2&&fighting?"FIGHTING · "+fighting+" ships":"EXPLORING · "+(active.length-fighting||active.length)+" ships";const count=active.length+" STARSHIP"+(active.length===1?"":"S")+" ON EXPEDITION";if(e.children[0].textContent!==count)e.children[0].textContent=count;if(e.children[1].textContent!==status)e.children[1].textContent=status;}
+function packClearFleetStatus(){ $("fleetTicker")?.remove();$("kaijuHunterTicker")?.remove();fleetLatestOwner=null;fleetLatestAction=""; }
+function packFleetAccountReady(){return window.packCloudReady?.()&&window.packMenuAuthenticated&&!window.packCachedPreview&&!window.packSessionEnding?.();}
+function fleetTicker(){let e=$("fleetTicker");if(!packFleetAccountReady()||S.hideStarshipStatus){e?.remove();return;}const active=fleetShips().filter(a=>a.mission&&charterReady(charterFind(a.charter)));if(!active.length){e?.remove();return;}if(!e){e=document.createElement("div");e.id="fleetTicker";e.style.cssText="position:fixed;left:8px;top:calc(env(safe-area-inset-top, 0px) + 65px);z-index:90;pointer-events:none;background:#17141ee8;border:1px solid #75618d;padding:5px 7px;border-radius:6px;font-size:10px;max-width:42%;overflow:hidden";e.append(document.createElement("strong"),document.createElement("div"));document.body.appendChild(e);}const phase=Math.floor(Date.now()/3000)%3,latest=fleetLatestOwner===S?fleetLatestAction:"",fighting=active.filter(a=>(a.missionNext||0)-Date.now()<=2000).length;const status=phase===0&&latest?latest:phase===2&&fighting?"FIGHTING · "+fighting+" ships":"EXPLORING · "+(active.length-fighting||active.length)+" ships";const count=active.length+" STARSHIP"+(active.length===1?"":"S")+" ON EXPEDITION";if(e.children[0].textContent!==count)e.children[0].textContent=count;if(e.children[1].textContent!==status)e.children[1].textContent=status;}
 let fleetXPContext=false,fleetBatchSize=1;
 function fleetChance(p,n=fleetBatchSize){return 1-Math.pow(1-Math.max(0,Math.min(1,p)),n);}
 function fleetRoll(p){return Math.random()<fleetChance(p);}
@@ -1675,7 +1677,7 @@ function fleetScale(n){return n*fleetBatchSize;}
 function fleetXPFactor(){return S.level<4000?1:Math.max(.0001,.05*Math.pow(.97,Math.max(0,Number(S.fleetXPFatigue)||0))*Math.pow(.5,Math.floor((S.level-4000)/500)));}
 function fleetOrderFatigue(m){if(m&&S.level>=4000)S.fleetXPFatigue=(Number(S.fleetXPFatigue)||0)+1;}
 function fleetSchedule(a){const now=Date.now(),gap=1000;let next=now+8000;const occupied=new Set(fleetShips().filter(x=>x!==a&&x.mission).map(x=>Math.floor((x.missionNext||0)/gap)));while(occupied.has(Math.floor(next/gap)))next+=gap;return next;}
-function fleetTick(){if(typeof S==="undefined"||busy||S.pirateDebt)return;fleetXPContext=true;try{kaijuRigTick();fleetTickOne();}finally{fleetXPContext=false;fleetBatchSize=1;}}
+function fleetTick(){if(!packFleetAccountReady()){packClearFleetStatus();return;}if(typeof S==="undefined")return;fleetTicker();if(busy||S.pirateDebt)return;fleetXPContext=true;try{kaijuRigTick();fleetTickOne();}finally{fleetXPContext=false;fleetBatchSize=1;}}
 function fleetTickOne(){if(typeof S!=="undefined"&&(S.pirateDebt||busy))return;if(typeof S==="undefined"||S.level<1000||!S.empireAssets?.length)return;const team=activeFateIds().map(id=>find("fates",id)).filter(f=>f&&!voidAway(f.uid));let changed=false;for(const a of fleetShips().filter(a=>a.mission&&Date.now()>=(a.missionNext||0)).sort((a,b)=>(a.missionNext||0)-(b.missionNext||0)).slice(0,1)){const m=a.mission;const members=fleetShips().filter(x=>x.mission===m&&charterReady(charterFind(x.charter)));const batch=members.length?members:[a];fleetBatchSize=1+rand(Math.max(1,batch.length));const next=Date.now()+(S.warBannerUntil>Date.now()?4000:8000);for(const x of batch)x.missionNext=next;a.missionNext=next;changed=true;if(S.level>=4000)S.fleetXPFatigue=(Number(S.fleetXPFatigue)||0)+fleetBatchSize;if(!charterReady(charterFind(a.charter))){a.mission="";a.missionLog="RECALLED · incomplete crew";continue;}if(!team.length){a.missionLog="Paused · deploy Fates";continue;}if(m==="treasure"){for(const x of batch.slice(0,fleetBatchSize))treasureFleetStep(x,team);continue;}if(m==="kaiju"){if(Math.random()<.0001*(a.kaijuGear?.["Kaiju Eye"]?2:1)*(a.kaijuGear?.["Kaiju Horn"]?2:1))kaijuDiscover(a);continue;}if(m==="nebula"&&(S.nebulousWins||0)>=10&&S.kaijuFound>0&&Math.random()<.0001){kaijuDiscover(a);continue;}let enemies,meta={name:a.name+" · "+rand(999999),fleet:true,cosmosShip:!!a.cosmos};if(m==="pirate"){if(Math.random()<pirateFlagRisk(a)&&!spendPirateLife()){S.empireAssets=empireAssets().filter(v=>v!==a);S.charterCards=charterCards().filter(v=>v.uid!==a.charter);S.notices.push(a.name+" permanently lost to pirates");save();piratePenalty(a);if(S.pirateDebt)pirateWheel();break;}meta.pirate=true;meta.ship=a;meta.captain=pirateCaptain(a);if(meta.captain)queuePackDiscovery("pirateCaptain");enemies=pirateEnemies(threat(),meta.captain);}else if(m==="explore"){const t=threat();if(Math.random()>=.7){const snapshot=fleetRewardSnapshot(),reward=fleetScale(explorationUnits());a.missionLog=exploreReward(meta.name);if(cosmosDrop(!!a.cosmos))a.missionLog+=" · COSMOS PACK DISCOVERED";S.units+=reward;gainXP(40);for(const x of batch){x.missionWins=(x.missionWins||0)+1;x.lossStreak=0;x.missionLog=a.missionLog+" · ×"+fleetBatchSize;}fleetExtra(a);fleetRewardDouble(snapshot);fleetRecordAction(a.missionLog);continue;}enemies=enemyTeam(t.lv,t.tier,t.count,true);}else if(m==="system"){if(!darkSystemUnlocked()){for(const x of batch){x.mission="";x.missionNext=0;x.missionLog="RECALLED · Endless Dark Galaxy locked";}continue;}const n=S.darkSystemWins||0,boss=(n+1)%5===0;meta.stage=3;meta.boss=boss;meta.darkSystem=true;enemies=enemyTeam(99,8,boss?1:Math.min(6,3+Math.floor(n/25)%4),true);enemies.forEach(f=>{f.id=89+rand(28);f.tier=FATES[f.id][3];f.boss=(boss?3:1)*20*Math.pow(1.012,Math.min(20000,n+500));if(boss)f.mega=true;});if(pirateCaptain(a,3)){meta.pirate=meta.captain=true;meta.ship=a;darkCaptain(enemies);queuePackDiscovery("pirateCaptain");}}else if(m==="dark"||fleetBranch(m)){darkCompletion();const k=m==="dark"?"main":m,branch=k!=="main",stage=campaignStage(k);if(branch&&!S.darkComplete){a.mission="";a.missionLog="RECALLED · Dark Galaxy I required";continue;}if(stage===4){recallCompletedCampaigns();continue;}const n=campaignWins(k,stage),boss=(n+1)%5===0;meta.stage=stage;meta.branch=branch?k:null;meta.boss=boss;enemies=enemyTeam(Math.min(99,35+n*2),Math.min(8,5+Math.floor(n/8)),boss?1:Math.min(6,2+Math.floor(n/25)%5),true);if(stage>=2||branch){const t=Math.min(8,Math.floor(n/15));enemies.forEach((f,i)=>{if(!branch||stage>=2||Math.random()<Math.min(.98,.08+n/500)){f.id=28+t*4+(boss?3:i%4);f.tier=t;}f.boss=(boss?3:1)*Math.pow(1.012,Math.min(20000,n))*(branch?1.5:0.7)*(stage===3?10:1);});}if(branch&&stage===3)enemies.forEach(f=>{if(boss||Math.random()<.5){f.id=89+rand(28);f.tier=FATES[f.id][3];}});if(boss){enemies[0].mega=true;enemies[0].boss=Math.max(3,enemies[0].boss||3);}if(pirateCaptain(a,stage)){meta.pirate=meta.captain=true;meta.ship=a;darkCaptain(enemies);queuePackDiscovery("pirateCaptain");}}else if(m==="nebula"){meta.nebulous=true;enemies=randomNebulous();}else continue;const snapshot=fleetRewardSnapshot(),won=fleetFight(team,enemies,!!meta.nebulous,a);for(const x of batch)x[won?"missionWins":"missionLosses"]=(x[won?"missionWins":"missionLosses"]||0)+1;a.missionLog=finishBattle(m==="pirate"?"explore":(m==="system"||fleetBranch(m))?"dark":m,won,meta)||"Expedition complete";fleetRecordAction(a.missionLog);for(const x of batch){x.missionLog=a.missionLog+" · ×"+fleetBatchSize;if(won)x.lossStreak=0;else if((x.lossStreak=(x.lossStreak||0)+1)>=carrierLossLimit()){x.mission="";x.missionLog="RECALLED · "+carrierLossLimit()+" consecutive defeats";}}if(won)fleetExtra(a);fleetRewardDouble(snapshot);if(meta.pirate&&!won){piratePenalty(a);if(S.pirateDebt)pirateWheel();break;}}if(recallCompletedCampaigns())changed=true;if(changed){save();header();}fleetRefresh();fleetTicker();}
 setInterval(()=>{if(!window.packCachedPreview&&!document.getElementById("packBoot"))fleetTick();},1000);
 function empireAssets(){return S.empireAssets||(S.empireAssets=[]);}
@@ -2338,7 +2340,7 @@ save=function(){
   if(packConflictOwner===cloudOwner){if(!retained)cloudLabel("CLOUD CONFLICT · LOCAL STORAGE FULL · KEEP PACK OPEN");return;}
   if(snapshot!==cloudLast)packQueueQuickSave();
  }
- else if(!cloudReady&&!legacyOwner){keepStrongest("PACK_STANDALONE_1",S);legacy=S;}
+ else if(!cloudReady&&!cloudOwner&&!legacyOwner&&!localRead("PACK_SAVE_OWNER")){keepStrongest("PACK_STANDALONE_1",S);legacy=S;}
 };
 let packSaveBlockedUntil=0,cloudFailures=0,packConflictOwner=null;
 function packProtectConflict(owner,label){
@@ -2385,15 +2387,16 @@ async function cloudFlush(force=false){
  cloudWrite=task;try{return await task;}finally{if(cloudWrite===task)cloudWrite=null;}
 }
 async function cloudLoad(user,profile,prefetched=null){
- if(!user||!profile)return;
+ if(!user||!profile||packSessionResetting)return;
  if(cloudOwner===user.id&&cloudReady)return;
- if(cloudTask){await cloudTask;if(cloudOwner===user.id&&cloudReady)return;}
+ if(cloudTask){await cloudTask;if(packSessionResetting||cloudOwner===user.id&&cloudReady)return;}
  cloudReady=false;cloudOwner=user.id;cloudLabel("DOWNLOADING CLOUD SAVE…");
  const task=(async()=>{
  const {data,error}=await (prefetched||db.from("pack_saves").select("state,updated_at").eq("id",user.id).abortSignal(AbortSignal.timeout(60000)).maybeSingle());
+ if(packSessionResetting||cloudOwner!==user.id)return;
  if(error)throw error;
  const backup=localRead("PACK_SAVE_"+user.id);
- const guest=!legacyOwner?localRead("PACK_STANDALONE_1"):null;
+ const guest=!legacyOwner&&!localRead("PACK_SAVE_OWNER")?localRead("PACK_STANDALONE_1"):null;
  const candidates=[data?.state,backup,localRead("PACK_BEST_"+user.id),localRead("PACK_RECOVERY_"+user.id),localRead("PACK_GUEST_RECOVERY_"+user.id),guest].filter(validSave);
  candidates.sort((a,b)=>(Number(b.level)||1)-(Number(a.level)||1)||(Number(b.xp)||0)-(Number(a.xp)||0));
   const originalCloudSnapshot=validSave(data?.state)?JSON.stringify(data.state):"";
@@ -2417,17 +2420,33 @@ async function cloudLoad(user,profile,prefetched=null){
  cloudTask=task;try{await task;}catch(e){cloudLabel("CLOUD LOAD FAILED · OPEN NETWORK TO RETRY");throw e;}finally{if(cloudTask===task)cloudTask=null;}
 }
 window.packCloudReady=()=>cloudReady;
+window.packSessionEnding=()=>packSigningOut||packSessionResetting;
 window.packCheckoutSave=async()=>{if(!cloudReady)throw Error('Wait for your cloud save to load');save();if(!(await cloudFlush(true)))throw Error('Wait for your cloud save to finish, then retry checkout');};
 window.packClaimLiveGems=async()=>{if(!cloudReady||!cloudOwner||busy||autoMode)throw Error("Finish your current activity and retry");await window.packCheckoutSave();const owner=cloudOwner;const {data,error}=await db.rpc("pack_credit_receipts");if(error)throw error;if(owner!==cloudOwner)throw Error("Account changed");if(data?.credited>0){S.gems=Number(data.gems);save();header();}await packBlessingSync(true);return data;};
 window.packCloudOwner=()=>cloudOwner;
 setInterval(()=>{if(!document.hidden&&navigator.onLine!==false&&cloudReady&&cloudOwner&&packBlessingOwner!==cloudOwner)packBlessingSync(true);},30000);
 setInterval(()=>{if(!document.hidden&&!document.getElementById("packBoot")&&cloudReady&&!cloudWrite&&navigator.onLine!==false&&Date.now()>=packSaveBlockedUntil&&(cloudFailures||Date.now()-(window.packLastCloudAttempt||0)>=90000)){window.packLastCloudAttempt=Date.now();cloudFlush();}},5000);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){save();cloudFlush(true);}});window.addEventListener("pagehide",()=>{save();cloudFlush(true);});window.addEventListener("online",()=>{packSaveBlockedUntil=0;if(cloudReady){save();cloudFlush(true);window.packSyncRank?.();}else window.packRetryCloud?.();});
+let packSessionResetting=false,packSigningOut=false;
+function packResetSession(){
+ if(packSessionResetting)return;
+ packSessionResetting=true;generation++;
+ clearTimeout(packQuickSaveTimer);packQuickSaveFirst=0;
+ cloudReady=false;cloudOwner=null;window.packCachedPreview=true;window.packMenuAuthenticated=false;
+ packClearFleetStatus();closeModal();S=fresh();
+ for(const id of ["app","currency","account"]){const el=$(id);if(el){el.inert=true;el.replaceChildren();}}
+ drawMobileNav();location.reload();
+}
+db?.auth.onAuthStateChange((event,session)=>{
+ if((event==="SIGNED_OUT"&&!packSigningOut&&(cloudOwner||window.packMenuAuthenticated))||(cloudOwner&&session?.user?.id&&session.user.id!==cloudOwner))packResetSession();
+});
 function finishPackBoot(){window.packCloudBootFinished=true;}
 async function bootCloud(){
+ if(packSessionResetting)return;
  if(!db)throw Error("Network library unavailable");
  cloudLabel("CHECKING ACCOUNT…");
  let timer;const {data,error:sessionError}=await Promise.race([db.auth.getSession(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Account connection timed out")),30000);})]).finally(()=>clearTimeout(timer));if(sessionError)throw sessionError;
+ if(packSessionResetting)return;
  const u=data.session?.user;
  if(!u){window.packMenuAuthenticated=false;cloudLabel("LOCAL SAVE · SIGN IN TO SYNC");page="network";render();finishPackBoot();return;}
  if(cloudOwner===u.id&&cloudReady){page="home";render();finishPackBoot();return;}cloudOwner=u.id;cloudReady=false;
@@ -2445,9 +2464,10 @@ if(cached){
  finishPackBoot();
  }
  const saveRequest=Promise.resolve((async()=>{const stamp=localRead("PACK_VERIFIED_STAMP_"+u.id),verifiedCopy=localRead("PACK_VERIFIED_STATE_"+u.id);const hasVerified=stamp&&verifiedCopy?.stamp===stamp&&validSave(verifiedCopy.state);const query=db.from("pack_saves").select("state,updated_at").eq("id",u.id);if(!hasVerified)return query.abortSignal(AbortSignal.timeout(30000)).maybeSingle();const changed=await query.neq("updated_at",stamp).abortSignal(AbortSignal.timeout(15000)).maybeSingle();if(changed.error)return changed;if(changed.data)return changed;const meta=await db.from("pack_saves").select("updated_at").eq("id",u.id).abortSignal(AbortSignal.timeout(10000)).maybeSingle();if(meta.error)return meta;if(meta.data?.updated_at===stamp)return {data:{state:verifiedCopy.state,updated_at:stamp},error:null};return db.from("pack_saves").select("state,updated_at").eq("id",u.id).abortSignal(AbortSignal.timeout(30000)).maybeSingle();})());const [profileResult,initialSave]=await Promise.all([profileRequest,saveRequest]);const {data:p,error}=profileResult;let saveResult=initialSave;
+ if(packSessionResetting||cloudOwner!==u.id)return;
  if(error)throw Error("Profile: "+error.message);
  if(saveResult.error)throw Error("Save: "+saveResult.error.message);
- if(p){await cloudLoad(u,p,saveResult);window.packCachedPreview=false;document.getElementById("packSyncNotice")?.remove();document.getElementById("app").inert=false;document.getElementById("nav").inert=false;if(saveResult.data?.updated_at)localPut("PACK_VERIFIED_STAMP_"+u.id,saveResult.data.updated_at);page="home";render();window.scrollTo(0,0);}
+ if(p){await cloudLoad(u,p,saveResult);if(packSessionResetting||!cloudReady||cloudOwner!==u.id)return;window.packCachedPreview=false;document.getElementById("packSyncNotice")?.remove();document.getElementById("app").inert=false;document.getElementById("nav").inert=false;if(saveResult.data?.updated_at)localPut("PACK_VERIFIED_STAMP_"+u.id,saveResult.data.updated_at);page="home";render();window.scrollTo(0,0);}
  else {page="network";render();}finishPackBoot();
 }
 
@@ -2483,7 +2503,7 @@ window.packPlayer=async id=>{
 };
 function packMountAccountDeletion(container, accountId){
  window.packAccountDeletion?.mount(container,{db,isBusy:()=>busy||!!autoMode,onDeleted:async()=>{
-  clearTimeout(packQuickSaveTimer);packQuickSaveFirst=0;cloudReady=false;cloudOwner=null;cloudBaseStamp=null;cloudLast="";packPendingCached=null;packPendingSource=null;window.packMenuAuthenticated=false;window.packCachedPreview=true;
+  clearTimeout(packQuickSaveTimer);packQuickSaveFirst=0;cloudReady=false;cloudOwner=null;cloudBaseStamp=null;cloudLast="";packPendingCached=null;packPendingSource=null;window.packMenuAuthenticated=false;window.packCachedPreview=true;packClearFleetStatus();
   try{
    const prefixes=["PACK_SAVE_","PACK_BEST_","PACK_RECOVERY_","PACK_GUEST_RECOVERY_","PACK_VERIFIED_STAMP_","PACK_VERIFIED_STATE_","PACK_DISCOVERY_HISTORY_"];
    const keys=new Set(prefixes.map(k=>k+accountId));
@@ -2491,7 +2511,7 @@ function packMountAccountDeletion(container, accountId){
    if(localRead("PACK_SAVE_OWNER")===accountId){keys.add("PACK_SAVE_OWNER");keys.add("PACK_STANDALONE_1");}
    for(const key of keys)localStorage.removeItem(key);
   }catch(e){console.warn("PACK could not remove a deleted account's local cache",e);}
-  try{await db.auth.signOut({scope:"local"});}finally{location.reload();}
+  packSigningOut=true;try{await db.auth.signOut({scope:"local"});}finally{packResetSession();}
  }});
 }
 const originalNetwork=network;
@@ -2531,7 +2551,17 @@ network=function(){
  if(cmd==='forgot'){if(authPending)return;const email=$('onEmail').value.trim();if(!email||!email.includes('@'))throw Error('Enter your registered email first.');authPending=true;status('SENDING RECOVERY EMAIL…');try{await result(db.auth.resetPasswordForEmail(email,{redirectTo:'https://n1554554.github.io/PACK/'}));status('If your account exists, check your email and spam folder for a password reset link.');}finally{authPending=false;}return;}
  if(cmd==='register'||cmd==='login'){if(authPending)return;const credentials={email:$('onEmail').value.trim(),password:$('onPass').value};if(!credentials.email||!credentials.password)throw Error('Enter your email and password.');if(navigator.onLine===false)throw Error('You are offline. Reconnect and try again.');document.activeElement?.blur();authPending=true;const buttons=[...root.querySelectorAll('[data-action="login"],[data-action="register"]')];buttons.forEach(b=>b.disabled=true);status(cmd==='login'?'SIGNING IN…':'CREATING ACCOUNT…');let timer;try{const request=result(cmd==='register'?db.auth.signUp(credentials):db.auth.signInWithPassword(credentials));const r=await Promise.race([request,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Account server is taking too long. Wait a moment and try again.')),30000);})]);if(!r.session){status('Check your email to confirm your account, then sign in.');return}status('SIGNED IN · LOADING ACCOUNT…');await window.packRetryCloud();return;}finally{clearTimeout(timer);authPending=false;buttons.forEach(b=>b.disabled=false);}}
  else if(cmd==='profile'){save();await result(db.from('pack_profiles').insert({id:user.id,username:$('onName').value.trim(),level:!legacyOwner?Math.max(1,S.level||1):1}));}
- else if(cmd==='logout'){if(busy)throw Error('Finish your current operation first');if(cloudReady&&!(await cloudFlush(true)))throw Error('Cloud save failed. Retry before signing out.');await result(db.auth.signOut());window.packMenuAuthenticated=false;drawMobileNav();cloudReady=false;cloudOwner=null;cloudLast='';cloudBaseStamp=null;packPendingCached=null;packPendingSource=null;S=fresh();cloudLabel('LOCAL SAVE · SIGN IN TO SYNC');header();peer=null;view='friends'}
+ else if(cmd==='logout'){
+  if(packSigningOut||packSessionResetting)return;
+  if(busy||autoMode||sequentialJob)throw Error('Finish or cancel your current operation first.');
+  packSigningOut=true;
+  const leave=root.querySelector('[data-action="logout"]');if(leave)leave.disabled=true;
+  status('SAVING & SIGNING OUT…');
+  try{
+   if(cloudReady&&!(await cloudFlush(true)))throw Error('Cloud save failed. Retry before signing out.');
+   await result(db.auth.signOut({scope:"local"}));packResetSession();return;
+  }finally{if(!packSessionResetting){packSigningOut=false;if(leave)leave.disabled=false;}}
+ }
  else if(cmd==='view'&&['friends','rankings','guilds'].includes(x))view=x;
  else if(cmd==='add'){const n=$('onFriend').value.trim();const p=await result(db.from('pack_profiles').select('id').eq('username',n).maybeSingle());if(!p||p.id===user.id)throw Error('Commander not found or invalid');await result(db.from('pack_friends').insert({sender:user.id,recipient:p.id}))}
  else if(cmd==='battle'){await window.packChallenge(x);return;}
@@ -3486,7 +3516,7 @@ function blackFlagActivate(){const n=Number(document.getElementById("blackFlagQt
 </script><script>
 async function riftLossRandomizer(team,art){const roll=rand(10),f=pick(team),before=rarity("fates",f),oldLevel=f.lv,oldTier=f.tier||0,name=FATES[f.id][1],destroy=roll>0&&oldLevel<=1&&oldTier===0,portrait=card("fates",f,1,false);stopAuto();if(destroy){S.fates=S.fates.filter(x=>x.uid!==f.uid);if(S.leaderUid===f.uid)S.leaderUid=null;if(S.beastUid===f.uid)S.beastUid=null;S.notices.push("DEATH RIFT · FATE DESTROYED · "+name);}else if(roll){f.lv=1;f.tier=Math.max(0,oldTier-roll);S.notices.push("DEATH RIFT DEFEAT · "+name+" · LV "+oldLevel+" → 1 · "+before+" → "+rarity("fates",f));}save();sound("lose");modal('<div class="kaiju-alert center"><h1>THE RIFT DEMANDS A PRICE</h1>'+kArt(art)+'<p>Ten equally likely outcomes · 10% each</p><h2 id="riftJudgment" style="min-height:3em;color:#ff6666">JUDGMENT PENDING</h2><p>Only Fates already at level 1 AND minimum rarity can be destroyed.</p></div>');for(let i=0;i<15;i++){const el=document.getElementById("riftJudgment");if(!el)break;const r=rand(10);el.textContent=!r?"ESCAPE UNHARMED":oldLevel<=1&&oldTier===0?"FATE DESTROYED":"LEVEL RESET · −"+r+" RARITY";await wait(130+i*13);}if(destroy&&!S.kaijuEffectsOff){sound("riftThreat");sound("lose");if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){const overlay=document.createElement("div");overlay.style.cssText="position:fixed;inset:0;z-index:99999;pointer-events:none;background:#780000;opacity:0;transition:opacity .2s";document.body.append(overlay);for(let i=0;i<3;i++){overlay.style.opacity=".65";await wait(350);overlay.style.opacity="0";await wait(400);}overlay.remove();}}modal('<div class="kaiju-alert center" style="border:3px solid '+(roll?"#a22":"#9bcba5")+';padding:16px"><h1>'+(destroy?"FATE DESTROYED":roll?"THE RIFT HAS CLAIMED ITS PRICE":"ESCAPED UNHARMED")+'</h1>'+kArt(art)+(destroy?portrait+'<h3>'+esc(name)+' · PERMANENTLY LOST</h3><p>The Fate could not survive the judgment.</p>':roll?card("fates",f,1,false)+'<h3>LEVEL '+oldLevel+' → 1</h3><h3>'+esc(before)+' → '+esc(rarity("fates",f))+'</h3>':'<p>No Fate was harmed.</p>')+'</div>'+claimButton());}
 </script><style>.kaiju-unseal{background:radial-gradient(ellipse,#4b180c,#080506 70%);border:1px solid #a74a28;padding:18px;border-radius:12px;animation:kaijuUnseal 1.4s ease-in-out infinite alternate}.kaiju-pack-rare{border:1px solid #ef7939;box-shadow:0 0 16px #c4492866;border-radius:9px}@keyframes kaijuUnseal{from{box-shadow:inset 0 0 8px #a42d1844}to{box-shadow:inset 0 0 35px #ed682c88}}@media(prefers-reduced-motion:reduce){.kaiju-unseal{animation:none}}</style><script>
-function kaijuHunterTicker(){if(typeof S==="undefined")return;let e=document.getElementById("kaijuHunterTicker");const active=(S.kaijuRigs||[]).filter(a=>a.mission==="kaiju");if(!active.length||S.hideStarshipStatus){e?.remove();return;}if(!e){e=document.createElement("div");e.id="kaijuHunterTicker";e.style.cssText="position:fixed;left:8px;z-index:90;pointer-events:none;background:#25150ded;border:1px solid #e88a35;color:#ffb66d;padding:5px 7px;border-radius:6px;font-size:10px;max-width:42%";e.append(document.createElement("strong"),document.createElement("div"));document.body.append(e);}const fleet=document.getElementById("fleetTicker");e.style.top=fleet?(fleet.getBoundingClientRect().bottom+5)+"px":"calc(env(safe-area-inset-top, 0px) + 65px)";e.children[0].textContent=active.length+" KAIJU HUNTER"+(active.length===1?"":"S")+" ACTIVE";e.children[1].textContent=Date.now()%6000<3000?"HUNTING · SCANNING DEEP SPACE":fmt(active.reduce((n,a)=>n+Math.max(0,a.kaijuRemaining||1),0))+" DISCOVERIES REMAINING";}
+function kaijuHunterTicker(){let e=document.getElementById("kaijuHunterTicker");if(!packFleetAccountReady()||typeof S==="undefined"){e?.remove();return;}const active=(S.kaijuRigs||[]).filter(a=>a.mission==="kaiju");if(!active.length||S.hideStarshipStatus){e?.remove();return;}if(!e){e=document.createElement("div");e.id="kaijuHunterTicker";e.style.cssText="position:fixed;left:8px;z-index:90;pointer-events:none;background:#25150ded;border:1px solid #e88a35;color:#ffb66d;padding:5px 7px;border-radius:6px;font-size:10px;max-width:42%";e.append(document.createElement("strong"),document.createElement("div"));document.body.append(e);}const fleet=document.getElementById("fleetTicker");e.style.top=fleet?(fleet.getBoundingClientRect().bottom+5)+"px":"calc(env(safe-area-inset-top, 0px) + 65px)";e.children[0].textContent=active.length+" KAIJU HUNTER"+(active.length===1?"":"S")+" ACTIVE";e.children[1].textContent=Date.now()%6000<3000?"HUNTING · SCANNING DEEP SPACE":fmt(active.reduce((n,a)=>n+Math.max(0,a.kaijuRemaining||1),0))+" DISCOVERIES REMAINING";}
 setInterval(()=>{if(!document.hidden)kaijuHunterTicker();},1000);
 </script><script>
 function kaijuMoonMultiplier(){const now=Date.now();return 1+(S.kaijuMoons||[]).reduce((n,m)=>n+(m.until>now?m.count:0),0);}
