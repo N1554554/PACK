@@ -2452,7 +2452,13 @@ function packResetSession(){
  drawMobileNav();location.reload();
 }
 db?.auth.onAuthStateChange((event,session)=>{
- if((event==="SIGNED_OUT"&&!packSigningOut&&(cloudOwner||window.packMenuAuthenticated))||(cloudOwner&&session?.user?.id&&session.user.id!==cloudOwner))packResetSession();
+ if((event==="SIGNED_OUT"&&!packSigningOut&&(cloudOwner||window.packMenuAuthenticated))||(cloudOwner&&session?.user?.id&&session.user.id!==cloudOwner)){
+  // Journal completed progress before clearing the authenticated state.
+  // Do not write an old account's state to a new account or bypass sign-out.
+  try{if(cloudReady&&cloudOwner){packWritePending(cloudOwner,cloudBaseStamp,JSON.stringify(S));}}catch(e){console.warn("Session recovery journal failed",e);}
+  if(autoMode)stopAuto();
+  packResetSession();
+ }
 });
 function finishPackBoot(){window.packCloudBootFinished=true;}
 async function bootCloud(){
