@@ -35,23 +35,7 @@ function allBound(){return empireAssets().filter(a=>a?.kind==="planet"&&a.worldS
 function worldAt(si,pi){return allSystems()[si]?.planets?.[pi];}
 function worldAsset(w){return empireAssets().findIndex(a=>a?.kind==="planet"&&a.worldSeedUid&&a.planetId===w.id);}
 function surface(w){
- const dark=!!w.darkWorld, v=Number(w.surface)||0;
- const bg=dark?"#070612":"#061b28",upper=dark?"#4b225e":"#277e9a",rim=dark?"#d66bfc":"#afe9ff";
- const mountain=dark?"#1c1435":"#143e50",front=dark?"#120f27":"#0b2833";
- let stars="";
- for(let i=0;i<42;i++){const x=(i*137+v*11)%600,y=(i*73+v*19)%135;stars+='<circle cx="'+x+'" cy="'+y+'" r="'+(i%5===0?1.1:.5)+'" fill="#ffffff" opacity="'+(.22+(i%5)*.13)+'"/>';}
- const mountains='<path d="M0 194L50 142L89 179L145 102L202 180L269 118L331 183L399 91L465 170L510 130L600 188V240H0Z" fill="'+mountain+'"/>'+
- '<path d="M0 217L64 186L132 213L211 163L281 218L346 175L418 210L501 160L600 206V240H0Z" fill="'+front+'"/>';
- return '<div class="ws-landscape" role="img" aria-label="Illustrated alien planet surface"><svg viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'+
- '<defs><linearGradient id="ws-sky" x1="0" x2="0" y1="0" y2="1"><stop stop-color="'+bg+'"/><stop offset="1" stop-color="'+upper+'"/></linearGradient>'+
- '<radialGradient id="ws-sun"><stop stop-color="'+rim+'"/><stop offset="1" stop-color="'+(dark?"#4c194b":"#266f85")+'"/></radialGradient></defs>'+
- '<rect width="600" height="240" fill="url(#ws-sky)"/>'+stars+
- '<circle cx="'+(450-v*19)+'" cy="73" r="52" fill="url(#ws-sun)" opacity=".93"/>'+
- '<circle cx="'+(450-v*19-8)+'" cy="67" r="'+(dark?48:0)+'" fill="'+bg+'"/>'+
- '<path d="M0 181Q135 137 275 175T600 144V240H0Z" fill="'+upper+'" opacity=".17"/>'+
- mountains+'<path d="M0 229Q140 204 263 223T600 216V240H0Z" fill="#05090f"/>'+
- '<path d="M210 240L285 188L307 188L388 240" stroke="'+rim+'" stroke-width="2" fill="none" opacity=".28"/>'+
- '</svg><div class="ws-surface-tag">'+(dark?'DARK WORLD':'PLANETARY SURFACE')+' · LANDSCAPE SCAN</div></div>';
+ return '<div class="ws-landscape"><img src="./landscape.webp" alt="Alien planetary surface" decoding="async" style="display:block;width:100%;height:auto"><div class="ws-surface-tag">'+(w.darkWorld?'DARK WORLD':'PLANETARY SURFACE')+' · LANDSCAPE SCAN</div></div>';
 }
 function seedList(){return Array.isArray(S.worldSeeds)?S.worldSeeds:[];}
 function saveAndRefresh(){save();if(page==="planets")planetaryChart();else render();}
