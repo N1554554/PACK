@@ -2618,8 +2618,8 @@ function packMountAccountDeletion(container, accountId){
 
 function networkHelpOptions(){return `<section class="panel network-help"><h3>HELP &amp; OPTIONS</h3><details id="networkSettings"><summary>SETTINGS</summary><div class="panel"><h3>SETTINGS</h3>
  
- <button class="full" onclick="S.sound=!S.sound;save();render()">SOUND ${S.sound?"ON":"OFF"}</button>
- ${(S.pirateTokenEver||S.pirateTokens>0)?`<button class="full" onclick="S.piratePopupsDisabled=!S.piratePopupsDisabled;save();render()">PIRATE TOKEN CELEBRATIONS · ${S.piratePopupsDisabled?"OFF":"ON"}</button>`:""}
+ <button class="full" onclick="S.sound=!S.sound;save();this.textContent='SOUND '+(S.sound?'ON':'OFF')">SOUND ${S.sound?"ON":"OFF"}</button>
+ ${(S.pirateTokenEver||S.pirateTokens>0)?`<button class="full" onclick="S.piratePopupsDisabled=!S.piratePopupsDisabled;save();this.textContent='PIRATE TOKEN CELEBRATIONS · '+(S.piratePopupsDisabled?'OFF':'ON')">PIRATE TOKEN CELEBRATIONS · ${S.piratePopupsDisabled?"OFF":"ON"}</button>`:""}
  <button class="full" onclick="resetGame()">RESET PROGRESS</button></div>${packBackgroundMenu()}${accountRoadmap()}${pageUnlocked("fleet")?`<button class="full" onclick="fleetSettings()">FLEET SETTINGS</button>`:""}</details></section>`;}
 function packSyncHomeViewport(){const header=document.querySelector("header");document.documentElement.style.setProperty("--pack-home-top",Math.ceil(header?.getBoundingClientRect().height||105)+"px");}
 window.addEventListener("resize",packSyncHomeViewport,{passive:true});
