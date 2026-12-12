@@ -8,7 +8,8 @@ const REV="worldseed-20261212-v1", MAX_SYSTEMS=99, SLOTS=8;
 let selectedSystem=0;
 const olderMoneyCap=window.enforceMoneyCap, olderAshCap=window.enforceAshCap;
 function ready(){
- if(!S||!Array.isArray(S.empireAssets))return false;
+ if(!S)return false;
+ if(!Array.isArray(S.empireAssets))S.empireAssets=[];
  if(S.planetaryResetVersion!==REV){
   if(S.empireAssets.some(a=>a&&a.kind==="planet"))return false;
   // New commanders have no earlier planetary purchases to refund.
