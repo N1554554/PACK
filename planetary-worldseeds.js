@@ -1,0 +1,207 @@
+/* PACK World Seeds / Star Systems — 2026-12-12.
+ * Colony ownership requires a permanently bound World Seed.
+ * The one-time player refund/reset is performed by the matching Supabase migration.
+ */
+(function(){
+"use strict";
+const REV="worldseed-20261212-v1", MAX_SYSTEMS=99, SLOTS=8;
+let selectedSystem=0;
+const olderMoneyCap=window.enforceMoneyCap, olderAshCap=window.enforceAshCap;
+function ready(){
+ if(!S||!Array.isArray(S.empireAssets))return false;
+ if(S.planetaryResetVersion!==REV){
+  if(S.empireAssets.some(a=>a&&a.kind==="planet"))return false;
+  // New commanders have no earlier planetary purchases to refund.
+  S.planetaryResetVersion=REV;
+  S.planetRefundV1=S.planetRefundV1||{units:0,soulAsh:0,method:"new-commander"};
+ }
+ if(!Array.isArray(S.starSystems))S.starSystems=[];
+ if(!S.starSystems.length)S.starSystems.push(newSystem(0,false));
+ if(!Array.isArray(S.worldSeeds))S.worldSeeds=[];
+ return true;
+}
+function newSystem(index,dark){
+ const roman=["I","II","III","IV","V","VI","VII","VIII"];
+ const series=["OBSIDIAN","VESPER","AURORA","NYX","ECLIPSE","SOLSTICE","REQUIEM","NEBULA"];
+ const number=String(index+1).padStart(3,"0"),prefix=series[index%series.length];
+ return {id:"SYS-"+number,name:prefix+"-"+number,discoveredAt:Date.now(),planets:roman.map((r,i)=>({
+  id:"SYS-"+number+"-"+r,name:prefix+" "+r,darkWorld:!!dark,surface:(index*7+i)%5,seedUid:null
+ }))};
+}
+function allSystems(){if(!ready())return [];return S.starSystems;}
+function allBound(){return empireAssets().filter(a=>a?.kind==="planet"&&a.worldSeedUid);}
+function worldAt(si,pi){return allSystems()[si]?.planets?.[pi];}
+function worldAsset(w){return empireAssets().findIndex(a=>a?.kind==="planet"&&a.worldSeedUid&&a.planetId===w.id);}
+function surface(w){
+ const dark=!!w.darkWorld, v=Number(w.surface)||0;
+ const bg=dark?"#070612":"#061b28",upper=dark?"#4b225e":"#277e9a",rim=dark?"#d66bfc":"#afe9ff";
+ const mountain=dark?"#1c1435":"#143e50",front=dark?"#120f27":"#0b2833";
+ let stars="";
+ for(let i=0;i<42;i++){const x=(i*137+v*11)%600,y=(i*73+v*19)%135;stars+='<circle cx="'+x+'" cy="'+y+'" r="'+(i%5===0?1.1:.5)+'" fill="#ffffff" opacity="'+(.22+(i%5)*.13)+'"/>';}
+ const mountains='<path d="M0 194L50 142L89 179L145 102L202 180L269 118L331 183L399 91L465 170L510 130L600 188V240H0Z" fill="'+mountain+'"/>'+
+ '<path d="M0 217L64 186L132 213L211 163L281 218L346 175L418 210L501 160L600 206V240H0Z" fill="'+front+'"/>';
+ return '<div class="ws-landscape" role="img" aria-label="Illustrated alien planet surface"><svg viewBox="0 0 600 240" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'+
+ '<defs><linearGradient id="ws-sky" x1="0" x2="0" y1="0" y2="1"><stop stop-color="'+bg+'"/><stop offset="1" stop-color="'+upper+'"/></linearGradient>'+
+ '<radialGradient id="ws-sun"><stop stop-color="'+rim+'"/><stop offset="1" stop-color="'+(dark?"#4c194b":"#266f85")+'"/></radialGradient></defs>'+
+ '<rect width="600" height="240" fill="url(#ws-sky)"/>'+stars+
+ '<circle cx="'+(450-v*19)+'" cy="73" r="52" fill="url(#ws-sun)" opacity=".93"/>'+
+ '<circle cx="'+(450-v*19-8)+'" cy="67" r="'+(dark?48:0)+'" fill="'+bg+'"/>'+
+ '<path d="M0 181Q135 137 275 175T600 144V240H0Z" fill="'+upper+'" opacity=".17"/>'+
+ mountains+'<path d="M0 229Q140 204 263 223T600 216V240H0Z" fill="#05090f"/>'+
+ '<path d="M210 240L285 188L307 188L388 240" stroke="'+rim+'" stroke-width="2" fill="none" opacity=".28"/>'+
+ '</svg><div class="ws-surface-tag">'+(dark?'DARK WORLD':'PLANETARY SURFACE')+' · LANDSCAPE SCAN</div></div>';
+}
+function seedList(){return Array.isArray(S.worldSeeds)?S.worldSeeds:[];}
+function saveAndRefresh(){save();if(page==="planets")planetaryChart();else render();}
+window.enforceMoneyCap=function(){
+ if(S?.planetaryResetVersion===REV&&S.planetRefundV1){
+  // One-time refunds are exempt from normal caps. Never throw away refunded overflow.
+  S.units=Math.max(0,Number(S.units)||0);
+  S.soulAsh=Math.max(0,Number(S.soulAsh)||0);
+  return;
+ }
+ return olderMoneyCap();
+};
+window.enforceAshCap=function(){
+ if(S?.planetaryResetVersion===REV&&S.planetRefundV1){
+  S.soulAsh=Math.max(0,Number(S.soulAsh)||0);
+  return;
+ }
+ return olderAshCap();
+};
+window.discoverColony=function(dark){
+ if(!ready()||S.starSystems.length>=MAX_SYSTEMS)return false;
+ S.starSystems.push(newSystem(S.starSystems.length,!!dark));
+ S.starAtlasUnlocked=true;
+ save();return true;
+};
+window.colonyQuote=function(){return {count:0,cost:0,currency:"worldSeeds"};};
+window.bulkColonize=function(){toast("Colonization requires a World Seed. Open a planet in STARMAP.");};
+window.colonizePlanet=window.bulkColonize;
+window.colonizeDarkWorld=window.bulkColonize;
+window.sellPlanet=function(){toast("Bound World Seeds and their colonies are permanent.");};
+window.planetDiscoveryPanel=function(){
+ if(!ready())return '<div class="panel">Reconnect to receive the planetary reset.</div>';
+ return '<div class="panel"><h3>STAR SYSTEM DISCOVERY</h3>'+
+ stat("Star systems",S.starSystems.length+" / 99")+
+ stat("Potential colonies",S.starSystems.length*8+" / 792")+
+ stat("World Seeds available",seedList().length)+
+ '<p>Exploration can reveal entire star systems. Colonization requires a World Seed; Dark discoveries reveal Dark star systems.</p>'+
+ '<button class="full" onclick="go(\'planets\')">OPEN STARMAP</button></div>';
+};
+window.planetCountPanel=function(){
+ if(!ready())return '<div class="panel">Reconnect to receive the planetary reset.</div>';
+ const n=allBound(),systems=allSystems();
+ return '<div class="panel"><h3>PLANETARY COMMAND · WORLD SEEDS</h3>'+
+ stat("Star systems",systems.length+" / 99")+
+ stat("Colonies",n.length+" / 792")+
+ stat("Dark colonies",n.filter(a=>a.darkWorld).length)+
+ stat("Unbound World Seeds",seedList().length)+
+ '<p>One World Seed per planet. Binding is permanent. No purchasing colonies with Units or Soul Ash.</p>'+
+ '<button class="full" onclick="go(\'planets\')">EXPLORE STAR SYSTEMS</button>'+
+ (n.length?'<button class="full" onclick="planetBulkHub()">MANAGE COLONY UPGRADES</button>':'')+'</div>';
+};
+window.starmapSelectSystem=function(si){selectedSystem=Math.max(0,Math.min(allSystems().length-1,si));planetaryChart();};
+window.planetaryChart=function(){
+ if(!ready()){
+  document.getElementById("app").innerHTML='<div class="panel"><h2>PLANETARY RESET</h2><p>Your cloud save must be updated before the new Starmap can load. Reconnect and reload PACK.</p></div>';
+  return;
+ }
+ S.starAtlasUnlocked=true;
+ const systems=allSystems(),n=allBound(),cur=systems[Math.max(0,Math.min(selectedSystem,systems.length-1))];
+ const si=systems.indexOf(cur),pageIndex=Math.floor(si/8);
+ const picker=systems.slice(pageIndex*8,pageIndex*8+8).map((sys,j)=>
+ '<button class="ws-system-tab '+(sys===cur?'active':'')+'" onclick="starmapSelectSystem('+(pageIndex*8+j)+')">'+esc(sys.name)+
+ '<small>'+sys.planets.filter(p=>p.seedUid).length+'/8 COLONIES</small></button>').join("");
+ const planets=cur.planets.map((p,i)=>
+ '<button class="ws-planet '+(p.darkWorld?'dark':'')+'" onclick="planetWorldView('+si+','+i+')">'+
+ '<span class="ws-orb" style="--orb:'+((p.surface||0)*35+10)+'deg"></span><strong>'+esc(p.name)+'</strong>'+
+ '<small>'+(p.seedUid?'COLONIZED · LV '+(empireAssets()[worldAsset(p)]?.lv||1):'UNCOLONIZED')+'</small></button>').join("");
+ document.getElementById("app").innerHTML='<div class="ws-map">'+
+ '<h2>STARMAP</h2><p>WORLD SEEDS · PERMANENT COLONIES</p>'+
+ '<div class="ws-metrics">'+stat("Systems",systems.length+"/99")+stat("Colonies",n.length+"/792")+stat("Unbound Seeds",seedList().length)+'</div>'+
+ '<div class="ws-system-select"><button onclick="starmapSelectSystem('+(Math.max(0,(pageIndex-1)*8))+')" '+(!pageIndex?'disabled':'')+'>◀</button>'+
+ '<span>STAR SYSTEMS · PAGE '+(pageIndex+1)+' / '+Math.ceil(systems.length/8)+'</span>'+
+ '<button onclick="starmapSelectSystem('+(Math.min(systems.length-1,(pageIndex+1)*8))+')" '+((pageIndex+1)*8>=systems.length?'disabled':'')+'>▶</button></div>'+
+ '<div class="ws-system-tabs">'+picker+'</div>'+
+ '<div class="ws-selected"><h3>✦ '+esc(cur.name)+'</h3><small>8 PLANETARY POSITIONS · '+cur.planets.filter(p=>p.seedUid).length+' COLONIZED</small>'+
+ '<div class="ws-planets">'+planets+'</div></div>'+
+ '<div class="panel"><h3>COLONY MANAGEMENT</h3>'+
+ '<p>Tap a planet to see its surface, then bind a World Seed to colonize it. Worlds cannot be sold, reassigned or colonized without a card.</p>'+
+ (n.length?'<button class="full" onclick="planetBulkHub()">BULK COLONY UPGRADES</button>':'')+
+ '<button class="full" onclick="planetRoster(false,0)">OWNED COLONIES</button></div></div>';
+ save();
+};
+window.planetWorldView=function(si,pi){
+ if(!ready())return;
+ const w=worldAt(si,pi);if(!w)return;
+ const i=worldAsset(w);if(i>=0)return planetDashboard(i);
+ modal('<h2>'+esc(w.name)+'</h2>'+surface(w)+
+ stat("System",esc(allSystems()[si].name))+stat("World type",w.darkWorld?"Dark Planet":"Normal Planet")+
+ stat("Colonization","Unclaimed")+
+ '<p>This world requires one World Seed. Once bound, the card cannot be moved or recovered.</p>'+
+ '<button class="full ws-colonize" onclick="worldSeedPicker('+si+','+pi+')">COLONIZE</button>'+
+ '<button class="full" onclick="closeModal()">BACK TO STARMAP</button>');
+};
+window.worldSeedPicker=function(si,pi){
+ const w=worldAt(si,pi);if(!w||w.seedUid)return;
+ const seeds=seedList();
+ modal('<h2>CHOOSE A WORLD SEED</h2>'+surface(w)+
+ '<p>Select a Planet Fate / World Seed to permanently bind to '+esc(w.name)+'.</p>'+
+ (!seeds.length?'<div class="panel center"><h3>NO WORLD SEEDS AVAILABLE</h3><p>World Seed cards have not been released. This planet will remain uncolonized.</p></div>':
+ seeds.map((f,i)=>'<button class="full" onclick="bindWorldSeed('+si+','+pi+','+i+')">'+esc(f.name||"World Seed")+
+ ' · '+esc(f.rarity||"UNCLASSIFIED")+'</button>').join(""))+
+ '<button class="full" onclick="planetWorldView('+si+','+pi+')">BACK</button>');
+};
+window.bindWorldSeed=function(si,pi,seedIndex){
+ if(!ready()||busy||autoMode)return;
+ const w=worldAt(si,pi),seed=seedList()[seedIndex];
+ if(!w||w.seedUid||!seed||seed.uid==null)return toast("World Seed unavailable");
+ if(empireAssets().filter(a=>a?.kind==="planet").length>=MAX_SYSTEMS*SLOTS)return toast("Colony capacity reached");
+ if(!confirm("Permanently bind "+(seed.name||"World Seed")+" to "+w.name+"? This cannot be undone."))return;
+ const id=String(seed.uid);
+ if(empireAssets().some(a=>a.worldSeedUid===id))return toast("World Seed already bound");
+ S.worldSeeds.splice(seedIndex,1);
+ w.seedUid=id;w.seedName=seed.name||"World Seed";w.boundAt=Date.now();
+ empireAssets().push({kind:"planet",name:w.name,planetId:w.id,systemId:allSystems()[si].id,
+  worldSeedUid:id,worldSeedName:w.seedName,darkWorld:!!w.darkWorld,lv:1,plots:Array(6).fill(null)});
+ save();planetDashboard(empireAssets().length-1);
+};
+window.planetDashboard=function(i){
+ const a=empireAssets()[i];if(!a||a.kind!=="planet")return;
+ if(!a.worldSeedUid)return toast("Legacy planet not available. Reload your cloud save.");
+ const w=allSystems().flatMap(s=>s.planets).find(p=>p.id===a.planetId);
+ const displayWorld=w||{name:a.name,darkWorld:a.darkWorld,surface:0};
+ const research=a.kaijuResearch||0;
+ modal('<h2>'+esc(a.name)+'</h2>'+surface(displayWorld)+
+ stat("World Seed",esc(a.worldSeedName||"Bound World Seed"))+
+ stat("Colony level",(a.lv||1)+"/99")+
+ stat("Type",a.darkWorld?"DARK":"NORMAL")+
+ '<div class="panel">'+planetIndicator(a)+'</div>'+
+ (research?stat("Kaiju Research",research+"/99"): '')+
+ '<div class="grid">'+
+ kcBtn("planetUpgradeMenu("+i+")","UPGRADES",!!research)+
+ kcBtn("planetPlots("+i+")","BUILDING PLOTS",!!research)+
+ kcBtn("planetSpecialize("+i+")","SPECIALIZE",!!research)+
+ '</div>'+
+ (a.darkWorld?kcBtn("upgradeAshGenerator("+i+")","ASH GENERATOR",!!research):'')+
+ (research?kcBtn("kResearch()","KAIJU RESEARCH"):kcBtn("bulkFinishMenu("+i+")","CONSTRUCTION"))+
+ '<div class="panel center"><small>PERMANENT BINDING · THIS COLONY CANNOT BE SOLD</small></div>'+
+ '<button class="full" onclick="closeModal()">BACK TO STARMAP</button>');
+};
+window.planetRoster=function(dark,p){
+ const rows=empireAssets().map((a,i)=>({a,i})).filter(x=>x.a?.kind==="planet"&&x.a.worldSeedUid);
+ p=Math.max(0,Number(p)||0);
+ const pages=Math.max(1,Math.ceil(rows.length/8));p=Math.min(p,pages-1);
+ modal('<h2>OWNED COLONIES · '+rows.length+'/792</h2>'+
+ '<div class="row"><button '+(!p?'disabled':'')+' onclick="planetRoster(false,'+(p-1)+')">PREV</button>'+
+ '<span>PAGE '+(p+1)+' / '+pages+'</span><button '+(p+1>=pages?'disabled':'')+' onclick="planetRoster(false,'+(p+1)+')">NEXT</button></div>'+
+ rows.slice(p*8,p*8+8).map(({a,i})=>'<button class="full" onclick="planetDashboard('+i+')">'+
+ esc(a.name)+' · LV '+a.lv+(a.darkWorld?' · DARK':'')+'</button>').join("")+
+ (!rows.length?'<p>No colonies. You need a World Seed to establish one.</p>':'')+
+ '<button class="full" onclick="closeModal()">CLOSE</button>');
+};
+const css=document.createElement("style");
+css.textContent='.ws-map>h2{text-align:center;letter-spacing:.22em}.ws-map>p{text-align:center;color:#9ea7bb;letter-spacing:.14em;font-size:10px}.ws-metrics{padding:8px;background:#0a0c15;border:1px solid #455166;border-radius:9px}.ws-system-select{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;letter-spacing:.1em;margin:16px 0 8px}.ws-system-select button{min-width:42px}.ws-system-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ws-system-tab{min-width:0;white-space:normal;text-align:left;padding:10px;font-size:11px;background:#0f1520;border:1px solid #3e4c64}.ws-system-tab.active{border-color:#c1cce9;background:#252738}.ws-system-tab small{display:block;margin-top:5px;font-size:9px}.ws-selected{background:radial-gradient(ellipse at 40% 8%,#273b54,#080a10 65%);border:1px solid #485b74;border-radius:10px;padding:13px;margin:14px 0}.ws-selected h3{font-size:15px;color:#e3e8f8}.ws-planets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:15px}.ws-planet{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:134px;padding:12px 5px;background:#0a0f1a;border:1px solid #3b4c65;border-radius:9px;white-space:normal}.ws-planet.dark{background:#180e24;border-color:#684482}.ws-planet strong{font-size:11px;line-height:1.25;overflow-wrap:anywhere}.ws-planet small{font-size:9px;color:#9aabc6}.ws-orb{display:block;width:61px;height:61px;border-radius:50%;background:repeating-linear-gradient(calc(var(--orb)),#4b7d95 0,#84bec8 7px,#1a354c 15px);box-shadow:inset -19px -12px 15px #000e,0 0 17px #8acaff50}.ws-planet.dark .ws-orb{background:repeating-linear-gradient(calc(var(--orb)),#402758 0,#7d409b 7px,#17102b 15px);box-shadow:inset -19px -12px 15px #000e,0 0 17px #e286ff45}.ws-landscape{position:relative;margin:12px 0;border:1px solid #52627a;border-radius:8px;overflow:hidden;background:#080a13}.ws-landscape svg{width:100%;display:block;aspect-ratio:5/2}.ws-surface-tag{position:absolute;bottom:0;left:0;right:0;text-align:center;font-size:9px;letter-spacing:.12em;padding:7px;background:#03050aa8;color:#c9dafa}.ws-colonize{background:linear-gradient(100deg,#423352,#162f42);border-color:#a7b9ef;font-weight:bold;letter-spacing:.14em;min-height:56px}';
+document.head.appendChild(css);
+})();
