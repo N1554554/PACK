@@ -119,7 +119,7 @@ window.planetaryChart=function(){
  const owned=!!p.seedUid,label=p.name.split(" ").pop();
  return '<button class="ws-orbit-planet '+(p.darkWorld?'dark ':'')+(owned?'owned':'')+'" style="left:'+(x/3.6)+'%;top:'+(y/4)+'%;--orb:'+((p.surface||0)*35+10)+'deg;--planet-size:'+(24+(i%3)*3)+'px" onclick="planetWorldView('+si+','+i+')" aria-label="'+esc(p.name)+' · '+(owned?'Colonized':'Uncolonized')+'"><span class="ws-orb"></span><span class="ws-orbit-label">'+esc(label)+(owned?' ◆':'')+'</span></button>';
  }).join("");
- const orbit='<div class="ws-orbit-map"><svg viewBox="0 0 360 400" preserveAspectRatio="none" aria-hidden="true">'+stars+rings+'</svg><span class="ws-sun" aria-hidden="true"></span>'+planets+'</div><div class="ws-orbit-legend">○ UNCOLONIZED &nbsp; ◆ COLONIZED · TAP A PLANET</div>';
+ const orbit='<div class="ws-orbit-map" onclick="wsNearestPlanet(event,'+si+')"><svg viewBox="0 0 360 400" preserveAspectRatio="none" aria-hidden="true">'+stars+rings+'</svg><span class="ws-sun" aria-hidden="true"></span>'+planets+'</div><div class="ws-orbit-legend">○ UNCOLONIZED &nbsp; ◆ COLONIZED · TAP A PLANET</div>';
  document.getElementById("app").innerHTML='<div class="ws-map">'+
  '<h2>STARMAP</h2>'+ '<div class="ws-selected"><h3>✦ '+esc(cur.name)+'</h3><small>8 PLANETARY POSITIONS · '+cur.planets.filter(p=>p.seedUid).length+' COLONIZED</small>'+
  orbit+'</div>'+
@@ -211,3 +211,6 @@ css.textContent+='.ws-orbit-map{position:relative;width:100%;aspect-ratio:9/10;o
 css.textContent+='.ws-selected{padding:4px;margin:4px 0 12px}.ws-selected h3{margin:4px 6px}.ws-selected>small{margin-left:6px}.ws-orbit-map{margin-top:5px;overflow:visible;touch-action:manipulation}.ws-orbit-planet{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;margin:0!important;padding:0!important;touch-action:manipulation;cursor:pointer;box-shadow:none!important}.ws-orbit-planet .ws-orb,.ws-orbit-label,.ws-sun{pointer-events:none}.ws-orbit-label{top:42px;font-size:11px;background:#080d16b0;padding:1px 4px;border-radius:4px}.ws-orbit-planet:active .ws-orb{outline:2px solid #fff;outline-offset:3px}'; 
 document.head.appendChild(css);
 })();
+
+window.wsNearestPlanet=function(e,si){if(e.target.closest(".ws-orbit-planet"))return;const map=e.currentTarget;const buttons=Array.from(map.querySelectorAll(".ws-orbit-planet"));let best=-1,dist=Infinity;buttons.forEach((b,i)=>{const r=b.getBoundingClientRect(),l=b.querySelector(".ws-orbit-label").getBoundingClientRect();const d=Math.min(Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2),Math.hypot(e.clientX-l.left-l.width/2,e.clientY-l.top-l.height/2));if(d<dist){dist=d;best=i;}});if(best>=0&&dist<=Math.max(48,map.clientWidth*.16))planetWorldView(si,best);};
+{const style=document.createElement("style");style.textContent=".ws-orbit-map .ws-orbit-planet{width:64px!important;height:64px!important;min-width:64px!important;min-height:64px!important}.ws-orbit-map .ws-orbit-label{pointer-events:auto!important;top:46px;padding:5px 8px!important;cursor:pointer;touch-action:manipulation}";document.head.append(style);}
