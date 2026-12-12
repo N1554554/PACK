@@ -1093,7 +1093,7 @@ async function openPacks(type,n,superPack,galactic=false,automatic=false,creatur
  if(!orbitFree&&!token&&creatureOnly&&(type!=="fates"||S.explored<10||(!automatic&&autoMode)))return;
  if(busy||!([1,9,33].includes(n)||n>33&&packBatchAllowed(n,33))||n===9&&S.level<3||n===33&&S.level<70)return;
  if(!token&&!gearUnlocked(type))return;
- const packBefore=S.packs,unitsBefore=S.units,purchasesBefore={...(S.packPurchaseCounts||{})};let acquired=false;
+ const packBefore=S.packs,unitsBefore=S.units,purchasesBefore={...(S.packPurchaseCounts||{})};packOpenedCounts();let acquired=false;
  if(orbitFree){const k=galactic?"galactic":superPack?"super":"creature";if(!(S.orbitVouchers?.[k]>0)||n!==1)return;S.orbitVouchers[k]--;}else if(token){if(!spendPackToken())return;}else if(galactic){if(S.level<50||type!=="fates")return;const cost=packInflation("galactic",100,n);if((S.soulAsh||0)<cost)return toast("Insufficient Soul Ash");S.soulAsh-=cost;packPurchased("galactic",n);}else if(superPack){
   const cost=packInflation("super:"+type,(n===33?280:n===9?80:10)/n,n);
   if(S.gems<cost)return toast("Insufficient gems");
@@ -1109,7 +1109,7 @@ async function openPacks(type,n,superPack,galactic=false,automatic=false,creatur
  const a=Array.from({length:n*3},()=>draw(type,superPack,galactic,creatureOnly));
  beaconAcquire(type,a);acquired=true;awardPackXP((creatureOnly?"creature":galactic?"galactic":superPack?"super":"standard")+":"+type,n);save();header();
  if(automatic){autoTopThree(type,a,n);busy=false;return;}
- await cinematicPackReveal(type==="fates"?"standard":type,a.map(f=>({html:card(type,f,1,false),level:packCinemaRarity(type==="fates"?"standard":type,f,creatureOnly)})),n);
+ await cinematicPackReveal("standard",a.map(f=>{try{return {html:card(type,f,1,false),level:packCinemaRarity("standard",f,creatureOnly)};}catch(err){console.error("Fate art rendering",err);return {html:"<div class=\"panel\"><strong>"+esc(FATES[f.id][1])+"</strong><p>"+esc(RARITIES[f.tier])+"</p></div>",level:0};}}),n);
  }catch(err){console.error("Pack opening failed",err);if(!acquired){S.packs=packBefore;S.units=unitsBefore;S.packPurchaseCounts=purchasesBefore;save();header();}toast("Pack opening error: "+(err?.message||String(err)));}finally{busy=false;}
 }
 function archiveOrder(type,f){if(type==="fates"&&f.id>=117)return 7000;const family=f.void?5:(type==="fates"&&(f.id>=65&&f.id<89)||f.nebulous)?6:type==="fates"&&f.id>=89?4:f.void?5:(type==="fates"&&f.id>=28||f.dark)?3:1;return family*1000+(type==="fates"&&f.outlaw?500:0)+(type==="fates"&&f.leader?200:0)+(f.mega?100:0)+(f.tier||0);}
