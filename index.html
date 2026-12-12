@@ -846,7 +846,7 @@ function home(){
  <button class="full" onclick="rename()">SAVE USERNAME</button>
  <button class="full" onclick="S.sound=!S.sound;save();render()">SOUND ${S.sound?"ON":"OFF"}</button><button class="full" onclick="toggleCardCelebrations()">CARD CELEBRATIONS ${S.cardCelebrationsDisabled?"OFF":"ON"}</button>
  <button class="full" onclick="S.piratePopupsDisabled=!S.piratePopupsDisabled;save();render()">PIRATE TOKEN CELEBRATIONS · ${S.piratePopupsDisabled?"OFF":"ON"}</button>
- <button class="full" onclick="resetGame()">RESET PROGRESS</button></div>${packBackgroundMenu()}${accountRoadmap()}<button class="full" onclick="fleetSettings()">FLEET SETTINGS</button></details><details><summary>COMMAND &amp; TEAM</summary>${teamPanel()}<button class="full" onclick="go('battle')">ENTER BATTLE</button></details></section>`;
+ <button class="full" onclick="resetGame()">RESET PROGRESS</button></div>${packBackgroundMenu()}${accountRoadmap()}<button class="full" onclick="fleetSettings()">FLEET SETTINGS</button></details></section>`;
 }
 function rename(){
  const n=$("username").value.trim();
