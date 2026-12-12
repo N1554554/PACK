@@ -1070,13 +1070,9 @@ function packs(){
  if(!packGalleryActive){packGalleryActive=true;packGalleryVisit++;}
  if(packGalleryCategory==="archive"){packGalleryCategory="";packGalleryChoice="";}
  const root=$("app"),previous=packCategory,groups=[];
- for(const [id,title] of [["fates","FATE PACKS"]]){
- if(!gearUnlocked(id)||id==="auto"&&S.level<40||id==="consumables"&&S.level<7)continue;
- packCategory=id;legacyPacks();
- const section=root.querySelector(".pack-category-content");if(!section)continue;
- const entries=Array.from(section.querySelectorAll(".panel")).filter(p=>p.querySelector(".pack-appearance")&&p.querySelector("h3")).map((p,n)=>({id:id+n,name:p.querySelector("h3").textContent.trim(),cover:p.querySelector(".pack-appearance").outerHTML,html:p.outerHTML}));
- if(id==="auto")groups.push({id,title,entries:[],html:autoPackPanel()});else if(entries.length)groups.push({id,title,entries});
- }
+ const cover=packAppearance("standard");
+ const standardHtml='<div class="panel center">'+cover+'<h3>STANDARD PACK</h3><p>Three Fates per pack · '+fmt(S.packs||0)+' free packs</p><button class="full" onclick="openPacks(\'fates\',1,false)">OPEN 1 · '+(S.packs?"FREE":fmt(packInflation("standard:fates",300,1))+" UNITS")+'</button>'+(S.level>=3?'<button class="full" onclick="openPacks(\'fates\',9,false)">OPEN 9 · 2,000 UNITS</button>':"")+(S.level>=50?packOddsBlock("standard"):"")+'</div>';
+ groups.push({id:"fates",title:"FATE PACKS",entries:[{id:"fates0",name:"STANDARD PACK",cover,html:standardHtml}]});
  packCategory=previous;
  for(const g of groups)g.entries=g.entries.filter(e=>e.name.toUpperCase()==="STANDARD PACK");
  if(S.level>=20){let g=groups.find(g=>g.id==="fates");if(!g){g={id:"fates",title:"FATE PACKS",entries:[]};groups.push(g);}g.entries.push({id:"newgalactic",name:"GALACTIC PACK",cover:packAppearance("galactic"),html:galacticPackPanel()});}
