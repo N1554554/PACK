@@ -76,7 +76,7 @@ if(pfActive())pfStarter();
 
 /* Seasonal home wallpaper, independent of selected favorite. */
 function pfHomeWallpaperEnabled(){return pfActive()&&S.pfHomeWallpaper!==false;}
-function pfToggleHomeWallpaper(){S.pfHomeWallpaper=!pfHomeWallpaperEnabled();save();closeModal();render();}
+function pfToggleHomeWallpaper(){S.pfHomeWallpaper=!pfHomeWallpaperEnabled();save();refreshWallpaperPicker();}
 const pfHomePickerBase=homeFatePicker;
 homeFatePicker=function(){pfHomePickerBase();if(pfActive()){const search=document.getElementById("homeFateSearch");if(search)search.insertAdjacentHTML("beforebegin",'<button class="full" onclick="pfToggleHomeWallpaper()">WINTER WALLPAPER · '+(pfHomeWallpaperEnabled()?"ON · TURN OFF":"OFF · TURN ON")+'</button><p>Silent Night and Saint of the Silent Night alternate until the event ends. Your selected Home Fate is preserved.</p>');}};
 const pfSeasonalHomeBase=home;
