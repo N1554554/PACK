@@ -584,7 +584,7 @@ function modal(html){
  if(packUpgradeScroll?.open&&packUpgradeScroll.page===page)restoreUpgradeScroll();else{$("modal").scrollTop=0;$("overlay").scrollTop=0;}
 }
 function closeModal(){clearPirateDebt();$("overlay").classList.remove("open")}
-function claim(){closeModal();if(page==="packs"){packGalleryCategory="";packGalleryChoice="";}render()}
+function claim(){closeModal();render()}
 function claimButton(){
  if(page==="packs")return '<small class="pack-tap-claim" role="button" tabindex="0">TAP ANYWHERE TO CLAIM</small>';
  return '<button class="full" onclick="claim()">CLAIM</button>';
