@@ -615,7 +615,7 @@ function gainXP(n,exact=false){directiveAdd('xp',n);
  while(Number.isFinite(xpNeed())&&S.xp>=xpNeed()){
   S.xp-=xpNeed();S.level++;queueGems(3);
   S.notices.push("Account level "+S.level);
-  if(S.level<=32)S.notices.push("Battle speed ×"+S.level);
+  for(const n of battleSpeedChoices)if(n>1&&battleSpeedUnlock[n]===S.level)S.notices.push("Battle speed ×"+n+" unlocked");
   UNLOCKS.filter(u=>u[0]===S.level)
    .forEach(u=>{S.notices.push(u[1]+" unlocked");(S.unlockCelebrations||(S.unlockCelebrations=[])).push(u);});
   sound("upgrade");
@@ -1426,11 +1426,12 @@ function stats(f,enemy=false,raw=false){
  return s;
 }
 const battleSpeedChoices=[1,2,3,6,12];let battleFleeRequested=false;
-function maxBattleSpeed(){return 12;}
-function animationSpeed(){return battleSpeedChoices.filter(n=>n<=Math.min(12,Number(speed)||1)).pop()||1;}
+const battleSpeedUnlock={1:1,2:2,3:5,6:15,12:30};
+function maxBattleSpeed(){return battleSpeedChoices.filter(n=>S.level>=battleSpeedUnlock[n]).pop()||1;}
+function animationSpeed(){return battleSpeedChoices.filter(n=>n<=Math.min(maxBattleSpeed(),Number(speed)||1)).pop()||1;}
 function battleHitMultiplier(){return 1;}
-function speedControl(){return '<div class="row battle-speed-buttons">'+battleSpeedChoices.map(n=>'<button data-battle-speed="'+n+'" aria-pressed="'+(animationSpeed()===n)+'" onclick="setBattleSpeed('+n+')">×'+n+'</button>').join("")+'</div>';}
-function setBattleSpeed(n){if(!battleSpeedChoices.includes(n))return;speed=n;document.querySelectorAll("[data-battle-speed]").forEach(e=>e.setAttribute("aria-pressed",String(Number(e.dataset.battleSpeed)===n)));}
+function speedControl(){return '<div class="row battle-speed-buttons">'+battleSpeedChoices.map(n=>'<button data-battle-speed="'+n+'" aria-pressed="'+(animationSpeed()===n)+'" '+(S.level<battleSpeedUnlock[n]?'disabled title="Unlocks at level '+battleSpeedUnlock[n]+'"':'')+' onclick="setBattleSpeed('+n+')">×'+n+(S.level<battleSpeedUnlock[n]?'<small style="display:block;font-size:9px">LV '+battleSpeedUnlock[n]+'</small>':'')+'</button>').join("")+'</div>';}
+function setBattleSpeed(n){if(!battleSpeedChoices.includes(n)||S.level<battleSpeedUnlock[n])return;speed=n;document.querySelectorAll("[data-battle-speed]").forEach(e=>e.setAttribute("aria-pressed",String(Number(e.dataset.battleSpeed)===n)));}
 function fleeBattle(){if(!busy||battleFleeRequested)return;if(!confirm("Flee this battle? Counts as a defeat, including ranked rating loss or applicable Kaiju defeat penalties."))return;battleFleeRequested=true;if(autoMode)stopAuto();document.querySelectorAll(".battle-flee").forEach(b=>{b.disabled=true;b.textContent="FLEEING…"});}
 function fleeControl(){return '<button class="battle-flee" onclick="fleeBattle()">FLEE</button>';}
 let battleSelection="";
