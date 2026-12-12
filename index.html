@@ -3636,7 +3636,7 @@ function packOpenedDetails(){const c=packOpenedCounts(),keys=[...new Set(["stand
 </script><style>
 .pf-event{position:relative;overflow:hidden;background:linear-gradient(135deg,#071321,#163b52,#080d19);border:1px solid #9be8ff;border-radius:12px;padding:14px;color:#d8f7ff;text-align:center;box-shadow:inset 0 0 22px #79dfff44}.pf-event:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fff 1px,transparent 2px),radial-gradient(circle,#9ceaff 1px,transparent 2px);background-size:43px 61px,79px 91px;animation:pfSnow 8s linear infinite;opacity:.5}@keyframes pfSnow{to{background-position:43px 122px,79px 182px}}@media(prefers-reduced-motion:reduce){.pf-event:before{animation:none}}.pf-event button{position:relative}.pf-wheel{width:180px;height:180px;margin:12px auto;border:5px solid #c5f5ff;border-radius:50%;background:conic-gradient(#164f76 0% 35%,#367b9c 35% 60%,#11334e 60% 75%,#639bb5 75% 95%,#d3f6ff 95%);box-shadow:0 0 22px #8aeaff;transition:transform 1.8s cubic-bezier(.12,.7,.12,1)}
 </style><script>
-function pfActive(){return Date.now()>=Date.UTC(2026,11,10)&&Date.now()<Date.UTC(2027,0,1)}
+function pfActive(){return false}
 function pfState(){return S.permafrostEvent||(S.permafrostEvent={packs:0,gifts:0,day:"",announced:false})}
 function pfDay(){return new Date().toISOString().slice(0,10)}
 function pfClock(){let n=Math.max(0,Math.floor((Date.UTC(2027,0,1)-Date.now())/1000));return Math.floor(n/86400)+"d "+String(Math.floor(n/3600)%24).padStart(2,"0")+"h "+String(Math.floor(n/60)%60).padStart(2,"0")+"m "+String(n%60).padStart(2,"0")+"s"}
@@ -3701,5 +3701,13 @@ async function cinematicPackReveal(kind,rows,n,summary=""){const reduced=matchMe
 .pack-crew-bar b{position:absolute;top:0;bottom:0;width:2px;background:#fff9;z-index:1}
 .pack-crew-impact{font-size:11px;color:#9bd9b2}
 @media(min-width:700px){.pack-crew-choice-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}.pack-crew-art{height:110px}}
-</style><script src="crew-operations.js?v=20261212-crew-balance1"></script></body>
+</style><script src="crew-operations.js?v=20261212-crew-balance1"></script><script id="pack-retire-frozen-event">
+(function(){
+const retired=()=>toast("The Frozen Galaxy event has ended.");
+for(const k of ["pfHub","pfGalaxies","pfEnterGalaxy","pfWheel","pfAutoAll","pfShipMenu","pfStarter","pfSpin","pfBuyGalaxy"])if(typeof window[k]==="function")window[k]=retired;
+if(typeof pfPreviousReadUpdate==="function")readUpdate=pfPreviousReadUpdate;
+if(typeof pfOriginalUpdatePanel==="function")updatePanel=pfOriginalUpdatePanel;
+if(typeof PACK_UPDATE_HISTORY!=="undefined"&&Array.isArray(PACK_UPDATE_HISTORY))for(let i=PACK_UPDATE_HISTORY.length-1;i>=0;i--)if(/Frozen Galaxies|Permafrost event/i.test(PACK_UPDATE_HISTORY[i]))PACK_UPDATE_HISTORY.splice(i,1);
+})();
+</script></body>
 </html>
