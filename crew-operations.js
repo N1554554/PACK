@@ -71,7 +71,7 @@ function shipStats(ship){
  return vals.map((v,i)=>clamp(i===7?v:v*coordination));
 }
 function crewMetrics(ship,mission){
- const card=typeof ship==="object"&&ship?.kind==="ship"?ship:charterFind(ship?.charter);
+ const card=typeof ship==="object"&&ship?.kind==="ship"&&ship.uid!=null?ship:charterFind(ship?.charter);
  const scores=shipStats(card),key=REQUIREMENTS[mission]?mission:mission==="dark"?"dark":"explore";
  const needs=REQUIREMENTS[key],passes=scores.filter((x,i)=>x>=needs[i]).length;
  let level=passes===8?3:passes>=7?2:passes>=5?1:0;
