@@ -584,7 +584,8 @@ function modal(html){
  if(packUpgradeScroll?.open&&packUpgradeScroll.page===page)restoreUpgradeScroll();else{$("modal").scrollTop=0;$("overlay").scrollTop=0;}
 }
 function closeModal(){clearPirateDebt();$("overlay").classList.remove("open")}
-function claim(){closeModal();render()}
+function claim(){if(!battleState&&$("app")?.querySelector(".full-battlefield"))return claimBattleResult(battleSelection||"quick");closeModal();render()}
+function claimBattleResult(mode){if(battleState)return;busy=false;if(autoMode)stopAuto();closeModal();mobileMenuOpen=false;const pvp=["quick","unranked","ranked"].includes(mode);if(pvp){battleSelection=mode;page="battle";}else page=["explore","dark","nebula","treasure","rift"].includes(mode)?"explore":"network";$("app").innerHTML="";render();window.scrollTo(0,0);}
 function claimButton(){
  if(page==="packs")return '<small class="pack-tap-claim" role="button" tabindex="0">TAP ANYWHERE TO CLAIM</small>';
  return '<button class="full" onclick="claim()">CLAIM</button>';
@@ -1620,7 +1621,7 @@ function finishBattle(mode,won,meta){if(won&&!meta.fleet&&!fleetXPContext&&["exp
  ${autoContinuing?autoRewardFooter(mode):`${["unranked","quick"].includes(mode)?`<button class="full" onclick="unrankedBattle(\'${mode}\')">NEXT MATCH →</button>`:""}${mode==="ranked"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextRankedMatch()">NEXT MATCH →</button>`:""}
  ${mode==="nebula"?`<button class="full" onclick="closeModal();nebulousExpedition()">NEXT NEBULOUS EXPEDITION</button>`:""}${mode==="dark"?`<button class="full" onclick="darkExpedition()">NEXT DARK EXPEDITION →</button>`:""}
  ${mode==="explore"?`<button class="full" style="padding:16px;border-color:#aaa;background:#303137;font-weight:bold" onclick="nextExpedition()">${won?"NEXT EXPEDITION":"RETRY EXPEDITION"} →</button>`:""}
- <button class="full" onclick="closeModal();go('${(mode==="explore"||mode==="dark"||mode==="nebula"||mode==="treasure")?"explore":["ranked","unranked","quick"].includes(mode)?"battle":"network"}')">CLAIM</button>`}</div>`;
+ <button class="full" onclick="claimBattleResult('${mode}')">CLAIM</button>`}</div>`;
  modal(resultHTML);$("modal").scrollTop=0;$("overlay").scrollTop=0;
  if(autoHalted){stopAuto();toast("Auto stopped · 3 consecutive defeats");}else if(mode==="treasure"&&!(S.treasureGalaxies||[]).some(g=>g.id===treasureAutoId&&g.left>0)){stopAuto();toast("Treasure Galaxy complete");}else if(autoContinuing){autoRewardCountdown(mode);}else if(automated&&autoBatchSteps>=1000){stopAuto();}
 }
