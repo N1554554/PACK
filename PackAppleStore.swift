@@ -11,12 +11,12 @@ class PackBridgeViewController: CAPBridgeViewController {
 final class PackAppleStore: CAPPlugin, CAPBridgedPlugin {
     let identifier = "PackAppleStore"
     let jsName = "PackAppleStore"
-    let pluginMethods = [
+    let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "products", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "unfinished", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise)
-    ]
+    ].compactMap { $0 }
     private let ids: Set<String> = [
         "com.verrevalox.pack.gems100", "com.verrevalox.pack.gems600",
         "com.verrevalox.pack.gems1300", "com.verrevalox.pack.gems3750",
