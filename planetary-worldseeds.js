@@ -7,6 +7,7 @@
 const REV="worldseed-20261212-v1", MAX_SYSTEMS=99, SLOTS=8;
 let selectedSystem=0;
 const olderMoneyCap=window.enforceMoneyCap, olderAshCap=window.enforceAshCap;
+const originalSave=window.save;
 function ready(){
  if(!S)return false;
  if(!Array.isArray(S.empireAssets))S.empireAssets=[];
@@ -54,6 +55,10 @@ function surface(w){
 }
 function seedList(){return Array.isArray(S.worldSeeds)?S.worldSeeds:[];}
 function saveAndRefresh(){save();if(page==="planets")planetaryChart();else render();}
+window.save=function(){
+ if(S&&!S.planetaryResetVersion&&!S.empireAssets?.some(a=>a?.kind==="planet"))ready();
+ return originalSave();
+};
 window.enforceMoneyCap=function(){
  if(S?.planetaryResetVersion===REV&&S.planetRefundV1){
   // One-time refunds are exempt from normal caps. Never throw away refunded overflow.
