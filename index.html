@@ -857,7 +857,7 @@ function rename(){
 }
 function resetGame(){
  if(busy)return;
- if(confirm("Erase all local progress?")){S=fresh();speed=1;go("home")}
+ if(confirm("Erase local progress? Your cloud account will only be replaced when you manually save in Network.")){const old=S;S=fresh();S.name=old.name;S.planetaryResetVersion=old.planetaryResetVersion;S.planetRefundV1=old.planetRefundV1;S.empireAssets=(old.empireAssets||[]).filter(a=>a.kind==="planet");S.starSystems=old.starSystems||[];S.worldSeeds=[];window.packManualResetPending=true;speed=1;go("home")}
 }
 function day(){return new Date().toISOString().slice(0,10)}
 const PRIZES=[
@@ -2430,6 +2430,7 @@ function packProtectConflict(owner,label){
  cloudLabel(label+(retained?" · LOCAL RECOVERY KEPT · RELOAD TO SYNC":" · KEEP PACK OPEN · LOCAL STORAGE UNAVAILABLE"));
 }
 async function cloudFlush(force=false){
+ if(window.packManualResetPending&&!window.packManualResetSaving)return false;
  if((packConflictOwner&&packConflictOwner===cloudOwner)||Date.now()<packSaveBlockedUntil||navigator.onLine===false)return false;
  if(!cloudReady||!cloudOwner)return false;
  const requestedOwner=cloudOwner;
@@ -2443,8 +2444,8 @@ async function cloudFlush(force=false){
  // The baseline comes from this tab's authenticated load or acknowledged write, not another tab's cache.
  let remote=stampAtStart?{updated_at:stampAtStart,level:verifiedState?.state?.level,xp:verifiedState?.state?.xp}:null;
  if(!remote){const {data,error}=await db.from("pack_saves").select("updated_at").eq("id",owner).abortSignal(AbortSignal.timeout(15000)).maybeSingle();if(error)throw error;if(data){packProtectConflict(owner,"NEWER CLOUD SAVE PROTECTED");return false;}}
- if(remote&&compareProgress(incoming,remote)<0){packProtectConflict(owner,"HIGHER CLOUD SAVE PROTECTED");return false;}
- const payload={id:owner,state:incoming,updated_at:new Date().toISOString()};let request;if(remote&&verifiedState?.stamp===remote.updated_at&&validSave(verifiedState.state)){const base=verifiedState.state,changes=Object.create(null),remove=Object.keys(base).filter(k=>!Object.prototype.hasOwnProperty.call(incoming,k));for(const k of Object.keys(incoming))if(JSON.stringify(incoming[k])!==JSON.stringify(base[k]))changes[k]=incoming[k];const cards=Object.create(null);for(const k of ["fates","items","runes"]){if(!Object.prototype.hasOwnProperty.call(changes,k)||!Array.isArray(base[k])||!Array.isArray(incoming[k]))continue;const old=base[k],next=incoming[k],om=new Map(old.map(c=>[String(c.uid),c])),nm=new Map(next.map(c=>[String(c.uid),c]));if(om.size!==old.length||nm.size!==next.length||old.some(c=>c.uid==null)||next.some(c=>c.uid==null))continue;const removed=old.filter(c=>!nm.has(String(c.uid))).map(c=>String(c.uid)),append=next.filter(c=>!om.has(String(c.uid))),order=old.filter(c=>nm.has(String(c.uid))).map(c=>String(c.uid)).concat(append.map(c=>String(c.uid)));if(order.some((id,i)=>id!==String(next[i].uid)))continue;const upsert=Object.create(null);for(const c of next){const id=String(c.uid);if(om.has(id)&&JSON.stringify(om.get(id))!==JSON.stringify(c))upsert[id]=c;}cards[k]={remove:removed,append,upsert};delete changes[k];}request=db.rpc("pack_patch_cards",{p_stamp:remote.updated_at,p_changes:changes,p_remove:remove,p_cards:cards});}else request=remote?db.from("pack_saves").update(payload).eq("id",owner).eq("updated_at",remote.updated_at).select("id,updated_at"):db.from("pack_saves").insert(payload).select("id,updated_at");const {data:written,error}=await request.abortSignal(AbortSignal.timeout(60000));if(error||!written?.[0]?.updated_at){
+ if(remote&&compareProgress(incoming,remote)<0&&!window.packManualResetSaving){packProtectConflict(owner,"HIGHER CLOUD SAVE PROTECTED");return false;}
+ const payload={id:owner,state:incoming,updated_at:new Date().toISOString()};let request;if(remote&&!window.packManualResetSaving&&verifiedState?.stamp===remote.updated_at&&validSave(verifiedState.state)){const base=verifiedState.state,changes=Object.create(null),remove=Object.keys(base).filter(k=>!Object.prototype.hasOwnProperty.call(incoming,k));for(const k of Object.keys(incoming))if(JSON.stringify(incoming[k])!==JSON.stringify(base[k]))changes[k]=incoming[k];const cards=Object.create(null);for(const k of ["fates","items","runes"]){if(!Object.prototype.hasOwnProperty.call(changes,k)||!Array.isArray(base[k])||!Array.isArray(incoming[k]))continue;const old=base[k],next=incoming[k],om=new Map(old.map(c=>[String(c.uid),c])),nm=new Map(next.map(c=>[String(c.uid),c]));if(om.size!==old.length||nm.size!==next.length||old.some(c=>c.uid==null)||next.some(c=>c.uid==null))continue;const removed=old.filter(c=>!nm.has(String(c.uid))).map(c=>String(c.uid)),append=next.filter(c=>!om.has(String(c.uid))),order=old.filter(c=>nm.has(String(c.uid))).map(c=>String(c.uid)).concat(append.map(c=>String(c.uid)));if(order.some((id,i)=>id!==String(next[i].uid)))continue;const upsert=Object.create(null);for(const c of next){const id=String(c.uid);if(om.has(id)&&JSON.stringify(om.get(id))!==JSON.stringify(c))upsert[id]=c;}cards[k]={remove:removed,append,upsert};delete changes[k];}request=db.rpc("pack_patch_cards",{p_stamp:remote.updated_at,p_changes:changes,p_remove:remove,p_cards:cards});}else request=remote?db.from("pack_saves").update(payload).eq("id",owner).eq("updated_at",remote.updated_at).select("id,updated_at"):db.from("pack_saves").insert(payload).select("id,updated_at");const {data:written,error}=await request.abortSignal(AbortSignal.timeout(60000));if(error||!written?.[0]?.updated_at){
   // A request can commit but lose its reply. Leave the journal intact; a verified reload checks it.
   const e=error||Error("Cloud save was not acknowledged");
   if((!error||e.code==="23505"||/conflict|stale|changed|newer/i.test(String(e.message||"")))&&cloudOwner===owner){
@@ -2601,6 +2602,7 @@ function packMountAccountDeletion(container, accountId){
  }});
 }
 const originalNetwork=network;
+window.packManualSave=async function(){if(busy||autoMode||!cloudReady||!cloudOwner)return toast("Finish active tasks and wait for cloud connection");if(window.packManualResetPending&&!confirm("Replace your cloud progress with this reset account?"))return;const resetting=!!window.packManualResetPending;window.packManualResetSaving=resetting;try{if(resetting){packSaveBlockedUntil=0;}save();const ok=await cloudFlush(true);if(ok){window.packManualResetPending=false;toast("Cloud progress saved");}else toast("Save failed. Keep PACK open and retry.");}finally{window.packManualResetSaving=false;}};
 network=function(){
  const g=++generation;
  $('app').innerHTML='<h2>NETWORK / ONLINE</h2>'+discordCommunityPanel()+'<div class="notice">Online social hub · Guild membership applications require leader approval.</div><div id="onlineStatus"></div><div id="onlineBody"></div>';
@@ -2615,7 +2617,7 @@ network=function(){
  me=await result(db.from('pack_profiles').select('*').eq('id',user.id).maybeSingle());if(g!==generation||page!=='network')return;
  if(!me){root.innerHTML='<div class="panel"><h3>CHOOSE USERNAME</h3><input id="onName" maxlength="24" placeholder="Unique commander name">'+button('CREATE PROFILE','profile')+button('SIGN OUT','logout')+'</div>';packMountAccountDeletion(root.firstElementChild,user.id);return}
  await cloudLoad(user,me);if(g!==generation||page!=='network')return;
- root.innerHTML='<div class="panel"><h3>'+h(me.username)+'</h3>'+button('SIGN OUT','logout')+'</div><div class="row">'+['friends','rankings','guilds'].map(v=>`<button data-action="view:${v}">${v.toUpperCase()}</button>`).join('')+'</div><div id="onContent"></div>';
+ root.innerHTML='<div class="panel"><h3>'+h(me.username)+'</h3><button class="full" onclick="packManualSave()">SAVE PROGRESS</button>'+button('SIGN OUT','logout')+'</div><div class="row">'+['friends','rankings','guilds'].map(v=>`<button data-action="view:${v}">${v.toUpperCase()}</button>`).join('')+'</div><div id="onContent"></div>';
  packMountAccountDeletion(root.firstElementChild,user.id);
  const out=$('onContent');
  const profiles=await result(db.from('pack_profiles').select('id,username,level,elo,wins,losses,fate_count,dossier').order('elo',{ascending:false}).limit(100));
