@@ -332,12 +332,12 @@ const FATES=[
  ["UnNor","Norsword",0,1,"Warrior"],
  ["UnPrt","Protection",1,1,"Guardian"],
  ["RaDag","Dagger",0,2,"Assassin"],
- ["RaMoo","Moonveil",1,2,"Knight"],
+ ["RaMoo","Moonhook",1,2,"Knight"],
  ["RaTes","Testament",1,2,"Paladin"],
  ["RaSon","Song",2,2,"Cleric"],
  ["RaLif","Lifethread",2,2,"Healer"],
  ["RaRev","Revelation",2,2,"Priestess"],
- ["RaExa","Exalted",1,2,"Templar"],
+ ["RaExa","Exalt",1,2,"Templar"],
  ["RaDeu","Deuces",0,2,"Warrior"],
  ["RaSan","Sanctuary",1,2,"Guardian"],
  ["GoEa","God Eater",3,6],
@@ -2851,7 +2851,7 @@ const art={
 Object.assign(art,{"DaGaRe":"../Forgotten%20void/4200148A-BF7C-4E2F-AED0-935F9EBE6734%20(1).png","BlofAb":"../Forgotten%20void/D10725AF-7FB7-4432-BDEB-C9710F203BDF.png","ObCa":"../Forgotten%20void/E242A9AB-C4CF-4723-91A3-3960F183184D.png","HeofNo":"../Forgotten%20void/C13FC593-BCEF-4838-9694-A9F1C23D25C0.png","HaofthFo":"../Forgotten%20void/019CB907-617D-4240-BE98-DE7FF58A9C06.png","FaofthUn":"../Forgotten%20void/E701654E-4669-4EC8-BAAA-7AD992882159.png","CrofNo":"../Forgotten%20void/878E8AF1-46C9-4F0A-BE1B-64A95A65CE11.png","VoSe":"../Forgotten%20void/08211822-3ACF-4644-BD96-95F9B304CE69.png","ChofEx":"../Forgotten%20void/00BD3722-D436-4085-BCD5-19FE6DB81D75.png"});
 
 
-window.packArtURL=function(key){const common={"UnSil":"silence.webp","UnNoc":"nocturne.webp","UnSta":"staroath.webp","UnPra":"prayer.webp","UnLig":"lightspider.webp","UnPro":"prophetess.webp","UnHig":"higher.webp","UnNor":"norsword.webp","UnPrt":"protection.webp","RaDag":"dagger.webp","RaMoo":"rare-placeholder.webp","RaTes":"testament.webp","RaSon":"song.webp","RaLif":"rare-placeholder.webp","RaRev":"rare-placeholder.webp","RaExa":"rare-placeholder.webp","RaDeu":"deuces.webp","RaSan":"sanctuary.webp","VoRe":"mercenary.webp","IrGu":"chapel.webp","StPr":"ivory.webp","AsBl":"greyblade.webp","BlWa":"eclipse.webp","LuSe":"sister.webp","NeEx":"crimson.webp","CrPa":"faith.webp","SiOr":"rosary.webp"};if(common[key])return new URL(common[key],document.baseURI).href;const winter=String(key).match(/^permafrost-fate-(\d+)$/);const legacy=String(key).match(/^(?:merchant-fate|forgotten)-(\d+)$/);if(typeof PF_FATE_START!=="undefined"){const i=winter?Number(winter[1]):legacy?Number(legacy[1])-PF_FATE_START:-1;if(i>=0&&i<PF_NAMES.length)return pfImage("fates",{id:PF_FATE_START+i});}if(/^forgotten-\d+$/.test(key))return voidArtURL(Number(key.slice(10)));if(/^outlaw-994[0-4]$|^outlaw-9939$/.test(key))return "https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/H/IMG_"+key.slice(7)+".jpeg";const path=art[key]||"../IMG_9911.jpeg";return path.startsWith("../")?base.replace(/Untitled%20folder\/$/,"")+path.slice(3):base+path;};
+window.packArtURL=function(key){const common={"UnSil":"silence.webp","UnNoc":"nocturne.webp","UnSta":"staroath.webp","UnPra":"prayer.webp","UnLig":"lightspider.webp","UnPro":"prophetess.webp","UnHig":"higher.webp","UnNor":"norsword.webp","UnPrt":"protection.webp","RaDag":"dagger.webp","RaMoo":"moonhook.webp","RaTes":"testament.webp","RaSon":"song.webp","RaLif":"lifethread.webp","RaRev":"revelation.webp","RaExa":"exalt.webp","RaDeu":"deuces.webp","RaSan":"sanctuary.webp","VoRe":"mercenary.webp","IrGu":"chapel.webp","StPr":"ivory.webp","AsBl":"greyblade.webp","BlWa":"eclipse.webp","LuSe":"sister.webp","NeEx":"crimson.webp","CrPa":"faith.webp","SiOr":"rosary.webp"};if(common[key])return new URL(common[key],document.baseURI).href;const winter=String(key).match(/^permafrost-fate-(\d+)$/);const legacy=String(key).match(/^(?:merchant-fate|forgotten)-(\d+)$/);if(typeof PF_FATE_START!=="undefined"){const i=winter?Number(winter[1]):legacy?Number(legacy[1])-PF_FATE_START:-1;if(i>=0&&i<PF_NAMES.length)return pfImage("fates",{id:PF_FATE_START+i});}if(/^forgotten-\d+$/.test(key))return voidArtURL(Number(key.slice(10)));if(/^outlaw-994[0-4]$|^outlaw-9939$/.test(key))return "https://fcyxtmwntmrvprflqrkz.supabase.co/storage/v1/object/public/Images/H/IMG_"+key.slice(7)+".jpeg";const path=art[key]||"../IMG_9911.jpeg";return path.startsWith("../")?base.replace(/Untitled%20folder\/$/,"")+path.slice(3):base+path;};
 function paint(){
  if(typeof FATES==="undefined")return;
 
