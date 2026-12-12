@@ -1117,7 +1117,8 @@ function viewFateArt(id){
  layer.appendChild(img);const close=()=>{layer.remove();document.removeEventListener("keydown",key)};const key=e=>{if(e.key==="Escape")close()};layer.onclick=close;document.addEventListener("keydown",key);document.body.appendChild(layer);
 }
 function singleCardDisposal(mode,type,id){if(busy||autoMode)return;const f=find(type,id);if(equippedDisposal(type,f))return equippedDisposalConfirm(mode,type,id);if(!disposalOK(type,f,mode))return;if(mode!=="sell")return previewDisposal(mode,type,id,true);const value=objectValue(type,f);if(!confirm("Sell this one card for "+fmt(value)+" units?"))return;const current=find(type,id);if(!disposalOK(type,current,mode)||objectValue(type,current)!==value)return toast("Collection changed; reopen preview");S.units+=value;S[type]=S[type].filter(x=>x.uid!==id);save();sound("upgrade");claim();}
-function cardDisposalMenu(type,id){
+function allDisposalsUnlocked(){return (S.atriums||0)>0||(S.fates||[]).some(f=>f.id>=65&&f.id<89)||S.nebulaWins>0;}
+function cardDisposalMenu(type,id){if(!allDisposalsUnlocked())return singleCardDisposal("sell",type,id);
  const f=find(type,id);if(!f||busy||autoMode)return;
  const modes=[["sell","SELL",objectValue(type,f),"UNITS"],["salvage","SALVAGE",salvageValue(f),"SOUL ASH"],["sacrifice","SACRIFICE",sacrificeValue(type,f),"ATRIUMS"]];
  modal('<h2>CHOOSE ACTION</h2><p>'+esc(displayDefinition(type,f)[1])+' · Select an available action. Rewards shown per card.</p>'+modes.map(([mode,label,value,currency])=>'<button class="full" '+(directDisposalOK(type,f,mode)?'':'disabled')+' onclick="singleCardDisposal(\''+mode+'\',\''+type+'\','+id+')">'+label+' · '+(directDisposalOK(type,f,mode)?fmt(value)+' '+currency:'UNAVAILABLE')+'</button>').join('')+'<button class="full" onclick="inspect(\''+type+'\','+id+')">BACK</button>');
@@ -1129,24 +1130,24 @@ function inspect(type,id){
  let extra="";
  if(type==="fates"){
   const s=stats(f);
-  extra=`<div class="panel" style="border-color:${activeFateIds().includes(id)?"#65e5a0":"#666"}"><strong>${S.beastUid===id?"ACTIVE · BEAST":S.leaderUid===id?"ACTIVE · LEADER":S.team.includes(id)?"ACTIVE · TEAM SLOT "+(S.team.indexOf(id)+1):"INACTIVE · RESERVE"}</strong></div>`+stat("Health",combatFmt(s.hp))+stat("Attack",combatFmt(s.atk))+stat("Defense",combatFmt(s.def))+stat("Healing",combatFmt(s.heal))+
+  extra=`<div class="panel" style="border-color:${activeFateIds().includes(id)?"#65e5a0":"#666"}"><strong>${S.beastUid===id?"ACTIVE · BEAST":S.leaderUid===id?"ACTIVE · LEADER":S.team.includes(id)?"ACTIVE · TEAM SLOT "+(S.team.indexOf(id)+1):"INACTIVE · RESERVE"}</strong></div>`+'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0">'+[["♥","HEALTH",s.hp,"#a5e5bd"],["⚔","DAMAGE",s.atk,"#e8a5ae"],["◇","DEFENSE",s.def,"#a5c8ef"],["✦","HEALING",s.heal,"#d5b7f4"]].map(([icon,label,v,color])=>'<div style="background:linear-gradient(135deg,#20242c,#0b0c10);border:1px solid #414650;border-radius:8px;padding:10px;min-width:0"><small style="color:'+color+'">'+icon+' '+label+'</small><strong style="display:block;font-size:20px;overflow-wrap:anywhere">'+combatFmt(v)+'</strong></div>').join("")+'</div>'+
   `<button class="full" onclick="deploy(${id})">${activeFateIds().includes(id)?"REMOVE FROM TEAM":S.team.length>=3?"SWAP INTO TEAM":"DEPLOY"}</button>
-  ${S.level>=5000&&!f.leader&&FATES[f.id][2]===3&&!S.team.includes(id)&&S.beastUid!==id?`<button class="full" onclick="setBeast(${id})">DEPLOY AS BEAST</button>`:""}<h3>EQUIPMENT · ${f.gear.length}/${gearCap(f)}</h3>
+  ${S.level>=5000&&!f.leader&&FATES[f.id][2]===3&&!S.team.includes(id)&&S.beastUid!==id?`<button class="full" onclick="setBeast(${id})">DEPLOY AS BEAST</button>`:""}${gearUnlocked("items")?`<h3>EQUIPMENT · ${f.gear.length}/${gearCap(f)}</h3>
   ${f.gear.map(i=>{const it=find("items",i);return it?`<div class="row"><div>${forgottenItemDefinition(it)[0]}${cardBonus("items",it)}<button onclick="inspect('items',${i})">VIEW ITEM</button></div><button onclick="unequip(${id},${i})">REMOVE</button></div>`:""}).join("")}
-  <button class="full" ${f.gear.length>=gearCap(f)?"disabled":""} onclick="equipMenu(${id})">EQUIP ITEM</button>`;
+  <button class="full" ${f.gear.length>=gearCap(f)?"disabled":""} onclick="equipMenu(${id})">EQUIP ITEM</button>`:""}`;
  }else if(type==="items"){
   extra=`${itemDetailPanel(f)}
   ${stat("Rune sockets",f.runes.length+"/"+socketCap(f))}
   ${f.runes.map(i=>{const r=find("runes",i);return r?`<div class="row">${definition("runes",r)[0]}${r.lv} · ${runeBonus(r)}<button onclick="unsocket(${id},${i})">REMOVE</button></div>`:""}).join("")}
   <button class="full" ${f.runes.length>=socketCap(f)?"disabled":""} onclick="runeMenu(${id})">SOCKET RUNE</button>`;
  }else extra=equipmentDetails(type,f);
- modal(`${type==="fates"?`<div style="text-align:right"><button style="font-size:10px;padding:5px 9px" onclick="viewFateArt(${id})">VIEW ART</button></div>`:""}<div style="width:130px;margin:auto">${card(type,f,1,false)}</div>
+ modal(`${type==="fates"?`<div style="text-align:right"><button style="font-size:10px;padding:5px 9px" onclick="viewFateArt(${id})">VIEW ART</button></div>`:""}<div style="width:${type==="fates"?"min(76vw,290px)":"130px"};margin:auto">${card(type,f,1,false)}</div>
  <h2 class="center">${f.leader?"LEADER · ":""}${type==="items"?esc(displayDefinition(type,f)[1]):type==="fates"&&((f.id>=65&&f.id<89)||Number(f.outlaw)===3)?fateDisplayName(type,f):displayDefinition(type,f)[0]} · LV ${f.lv}</h2>${type==="items"?"":`<p class="center">${displayDefinition(type,f)[1]}</p>`}
  ${extra}${type==="fates"&&f.void?`<div class="panel"><h3>FORGET · ${forgottenCount(f)}/99</h3><p>At LV 99, reset to LV 1 while retaining power. Future upgrades cost twice as much.</p><button class="full" ${f.lv!==99||forgottenCount(f)>=99?"disabled":""} onclick="forgetFate(${id})">${forgottenCount(f)>=99?"MAXED":"FORGET"}</button></div>`:""}
  <button class="full" ${f.lv>=99||S.level<2?"disabled":""} onclick="cardUpgradeMenu('${type}',${id})">${f.lv>=99?"MAXED":"UPGRADE"}</button>
- ${type==="items"?"":`<p>Fusion requires an identical card with matching rarity, Void, Mega and Leader status. The consumed duplicate must be unfavorited, undeployed and unequipped. The selected card keeps its equipment and deployment.</p>`}<button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f,type)?" · "+fmt(fusionCost(f,type))+" "+upgradeLabel(type,f):""}</button>
+ <button class="full" ${!fusionPartner(type,f)?"disabled":""} onclick="fuse('${type}',${id})">FUSE TWO COPIES${fusionCost(f,type)?" · "+fmt(fusionCost(f,type))+" "+upgradeLabel(type,f):""}</button>
  <button class="full" onclick="favorite('${type}',${id})">${f.fav?"♥ FAVORITED":"♡ FAVORITE"}</button>
- <button class="full" ${directDisposalProtected(type,f)?"disabled":""} onclick="cardDisposalMenu(\'${type}\',${id})">SELL / SALVAGE / SACRIFICE</button>
+ <button class="full" ${directDisposalProtected(type,f)?"disabled":""} onclick="${allDisposalsUnlocked()?"cardDisposalMenu":"singleCardDisposal"}(${allDisposalsUnlocked()?"":"'sell',"}'${type}',${id})">${allDisposalsUnlocked()?"SELL / SALVAGE / SACRIFICE":"SELL"}</button>
  ${claimButton()}`);
 }
 function winterUpgradeCard(t,f){return t==="fates"?typeof pfWinter==="function"&&pfWinter(f):t==="items"?typeof pfItem==="function"&&pfItem(f):t==="runes"?typeof pfRune==="function"&&pfRune(f):false;}
@@ -1421,7 +1422,7 @@ function stats(f,enemy=false,raw=false){
  if(!enemy)Object.keys(s).forEach(k=>s[k]*=(1+.5*(f.relicBoosts?.[k]||0))*(1+(f.creatureMastery||0)/100)*(1+((f.leader||(f.id===64&&f.leader!==false))?(f.leaderMastery||0)/100:0)));
  if(!enemy&&!raw)Object.keys(s).forEach(k=>s[k]*=1+potionBoost(k)/100);
  Object.keys(s).forEach(k=>s[k]=Math.round(s[k]));
- return s;
+ s.atk=Math.max(1,s.atk||0);return s;
 }
 const battleSpeedChoices=[1,2,3,6,12];let battleFleeRequested=false;
 const battleSpeedUnlock={1:1,2:2,3:5,6:15,12:30};
@@ -1548,7 +1549,7 @@ async function startBattle(mode,enemies,meta={}){
     await battleTravel(f,target,true);target.hp+=n;if(f.pfAurora&&n>0)target.pfAuroraBoost=true;updateFighter(target);effect(target,n,true);sound("heal");
    }else{
     const pool=alive(other).filter(x=>x.id<65||f.id>=28||(x.pfEnemy&&f.pfPower>0));if(!pool.length)continue;const target=pool.find(x=>x.role===1)||pick(pool);
-    let n=Math.min(1e300,Math.floor(nebulaHit(f,target,pressureRound(round),!!meta.nebulous)*battleHitMultiplier()*(f.pfAuroraBoost?2:1)));f.pfAuroraBoost=false;const guard=pool.find(x=>x!==target&&x.id>=28&&x.role===1&&(x.id<65||f.id>=28||(x.pfEnemy&&f.pfPower>0)));if(guard){const share=Math.floor(n*.25);if(typeof pfApplyDamage==="function")pfApplyDamage(guard,share);else{guard.hp=Math.max(0,guard.hp-share);updateFighter(guard);}n-=share;effect(guard,share);sound("guard");}
+    let n=Math.max(1,Math.min(1e300,Math.floor(nebulaHit(f,target,pressureRound(round),!!meta.nebulous)*battleHitMultiplier()*(f.pfAuroraBoost?2:1))));f.pfAuroraBoost=false;const guard=pool.find(x=>x!==target&&x.id>=28&&x.role===1&&(x.id<65||f.id>=28||(x.pfEnemy&&f.pfPower>0)));if(guard){const share=n>1?Math.max(1,Math.floor(n*.25)):0;if(share>0){if(typeof pfApplyDamage==="function")pfApplyDamage(guard,share);else{guard.hp=Math.max(0,guard.hp-share);updateFighter(guard);}n-=share;effect(guard,share);sound("guard");}}
     await battleTravel(f,target);if(typeof pfApplyDamage==="function"){pfApplyDamage(target,n);pfAfterAttack(f,target,n);}else{target.hp=Math.max(0,target.hp-n);updateFighter(target);}effect(target,n);
     
     sound(target.hp<=0?"death":f.mega?"megaHit":f.role===3?"beast":f.role===1?"guard":"hit");
