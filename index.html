@@ -2486,7 +2486,7 @@ async function cloudLoad(user,profile,prefetched=null){
   // Never automatically merge rewards or currency across different cloud versions.
   let next=(data?.state?.planetaryResetVersion==="worldseed-20261212-v1"&&validSave(data.state))?data.state:(pending.match?.state||(validSave(data?.state)?data.state:(candidates[0]||fresh())));
  if(validSave(guest)&&next!==guest&&Number(guest.level)>1)localPut("PACK_GUEST_RECOVERY_"+user.id,guest);
- next={...next,level:Math.max(Number(next.level)||1,Number(profile.level)||1)};
+ next={...next,level:Math.max(1,Number(next.level)||1)};
  cloudLabel("RESTORING CLOUD SAVE…"); S=migrateRarities(next);S.name=profile.username;if(S.discoveries?.length>200){try{localStorage.setItem("PACK_DISCOVERY_HISTORY_"+user.id,JSON.stringify(S.discoveries));}catch(e){console.warn("Discovery archive unavailable",e);}S.discoveries=S.discoveries.slice(0,200);}
  for(const t of ["fates","items","runes"])for(const f of S[t])uid=Math.max(uid,f.uid);
  legacyOwner=user.id;localPut("PACK_SAVE_OWNER",user.id);
@@ -2540,7 +2540,7 @@ async function bootCloud(){
  if(cloudOwner===u.id&&cloudReady){page="home";render();finishPackBoot();return;}cloudOwner=u.id;cloudReady=false;
  cloudLabel("VERIFYING CLOUD SAVE…");
  const profileRequest=Promise.resolve(db.from("pack_profiles").select("id,username,level").eq("id",u.id).abortSignal(AbortSignal.timeout(15000)).maybeSingle());
- const cached=[localRead("PACK_SAVE_"+u.id),localRead("PACK_BEST_"+u.id),localRead("PACK_RECOVERY_"+u.id)].filter(validSave).sort((a,b)=>(Number(b.level)||1)-(Number(a.level)||1)||(Number(b.xp)||0)-(Number(a.xp)||0))[0];
+ const verified=localRead("PACK_VERIFIED_STATE_"+u.id);const cached=validSave(verified?.state)?verified.state:null;
  if(!cached){const status=document.getElementById("packBootStatus");db.rpc("pack_save_header").abortSignal(AbortSignal.timeout(8000)).then(({data,error})=>{if(error||!data?.state||cloudReady||cloudOwner!==u.id||!status?.isConnected)return;let preview=document.getElementById("packBootAccount");if(!preview){preview=document.createElement("div");preview.id="packBootAccount";preview.style.cssText="margin:16px 0;font-size:15px;color:#ddd;white-space:pre-line";status.before(preview);}preview.textContent=String(data.state.name||"COMMANDER")+" · LV "+(Number(data.state.level)||1)+"\n"+(data.counts?.fates||0)+" Fates · Restoring inventory";}).catch(()=>{});}
  if(cached){const status=document.getElementById("packBootStatus");if(status){let preview=document.getElementById("packBootAccount");if(!preview){preview=document.createElement("div");preview.id="packBootAccount";preview.style.cssText="margin:16px 0;font-size:15px;letter-spacing:1px;color:#ddd;white-space:pre-line";status.before(preview);}preview.textContent=String(cached.name||"COMMANDER")+" · LV "+(Number(cached.level)||1)+"\nLast saved account";}}
 if(cached){
@@ -2603,7 +2603,7 @@ function packMountAccountDeletion(container, accountId){
  }});
 }
 const originalNetwork=network;
-window.packManualSave=async function(){if(busy||autoMode||!cloudReady||!cloudOwner)return toast("Finish active tasks and wait for cloud connection");if(window.packManualResetPending&&!confirm("Replace your cloud progress with this reset account?"))return;const resetting=!!window.packManualResetPending;window.packManualResetSaving=resetting;try{if(resetting){packSaveBlockedUntil=0;}save();const ok=await cloudFlush(true);if(ok){window.packManualResetPending=false;toast("Cloud progress saved");}else toast("Save failed. Keep PACK open and retry.");}finally{window.packManualResetSaving=false;}};
+window.packManualSave=async function(){if(busy||autoMode||!cloudReady||!cloudOwner)return toast("Finish active tasks and wait for cloud connection");if(window.packManualResetPending&&!confirm("Replace your cloud progress with this reset account?"))return;const resetting=!!window.packManualResetPending;window.packManualResetSaving=resetting;try{if(resetting){packSaveBlockedUntil=0;}save();const ok=await cloudFlush(true);if(ok){window.packManualResetPending=false;for(const k of ["PACK_SAVE_","PACK_BEST_","PACK_RECOVERY_","PACK_GUEST_RECOVERY_"]){localPut(k+cloudOwner,S);packLocalProgress.delete(k+cloudOwner);}const {error}=await db.from("pack_profiles").update({level:Math.max(1,S.level||1),elo:S.elo||0,wins:S.wins||0,losses:S.losses||0,fate_count:S.fates.length}).eq("id",cloudOwner);if(error)toast("Progress saved · profile sync pending");else toast("Cloud progress saved");window.packSyncRank?.();}else toast("Save failed. Keep PACK open and retry.");}finally{window.packManualResetSaving=false;}};
 network=function(){
  const g=++generation;
  $('app').innerHTML='<h2>NETWORK / ONLINE</h2>'+discordCommunityPanel()+'<div class="notice">Online social hub · Guild membership applications require leader approval.</div><div id="onlineStatus"></div><div id="onlineBody"></div>';
@@ -2894,7 +2894,7 @@ async function syncRank(){
 
  rankedDailyDecay();
  const dossier=window.packDossier(),loadout=window.packLiveLoadout();const rankPayload=JSON.stringify([S.level,S.elo,S.wins,S.losses,S.fates.length,dossier,loadout]);if(rankPayload===lastRankPayload)return;
- const {data:prior,error:priorError}=await db.from("pack_profiles").select("level").eq("id",user.id).single();if(priorError)throw priorError;const level=Math.max(1,S.level||1,prior?.level||1);
+ const {data:prior,error:priorError}=await db.from("pack_profiles").select("level").eq("id",user.id).single();if(priorError)throw priorError;const level=Math.max(1,S.level||1);
  const {data:updated,error}=await db.from("pack_profiles")
  .update({
  level,
