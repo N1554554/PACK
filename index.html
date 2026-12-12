@@ -2274,6 +2274,7 @@ document.addEventListener("DOMContentLoaded",()=>{if(!window.packRetryCloud){con
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="account-deletion.js?v=20261212-delete1"></script>
+<script src="apple-purchases.js?v=1"></script>
 <script>
 (()=>{
 const db=window.supabase?.createClient('https://uojszrulvfijenvaiqba.supabase.co','sb_publishable_nUgohRsPr9I_JJMFxiiXjw_iSOU_sKg');
@@ -2364,6 +2365,7 @@ function packProtectConflict(owner,label){
  cloudLabel(label+(retained?" · LOCAL RECOVERY KEPT · RELOAD TO SYNC":" · KEEP PACK OPEN · LOCAL STORAGE UNAVAILABLE"));
 }
 async function cloudFlush(force=false){
+ if(window.packCachedPreview)return false;
  if((packConflictOwner&&packConflictOwner===cloudOwner)||Date.now()<packSaveBlockedUntil||navigator.onLine===false)return false;
  if(!cloudReady||!cloudOwner)return false;
  const requestedOwner=cloudOwner;
@@ -2545,6 +2547,7 @@ network=function(){
  await cloudLoad(user,me);if(g!==generation||page!=='network')return;
  root.innerHTML='<div class="panel"><h3>'+h(me.username)+'</h3>'+button('SIGN OUT','logout')+'</div><div class="row">'+['friends','rankings','guilds'].map(v=>`<button data-action="view:${v}">${v.toUpperCase()}</button>`).join('')+'</div><div id="onContent"></div>';
  packMountAccountDeletion(root.firstElementChild,user.id);
+ window.packMountAppleStore?.(root.firstElementChild,user.id);
  const out=$('onContent');
  const profiles=await result(db.from('pack_profiles').select('id,username,level,elo,wins,losses,fate_count,dossier').order('elo',{ascending:false}).limit(100));
  const names=new Map(profiles.map(p=>[p.id,p.username]));const avatars=new Map(profiles.map(p=>[p.id,p.dossier?.avatar]));const playerLabel=(id,label)=>window.packAvatar(avatars.get(id))+'<span>'+h(label)+'</span>';
