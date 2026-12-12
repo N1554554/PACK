@@ -10,7 +10,8 @@ workflows:
         script: |
           mkdir -p native-build/www
           git fetch origin main
-          git archive FETCH_HEAD index.html guild-ui.js galaxies events permafrost ash-avarice "PACK STARTUP.wav" IMG_0518.jpeg IMG_0519.jpeg IMG_0520.jpeg | tar -x -C native-build/www
+          git archive FETCH_HEAD index.html guild-ui.js account-deletion.js galaxies events permafrost ash-avarice "PACK STARTUP.wav" IMG_0518.jpeg IMG_0519.jpeg IMG_0520.jpeg | tar -x -C native-build/www
+          python3 -c 'from pathlib import Path; p=Path("native-build/www/index.html"); s=p.read_text(); assert "<head>" in s; p.write_text(s.replace("<head>", """<head><meta name="pack-native-ios" content="true">""", 1))'
           cd native-build
           npm init -y
           npm install --save-exact @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
@@ -81,7 +82,8 @@ workflows:
         script: |
           mkdir -p native-build/www
           git fetch origin main
-          git archive FETCH_HEAD index.html guild-ui.js galaxies events permafrost ash-avarice "PACK STARTUP.wav" IMG_0518.jpeg IMG_0519.jpeg IMG_0520.jpeg | tar -x -C native-build/www
+          git archive FETCH_HEAD index.html guild-ui.js account-deletion.js galaxies events permafrost ash-avarice "PACK STARTUP.wav" IMG_0518.jpeg IMG_0519.jpeg IMG_0520.jpeg | tar -x -C native-build/www
+          python3 -c 'from pathlib import Path; p=Path("native-build/www/index.html"); s=p.read_text(); assert "<head>" in s; p.write_text(s.replace("<head>", """<head><meta name="pack-native-ios" content="true">""", 1))'
           cd native-build
           npm init -y
           npm install --save-exact @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
