@@ -482,7 +482,7 @@ const BUILDINGS=[
  ["Vault","Increases sale value",2000,5,"sale"],["Bank","Increases Units storage capacity",1000000,100000000,"capacity"],["Ash Reliquary","Increases Soul Ash storage capacity",2000000,100000,"ashCapacity"],["Weapons Bay","Expedition damage",10000,5,"shipAtk"],["Shield Core","Expedition defense",10000,5,"shipDef"],["Med Bay","Expedition healing",10000,5,"shipHeal"],["Item Scanner","Item discovery",15000,3,"shipItem"],["Rune Scanner","Rune discovery",15000,3,"shipRune"],["Star Chart","Planet discovery",20000,2,"shipPlanet"]
 ];
 
-const UNLOCKS=[[2,"Card upgrades"],[10,"Items and equipment"],[16,"Rune socketing"],[10,"Carrier construction, Fleet Management, Starmap and Fate Archive"],[20,"Galactic Packs"],[3,"Nine packs"],[4,"Potion Merchant"],[7,"Charter, Exploration and consumables"],[10,"Friends and friend battles"],[10,"Leaderboards, Carrier raids and Guild menu"],[18,"Guild membership"],[30,"Epic packs"],[32,"Maximum battle speed ×32"],[5,"Auto battles"],[40,"Auto expeditions, packs and loadouts"],[50,"Dark Galaxy I, Galactic and Mythic packs, dark worlds and Legendary merchant stock"],[70,"33 packs and Celestial packs"],[90,"Infinite packs"],[100,"Mythic merchant stock"],[500,"Leader slot and Celestial merchant stock"],[1000,"Advanced fleet operations, guild creation, Conquest, carrier fields, Nebulous expeditions, Black Market and Ascended Orbit"],[5000,"Beast slot"]];
+const UNLOCKS=[[2,"Card upgrades"],[10,"Items and equipment"],[16,"Rune socketing"],[10,"Carrier construction, Fleet Management, Starmap and Fate Archive"],[20,"Galactic Packs"],[3,"Nine packs"],[4,"Potion Merchant"],[5,"Charter"],[7,"Exploration and consumables"],[10,"Friends and friend battles"],[10,"Leaderboards, Carrier raids and Guild menu"],[18,"Guild membership"],[30,"Epic packs"],[32,"Maximum battle speed ×32"],[5,"Auto battles"],[40,"Auto expeditions, packs and loadouts"],[50,"Dark Galaxy I, Galactic and Mythic packs, dark worlds and Legendary merchant stock"],[70,"33 packs and Celestial packs"],[90,"Infinite packs"],[100,"Mythic merchant stock"],[500,"Leader slot and Celestial merchant stock"],[1000,"Advanced fleet operations, guild creation, Conquest, carrier fields, Nebulous expeditions, Black Market and Ascended Orbit"],[5000,"Beast slot"]];
 
 let page="home",tab="fates",netTab="friends";
 let activeFriend=null,busy=false,speed=1;
@@ -748,7 +748,7 @@ function header(){
  <small>${fmt(S.xp)}/${fmt(xpNeed())} XP</small></div>
  <div class="pack-xp-save-row"><div class="bar"><i style="width:${S.xp/xpNeed()*100}%"></i></div>${window.packMenuAuthenticated?'<button type="button" class="pack-header-save" onclick="packManualSave()" aria-label="Save progress">SAVE PROGRESS</button>':""}</div>`;
 }
-function pageUnlocked(p){return S.level>=({home:1,merchant:4,explore:7,network:1,carrier:10,charter:7,chartercards:10,planets:10,fleet:10,archive:10}[p]||1);}
+function pageUnlocked(p){return S.level>=({home:1,merchant:4,explore:7,network:1,carrier:10,charter:5,chartercards:10,planets:10,fleet:10,archive:10}[p]||1);}
 function gearUnlocked(t){if(t==="items"||t==="runes")return false;return S.level>=(t==="items"?10:t==="runes"?16:t==="consumables"?7:1);}
 function go(p){if(p==="chartercards")p="fleet";if(!window.packMenuAuthenticated&&p!=="network")return toast("Sign in to your Commander account first");if(!pageUnlocked(p))return toast("Feature not yet unlocked");clearPirateDebt();
  if(autoMode&&autoMode!=="packs")stopAuto();
@@ -1716,7 +1716,7 @@ function charterShipArt(c,small=false){if(c.treasureHunter)return '<img src="htt
 function charterProtected(c){return charterUsed(c.uid)||(c.slots||[]).some(Boolean)||!!c.fav;}
 function charterCard(c,count=1,archive=false){return '<div class="card charter-card '+(c.treasureHunter?"treasure-hunter-card ":c.pirate?"outlaw-pink ":"")+(count>1?'stack':'')+'" style="--rarity:'+COLORS[c.tier]+'" onclick="charterInspect('+c.uid+')"><div class="portrait">'+crewArt(c)+'</div>'+(count>1?'<span class="count">×'+count+'</span>':'')+'<div class="cardName">'+esc(charterName(c))+(c.lv||1)+'</div><div class="cardMeta">'+(c.treasureHunter?'TREASURE HUNTER':c.pirate?'OUTLAW':RARITIES[c.tier].toUpperCase())+' · '+c.kind.toUpperCase()+'</div>'+(c.treasureHunter?'<small>1% of Charter ship drops · Treasure Galaxy expeditions</small>':'')+(piratePackEffect(c)?'<small>'+esc(piratePackEffect(c))+'</small>':'')+(charterProtected(c)?'<div class="equipment">'+(charterUsed(c.uid)?'◆ ASSIGNED':(c.slots||[]).some(Boolean)?'◆ EQUIPPED':'◆ PROTECTED')+'</div>':'')+'</div>';}
 let charterCategory="cards",charterSort="rarity",charterSearch="";
-function charterHub(){$("app").innerHTML='<h2>CHARTER</h2><p>Manage your carrier, planets, fleet and expeditions.</p>';}
+function charterHub(){$("app").innerHTML='<h2>CHARTER</h2><p>Manage your carrier, planets, fleet and expeditions.</p>'+(S.level<7?'<div class="panel"><h3>EXPLORATION</h3><p>Unlocks at Level 7</p></div>':"")+(S.level<10?'<div class="panel"><h3>CARRIER · STARMAP · FLEET MANAGEMENT</h3><p>Unlocks at Level 10</p></div>':"");}
 
 let charterFleetPage=0;
 function charterTree(c){const out=[],seen=new Set();function walk(v){if(!v||seen.has(v.uid))return;seen.add(v.uid);out.push(v);(v.slots||[]).forEach(id=>walk(charterFind(id)));}walk(c);return out;}
