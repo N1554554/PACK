@@ -1639,7 +1639,7 @@ function finishBattle(mode,won,meta){if(mode==="travelpoi")return travelBattleRe
   S.rankedStreak=won?(S.rankedStreak||0)+1:0;
   const change=won?Math.max(5,baseChange)*S.rankedStreak:baseChange;
   S.elo=Math.max(0,S.elo+change);S.placements++;
-  const rankedAmount=v=>pvpVictoryAmount(v,6);reward=won?rankedAmount(S.units):0;const rankedLoot=[];if(won)for(const [k,label] of [["soulAsh","Soul Ash"],["starAsh","Star Ash"],["starNectar","Star Nectar"],["atriums","Atriums"],["voidTokens","Void Tokens"]]){const n=k==="voidTokens"?0:k==="starNectar"?6*Math.floor(Math.max(0,Number(S[k])||0)/600000):rankedAmount(S[k]);if(n){S[k]+=n;rankedLoot.push("+"+fmt(n)+" "+label);}}
+  const rankedAmount=v=>pvpVictoryAmount(v,6);reward=won?Math.max(1,Math.floor(Number(S.level)||1))*(100+Math.floor(Math.random()*101)):0;const rankedLoot=[];if(won)for(const [k,label] of [["soulAsh","Soul Ash"],["starAsh","Star Ash"],["starNectar","Star Nectar"],["atriums","Atriums"],["voidTokens","Void Tokens"]]){const n=k==="voidTokens"?0:k==="starNectar"?6*Math.floor(Math.max(0,Number(S[k])||0)/600000):rankedAmount(S[k]);if(n){S[k]+=n;rankedLoot.push("+"+fmt(n)+" "+label);}}
   gainXP(won?6*pvpBaseXP(meta):25);
   description=`${change>=0?"+":""}${change} ELO · ${playerRank()} · ${won?S.rankedStreak+" WIN STREAK · ×"+S.rankedStreak+" ELO":"WIN STREAK RESET"}`;
   if(rankedLoot.length)description+=" · "+rankedLoot.join(" · ");
